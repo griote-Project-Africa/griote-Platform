@@ -11,6 +11,7 @@ import com.grioteproject.platform.mail.domain.Mailer;
 import com.grioteproject.platform.shared.publication.Viewer;
 import com.grioteproject.platform.storage.domain.Upload;
 import com.grioteproject.platform.support.InMemoryStorage;
+import com.grioteproject.platform.support.MutableClock;
 import com.grioteproject.platform.taxonomy.application.CategoryChanges;
 import com.grioteproject.platform.taxonomy.application.InMemoryCategoryStore;
 import com.grioteproject.platform.taxonomy.application.InMemoryTagStore;
@@ -30,6 +31,7 @@ final class ContentFixture {
 
     final InMemoryArticleStore articles = new InMemoryArticleStore();
     final InMemoryAnnouncementStore announcements = new InMemoryAnnouncementStore();
+    final InMemoryCommentStore commentStore = new InMemoryCommentStore();
     final InMemoryStorage storage = new InMemoryStorage();
     final InMemoryAccountStore accounts = new InMemoryAccountStore();
     final AccountDirectory directory = new AccountDirectoryImpl(accounts);
@@ -41,6 +43,8 @@ final class ContentFixture {
 
     final ArticleService service = new ArticleServiceImpl(articles, taxonomy, directory, storage, events);
     final ArticleReviewService review = new ArticleReviewServiceImpl(articles, taxonomy, directory, mail, clock);
+    final MutableClock time = new MutableClock(Instant.parse("2026-06-01T10:00:00Z"));
+    final CommentService comments = new CommentServiceImpl(commentStore, articles, directory, time);
     final AnnouncementService announcementService = new AnnouncementServiceImpl(announcements, directory, storage, clock);
 
     final Account author = account("author@example.com", Role.ADMIN);
