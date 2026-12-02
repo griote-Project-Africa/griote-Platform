@@ -1,3 +1,4 @@
 package com.grioteproject.platform.account.domain.model;
 
-public enum Role { USER, ADMIN }
+/** USER is a member, AUTHOR a member whose thesis was accepted (a verified author), ADMIN the foundation's team. */
+public enum Role { USER, AUTHOR, ADMIN }

@@ -29,13 +29,18 @@ public record Reviewed(ReviewStatus status, String rejectionReason, Instant publ
         return status == ReviewStatus.PUBLISHED;
     }
 
+    /** True while the move is the author's: a draft to finish, a rejected piece to correct, a file to complete. */
+    public boolean awaitsAuthor() {
+        return status == ReviewStatus.DRAFT || status == ReviewStatus.REJECTED || status == ReviewStatus.CHANGES_REQUESTED;
+    }
+
     /** Only the author sends a draft or a rejected piece back to review. */
     public Reviewed submit(Long ownerId, Long requesterId) {
         if (!ownerId.equals(requesterId)) {
             throw new ForbiddenException("Seul l'auteur peut soumettre ce contenu à la relecture.");
         }
-        if (status != ReviewStatus.DRAFT && status != ReviewStatus.REJECTED) {
-            throw new BadRequestException("Seul un brouillon ou un contenu refusé peut être soumis.");
+        if (!awaitsAuthor()) {
+            throw new BadRequestException("Seul un brouillon, un contenu refusé ou à compléter peut être soumis.");
         }
         return new Reviewed(ReviewStatus.PENDING, rejectionReason, publishedAt);
     }
@@ -47,6 +52,23 @@ public record Reviewed(ReviewStatus status, String rejectionReason, Instant publ
     public Reviewed reject(String reason) {
         String clean = reason == null || reason.isBlank() ? null : reason.strip();
         return new Reviewed(ReviewStatus.REJECTED, clean, publishedAt);
+    }
+
+    /** The reviewer sends a pending piece back to be completed, saying what is missing. */
+    public Reviewed requestChanges(String note) {
+        if (status != ReviewStatus.PENDING) {
+            throw new BadRequestException("Seul un contenu en attente peut être renvoyé pour complément.");
+        }
+        if (note == null || note.isBlank()) throw new BadRequestException("Précisez ce qu'il faut compléter.");
+        return new Reviewed(ReviewStatus.CHANGES_REQUESTED, note.strip(), publishedAt);
+    }
+
+    /** A published piece the author changed goes back to review, keeping the date it was first published. */
+    public Reviewed reopen() {
+        if (status != ReviewStatus.PUBLISHED) {
+            throw new BadRequestException("Seul un contenu publié peut être remis en relecture.");
+        }
+        return new Reviewed(ReviewStatus.PENDING, null, publishedAt);
     }
 
     public Reviewed archive() {

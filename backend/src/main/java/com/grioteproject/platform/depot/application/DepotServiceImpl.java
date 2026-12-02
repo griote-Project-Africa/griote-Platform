@@ -29,8 +29,10 @@ public class DepotServiceImpl implements DepotService {
     private final DepotLookup lookup;
     private final DepotViews views;
     private final DocumentFiles files;
+    private final DepotProofService proofs;
 
-    public DepotServiceImpl(DepotStore depots, TaxonomyService taxonomy, StorageService storage, DepotEvents events) {
+    public DepotServiceImpl(DepotStore depots, TaxonomyService taxonomy, StorageService storage, DepotEvents events,
+                            DepotProofService proofs) {
         this.depots = depots;
         this.taxonomy = taxonomy;
         this.storage = storage;
@@ -38,15 +40,16 @@ public class DepotServiceImpl implements DepotService {
         this.lookup = new DepotLookup(depots);
         this.views = new DepotViews(taxonomy);
         this.files = new DocumentFiles(storage);
+        this.proofs = proofs;
     }
 
     @Override
     public DepotView create(Long ownerId, DepotDraft draft, Upload cover, List<Upload> documents) {
         String title = title(draft.title());
-        ReviewStatus status = draft.status() == null ? ReviewStatus.DRAFT : draft.status();
-        // A member may start a depot as a draft or send it to review at once; never publish it themselves.
-        if (status != ReviewStatus.DRAFT && status != ReviewStatus.PENDING) {
-            throw new BadRequestException("Un dépôt commence comme brouillon ou en attente de relecture.");
+        // Review needs proofs, which can only be added to a depot that exists: it always starts as a draft.
+        if (draft.status() != null && draft.status() != ReviewStatus.DRAFT) {
+            throw new BadRequestException("Un mémoire commence comme brouillon : ajoutez vos pièces justificatives, "
+                    + "puis soumettez-le à la relecture.");
         }
         checkClassification(draft.categoryId(), draft.tagIds());
         List<Upload> uploads = files.checked(documents);
@@ -60,14 +63,7 @@ public class DepotServiceImpl implements DepotService {
                     .tagIds(distinct(draft.tagIds())).build());
             for (Upload upload : uploads) stored.add(depots.addDocument(files.store(depot.getId(), ownerId, upload)));
             stored.forEach(document -> events.uploaded(new DocumentUploaded(depot.getId(), document.getId(), ownerId)));
-            Depot created = lookup.required(depot.getId());
-            if (status == ReviewStatus.PENDING) {
-                // Sent to review at once: the documents just stored count, so it is checked only now.
-                created.requireReadyForReview();
-                created.setReview(created.getReview().submit(ownerId, ownerId));
-                depots.save(created);
-            }
-            return views.of(created);
+            return views.of(lookup.required(depot.getId()));
         } catch (RuntimeException failed) {
             // The database rolls back; the files already in storage would be orphans, so they go too.
             files.discard(stored);
@@ -78,7 +74,7 @@ public class DepotServiceImpl implements DepotService {
 
     @Override
     public DepotView update(Viewer viewer, Long id, DepotChanges changes, Upload cover, List<Upload> documents) {
-        Depot depot = lookup.editableBy(viewer, id);
+        Depot depot = lookup.changeableBy(viewer, id);
         if (changes.title() != null) depot.setTitle(title(changes.title()));
         if (changes.description() != null) depot.setDescription(blankToNull(changes.description()));
         if (changes.categoryId() != null || changes.tagIds() != null) {
@@ -110,6 +106,7 @@ public class DepotServiceImpl implements DepotService {
     @Override
     public void delete(Viewer viewer, Long id) {
         Depot depot = lookup.editableBy(viewer, id);
+        proofs.discardAll(id);
         depots.delete(id);
         files.discard(depot.getDocuments());
         CoverImages.discard(storage, depot.getCoverImage());
@@ -135,6 +132,7 @@ public class DepotServiceImpl implements DepotService {
     @Override
     public void discardOwnedBy(Long accountId) {
         for (Depot depot : depots.search(new DepotSearch(accountId, null, null, null, true, accountId))) {
+            proofs.discardAll(depot.getId());
             files.discard(depot.getDocuments());
             CoverImages.discard(storage, depot.getCoverImage());
         }

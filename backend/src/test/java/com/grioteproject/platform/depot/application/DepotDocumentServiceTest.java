@@ -2,6 +2,7 @@ package com.grioteproject.platform.depot.application;
 
 import com.grioteproject.platform.depot.domain.model.DepotDocument;
 import com.grioteproject.platform.shared.exception.BadRequestException;
+import com.grioteproject.platform.shared.publication.ReviewStatus;
 import com.grioteproject.platform.shared.exception.ForbiddenException;
 import com.grioteproject.platform.shared.exception.NotFoundException;
 import com.grioteproject.platform.shared.publication.Viewer;
@@ -35,11 +36,13 @@ class DepotDocumentServiceTest {
     @Test
     @DisplayName("someone else cannot add to or remove from a depot, and a missing or forbidden file is refused")
     void guards() {
-        Long id = f.published(f.owner, "T").depot().getId();
+        Long id = f.draft(f.owner, "T").depot().getId();
         DepotDocument added = f.documents.add(f.viewer(f.owner), id, DepotFixture.pdf("a.pdf"));
 
-        assertThatThrownBy(() -> f.documents.add(f.viewer(f.other), id, DepotFixture.pdf("b.pdf"))).isInstanceOf(ForbiddenException.class);
-        assertThatThrownBy(() -> f.documents.remove(f.viewer(f.other), id, added.getId())).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> f.documents.add(f.viewer(f.other), id, DepotFixture.pdf("b.pdf"))).isInstanceOf(NotFoundException.class);
+        Long published = f.published(f.owner, "Public").depot().getId();
+        assertThatThrownBy(() -> f.documents.add(f.viewer(f.other), published, DepotFixture.pdf("b.pdf"))).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> f.documents.remove(f.viewer(f.other), published, 1L)).isInstanceOf(ForbiddenException.class);
         assertThatThrownBy(() -> f.documents.add(f.viewer(f.owner), id, null)).isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> f.documents.add(f.viewer(f.owner), id, new Upload("a.exe", "application/x-msdownload", new byte[]{1})))
                 .isInstanceOf(BadRequestException.class);
@@ -77,12 +80,13 @@ class DepotDocumentServiceTest {
     @Test
     @DisplayName("a published document downloads, counting on the document and the depot and telling analytics")
     void downloads() throws Exception {
-        Long id = f.published(f.owner, "T").depot().getId();
-        DepotDocument added = f.documents.add(f.viewer(f.owner), id, DepotFixture.pdf("a.pdf"));
+        var published = f.published(f.owner, "T").depot();
+        Long id = published.getId();
+        DepotDocument added = f.depots.stored(id).getDocuments().get(0);
 
         DocumentDownload file = f.documents.download(id, added.getId());
 
-        assertThat(file.filename()).isEqualTo("a.pdf");
+        assertThat(file.filename()).isEqualTo("T.pdf");
         assertThat(file.content().readAllBytes()).containsExactly(1, 2, 3);
         assertThat(f.depots.downloads(id)).isEqualTo(1);
         assertThat(f.events.downloaded).hasSize(1);
@@ -98,5 +102,32 @@ class DepotDocumentServiceTest {
         assertThatThrownBy(() -> f.documents.download(draft, added.getId())).isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> f.documents.download(published, added.getId())).isInstanceOf(NotFoundException.class);
         assertThat(f.depots.downloads(draft)).isZero();
+    }
+
+    @Test
+    @DisplayName("adding or removing a document of a published depot takes it back to review, so readers never see an unseen change")
+    void changingAPublishedDepotReopensIt() {
+        Long id = f.published(f.owner, "Publié").depot().getId();
+
+        f.documents.add(f.viewer(f.owner), id, DepotFixture.pdf("annexe.pdf"));
+        assertThat(f.depots.stored(id).getReview().status()).isEqualTo(ReviewStatus.PENDING);
+        assertThat(f.depots.stored(id).getReview().publishedAt()).isNotNull();
+
+        Long second = f.published(f.owner, "Autre").depot().getId();
+        Long documentId = f.depots.stored(second).getDocuments().get(0).getId();
+        f.documents.remove(f.viewer(f.owner), second, documentId);
+        assertThat(f.depots.stored(second).getReview().status()).isEqualTo(ReviewStatus.PENDING);
+    }
+
+    @Test
+    @DisplayName("while a depot is under review its author cannot change its documents; an admin still can")
+    void lockedWhilePending() {
+        Long id = f.ready(f.owner, "En relecture").depot().getId();
+        f.review.submit(f.owner.getId(), id);
+
+        assertThatThrownBy(() -> f.documents.add(f.viewer(f.owner), id, DepotFixture.pdf("a.pdf")))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("relecture");
+        assertThat(f.documents.add(f.viewer(f.admin), id, DepotFixture.pdf("correction.pdf")).getFilename()).isEqualTo("correction.pdf");
+        assertThat(f.depots.stored(id).getReview().status()).isEqualTo(ReviewStatus.PENDING);
     }
 }

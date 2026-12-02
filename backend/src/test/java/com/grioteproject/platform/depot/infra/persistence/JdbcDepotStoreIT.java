@@ -8,6 +8,7 @@ import com.grioteproject.platform.depot.domain.model.Depot;
 import com.grioteproject.platform.depot.domain.model.DepotDocument;
 import com.grioteproject.platform.depot.domain.model.DepotSearch;
 import com.grioteproject.platform.depot.domain.model.InstitutionType;
+import com.grioteproject.platform.depot.domain.model.Verification;
 import com.grioteproject.platform.depot.domain.port.DepotStore;
 import com.grioteproject.platform.shared.publication.ReviewStatus;
 import com.grioteproject.platform.shared.publication.Reviewed;
@@ -79,6 +80,30 @@ class JdbcDepotStoreIT extends PostgresIT {
         plain.setDetails(AcademicDetails.none());
         depots.save(plain);
         assertThat(depots.findById(plain.getId()).orElseThrow().getDetails()).isEqualTo(AcademicDetails.none());
+    }
+
+    @Test
+    @DisplayName("the verification trace round-trips, and a depot nobody decided on has none")
+    void verificationTrace() {
+        Long owner = account("trace@example.com");
+        Long reviewer = account("reviewer@example.com");
+        Depot depot = depot(owner, "Tracé", ReviewStatus.PENDING);
+        assertThat(depots.findById(depot.getId()).orElseThrow().getVerification()).isEqualTo(Verification.none());
+
+        Verification decided = new Verification(reviewer, Instant.parse("2026-06-01T10:00:00Z"), true, true, false);
+        depot.setVerification(decided);
+        depots.save(depot);
+
+        assertThat(depots.findById(depot.getId()).orElseThrow().getVerification()).isEqualTo(decided);
+    }
+
+    @Test
+    @DisplayName("a depot can wait for the author to complete it")
+    void changesRequestedIsAStatus() {
+        Long owner = account("complete@example.com");
+        Depot depot = depot(owner, "A compléter", ReviewStatus.CHANGES_REQUESTED);
+
+        assertThat(depots.findById(depot.getId()).orElseThrow().getReview().status()).isEqualTo(ReviewStatus.CHANGES_REQUESTED);
     }
 
     @Test

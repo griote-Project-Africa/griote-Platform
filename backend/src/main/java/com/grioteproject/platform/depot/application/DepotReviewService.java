@@ -3,14 +3,23 @@ package com.grioteproject.platform.depot.application;
 /** The review of a depot: the author submits, an admin decides. */
 public interface DepotReviewService {
 
+    /** What the depot still needs before it can be submitted, in French; empty when it is ready. Owner or admin. */
+    java.util.List<String> listMissingForReview(com.grioteproject.platform.shared.publication.Viewer viewer, Long id);
+
     /** Author only: a draft or rejected depot goes to review. */
     DepotView submit(Long requesterId, Long id);
 
-    /** Publishes the depot and tells its author. */
-    DepotView approve(Long id);
+    /**
+     * Publishes a pending depot and tells its author. The reviewer must have confirmed every check, and cannot
+     * review their own thesis.
+     */
+    DepotView approve(Long reviewerId, Long id, ReviewChecklist checks);
 
-    /** Sends it back with a reason, and tells its author. */
-    DepotView reject(Long id, String reason);
+    /** Refuses a pending depot, with a mandatory reason, and tells its author. */
+    DepotView reject(Long reviewerId, Long id, String reason);
+
+    /** Sends a pending depot back to be completed, saying what is missing, and tells its author. */
+    DepotView requestChanges(Long reviewerId, Long id, String note);
 
     DepotView archive(Long id);
 

@@ -1,14 +1,17 @@
 package com.grioteproject.platform.depot.api;
 
+import com.grioteproject.platform.depot.api.dto.ChecklistRequest;
 import com.grioteproject.platform.depot.api.dto.DepotDetailsRequest;
 import com.grioteproject.platform.depot.api.dto.DepotResponse;
 import com.grioteproject.platform.depot.api.dto.DocumentResponse;
+import com.grioteproject.platform.depot.api.dto.ReadinessResponse;
 import com.grioteproject.platform.depot.application.DepotChanges;
 import com.grioteproject.platform.depot.application.DepotDocumentService;
 import com.grioteproject.platform.depot.application.DepotDraft;
 import com.grioteproject.platform.depot.application.DepotFilter;
 import com.grioteproject.platform.depot.application.DepotReviewService;
 import com.grioteproject.platform.depot.application.DepotService;
+import com.grioteproject.platform.depot.application.ReviewChecklist;
 import com.grioteproject.platform.depot.application.DocumentDownload;
 import com.grioteproject.platform.depot.application.DocumentList;
 import com.grioteproject.platform.depot.domain.model.AcademicLevel;
@@ -119,6 +122,12 @@ public class DepotController {
         return new MessageResponse("Dépôt supprimé avec succès.");
     }
 
+    @GetMapping("/{id}/readiness")
+    public ReadinessResponse readiness(@PathVariable Long id, Authentication authentication) {
+        List<String> missing = reviews.listMissingForReview(CurrentAccount.viewer(authentication), id);
+        return new ReadinessResponse(missing.isEmpty(), missing);
+    }
+
     @PatchMapping("/{id}/submit")
     public DepotResponse submit(@PathVariable Long id, Authentication authentication) {
         return DepotResponse.of(reviews.submit(CurrentAccount.id(authentication), id));
@@ -126,14 +135,25 @@ public class DepotController {
 
     @PatchMapping("/{id}/approve")
     @PreAuthorize("hasRole('ADMIN')")
-    public DepotResponse approve(@PathVariable Long id) {
-        return DepotResponse.of(reviews.approve(id));
+    public DepotResponse approve(@PathVariable Long id, @RequestBody(required = false) ChecklistRequest checks,
+                                 Authentication authentication) {
+        return DepotResponse.of(reviews.approve(CurrentAccount.id(authentication), id,
+                checks == null ? ReviewChecklist.none() : checks.toChecklist()));
     }
 
     @PatchMapping("/{id}/reject")
     @PreAuthorize("hasRole('ADMIN')")
-    public DepotResponse reject(@PathVariable Long id, @RequestBody(required = false) ReasonRequest request) {
-        return DepotResponse.of(reviews.reject(id, request == null ? null : request.reason()));
+    public DepotResponse reject(@PathVariable Long id, @RequestBody(required = false) ReasonRequest request,
+                                Authentication authentication) {
+        return DepotResponse.of(reviews.reject(CurrentAccount.id(authentication), id, request == null ? null : request.reason()));
+    }
+
+    @PatchMapping("/{id}/request-changes")
+    @PreAuthorize("hasRole('ADMIN')")
+    public DepotResponse requestChanges(@PathVariable Long id, @RequestBody(required = false) ReasonRequest request,
+                                        Authentication authentication) {
+        return DepotResponse.of(reviews.requestChanges(CurrentAccount.id(authentication), id,
+                request == null ? null : request.reason()));
     }
 
     @PatchMapping("/{id}/archive")

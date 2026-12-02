@@ -32,12 +32,13 @@ public class DepotDocumentServiceImpl implements DepotDocumentService {
 
     @Override
     public DepotDocument add(Viewer viewer, Long depotId, Upload file) {
-        lookup.editableBy(viewer, depotId);
+        Depot depot = lookup.changeableBy(viewer, depotId);
         List<Upload> checked = files.checked(file == null ? List.of() : List.of(file));
         if (checked.isEmpty()) throw new BadRequestException("Aucun fichier n'a été envoyé.");
         DepotDocument stored = files.store(depotId, viewer.accountId(), checked.get(0));
         try {
             DepotDocument saved = depots.addDocument(stored);
+            depots.save(depot);
             events.uploaded(new DocumentUploaded(depotId, saved.getId(), viewer.accountId()));
             return saved;
         } catch (RuntimeException failed) {
@@ -56,10 +57,11 @@ public class DepotDocumentServiceImpl implements DepotDocumentService {
 
     @Override
     public void remove(Viewer viewer, Long depotId, Long documentId) {
-        lookup.editableBy(viewer, depotId);
+        Depot depot = lookup.changeableBy(viewer, depotId);
         DepotDocument document = depots.findDocument(depotId, documentId)
                 .orElseThrow(() -> new NotFoundException("Document", "id", documentId));
         depots.removeDocument(documentId);
+        depots.save(depot);
         files.discard(List.of(document));
     }
 

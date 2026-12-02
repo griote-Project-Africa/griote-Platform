@@ -70,16 +70,17 @@ class DepotServiceTest {
     }
 
     @Test
-    @DisplayName("a member can create a depot already waiting for review, but never a published one")
+    @DisplayName("a depot always starts as a draft: proofs can only be added to a depot that exists, and nobody publishes their own")
     void startingStatus() {
-        DepotView pending = f.service.create(f.owner.getId(),
-                new DepotDraft("T", "desc", null, null, DepotFixture.details(), ReviewStatus.PENDING), null,
-                List.of(DepotFixture.pdf("t.pdf")));
+        DepotView draft = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, ReviewStatus.DRAFT), null, null);
+        assertThat(draft.depot().getReview().status()).isEqualTo(ReviewStatus.DRAFT);
 
-        assertThat(pending.depot().getReview().status()).isEqualTo(ReviewStatus.PENDING);
-        assertThat(f.depots.stored(pending.depot().getId()).getReview().status()).isEqualTo(ReviewStatus.PENDING);
-        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, ReviewStatus.PUBLISHED), null, null))
-                .isInstanceOf(BadRequestException.class);
+        for (ReviewStatus refused : List.of(ReviewStatus.PENDING, ReviewStatus.PUBLISHED)) {
+            assertThatThrownBy(() -> f.service.create(f.owner.getId(),
+                    new DepotDraft("T", "desc", null, null, DepotFixture.details(), refused), null, List.of(DepotFixture.pdf("t.pdf"))))
+                    .isInstanceOf(BadRequestException.class).hasMessageContaining("brouillon");
+        }
+        assertThat(f.storage.count()).isZero();
     }
 
     @Test
@@ -100,28 +101,49 @@ class DepotServiceTest {
     }
 
     @Test
-    @DisplayName("sending an incomplete depot to review at once is refused and the files already stored are removed")
-    void incompleteDepotIsNotCreatedForReview() {
-        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, ReviewStatus.PENDING),
-                null, List.of(DepotFixture.pdf("t.pdf")))).isInstanceOf(BadRequestException.class).hasMessageContaining("le niveau");
-
-        assertThat(f.storage.count()).isZero();
-    }
-
-    @Test
     @DisplayName("the list can be narrowed to master's theses or to doctoral dissertations")
     void listsByLevel() {
         Long master = f.published(f.owner, "Mémoire").depot().getId();
         DepotView doctorate = f.service.create(f.owner.getId(), new DepotDraft("Thèse", "desc", null, null,
                 new AcademicDetails(AcademicLevel.DOCTORATE, InstitutionType.PUBLIC, "UY1", "Droit", 2020, "Français", null), null),
                 null, List.of(DepotFixture.pdf("these.pdf")));
+        for (var kind : com.grioteproject.platform.depot.domain.model.ProofKind.values()) f.proof(doctorate.depot().getId(), kind);
         f.review.submit(f.owner.getId(), doctorate.depot().getId());
-        f.review.approve(doctorate.depot().getId());
+        f.review.approve(f.admin.getId(), doctorate.depot().getId(), DepotFixture.ALL_CHECKED);
 
         assertThat(ids(f.service.list(f.viewer(f.other), new DepotFilter(null, null, null, AcademicLevel.MASTER)))).containsExactly(master);
         assertThat(ids(f.service.list(f.viewer(f.other), new DepotFilter(null, null, null, AcademicLevel.DOCTORATE))))
                 .containsExactly(doctorate.depot().getId());
         assertThat(f.service.list(f.viewer(f.other), DepotFilter.none())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("an author who changes a published thesis sends it back to review, and cannot change one under review or archived")
+    void editingFollowsTheReviewState() {
+        Long id = f.published(f.owner, "Publié").depot().getId();
+
+        DepotView edited = f.service.update(f.viewer(f.owner), id, new DepotChanges("Titre corrigé", null, null, null, null), null, null);
+
+        assertThat(edited.depot().getReview().status()).isEqualTo(ReviewStatus.PENDING);
+        assertThat(f.depots.stored(id).getReview().status()).isEqualTo(ReviewStatus.PENDING);
+        assertThatThrownBy(() -> f.service.update(f.viewer(f.owner), id, new DepotChanges("Encore", null, null, null, null), null, null))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("relecture");
+
+        Long archived = f.published(f.owner, "Archivé").depot().getId();
+        f.review.archive(archived);
+        assertThatThrownBy(() -> f.service.update(f.viewer(f.owner), archived, new DepotChanges("Non", null, null, null, null), null, null))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("archivé");
+    }
+
+    @Test
+    @DisplayName("an admin corrects a published thesis without taking it offline")
+    void anAdminCorrectsInPlace() {
+        Long id = f.published(f.owner, "Publié").depot().getId();
+
+        DepotView edited = f.service.update(f.viewer(f.admin), id, new DepotChanges("Coquille corrigée", null, null, null, null), null, null);
+
+        assertThat(edited.depot().getTitle()).isEqualTo("Coquille corrigée");
+        assertThat(edited.depot().getReview().status()).isEqualTo(ReviewStatus.PUBLISHED);
     }
 
     @Test

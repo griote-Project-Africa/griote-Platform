@@ -1,16 +1,23 @@
 package com.grioteproject.platform.depot.infra.config;
 
 import com.grioteproject.platform.account.application.AccountDirectory;
+import com.grioteproject.platform.account.application.AuthorRecognition;
 import com.grioteproject.platform.depot.application.DepotDocumentService;
 import com.grioteproject.platform.depot.application.DepotDocumentServiceImpl;
 import com.grioteproject.platform.depot.application.DepotReviewService;
+import com.grioteproject.platform.depot.application.DepotProofService;
+import com.grioteproject.platform.depot.application.DepotProofServiceImpl;
 import com.grioteproject.platform.depot.application.DepotReviewServiceImpl;
+import com.grioteproject.platform.depot.application.ProofRetention;
+import com.grioteproject.platform.depot.application.ProofRetentionImpl;
 import com.grioteproject.platform.depot.application.DepotService;
 import com.grioteproject.platform.depot.application.DepotServiceImpl;
 import com.grioteproject.platform.depot.domain.port.DepotEvents;
 import com.grioteproject.platform.depot.domain.port.DepotStore;
+import com.grioteproject.platform.depot.domain.port.ProofStore;
 import com.grioteproject.platform.mail.domain.Mailer;
 import com.grioteproject.platform.shared.config.TransactionalServices;
+import com.grioteproject.platform.storage.domain.PrivateStorage;
 import com.grioteproject.platform.storage.domain.StorageService;
 import com.grioteproject.platform.taxonomy.application.TaxonomyService;
 
@@ -29,18 +36,29 @@ public class DepotServices {
     }
 
     @Bean
-    DepotService depotService(DepotStore depots, TaxonomyService taxonomy, StorageService storage, DepotEvents events) {
-        return transactional.wrap(DepotService.class, new DepotServiceImpl(depots, taxonomy, storage, events));
+    DepotService depotService(DepotStore depots, TaxonomyService taxonomy, StorageService storage, DepotEvents events,
+                              DepotProofService proofs) {
+        return transactional.wrap(DepotService.class, new DepotServiceImpl(depots, taxonomy, storage, events, proofs));
     }
 
     @Bean
     DepotReviewService depotReviewService(DepotStore depots, TaxonomyService taxonomy, AccountDirectory accounts,
-                                          Mailer mail, Clock clock) {
-        return transactional.wrap(DepotReviewService.class, new DepotReviewServiceImpl(depots, taxonomy, accounts, mail, clock));
+                                          AuthorRecognition authors, ProofStore proofs, Mailer mail, Clock clock) {
+        return transactional.wrap(DepotReviewService.class, new DepotReviewServiceImpl(depots, taxonomy, accounts, authors, proofs, mail, clock));
     }
 
     @Bean
     DepotDocumentService depotDocumentService(DepotStore depots, StorageService storage, DepotEvents events) {
         return transactional.wrap(DepotDocumentService.class, new DepotDocumentServiceImpl(depots, storage, events));
+    }
+
+    @Bean
+    DepotProofService depotProofService(DepotStore depots, ProofStore proofs, PrivateStorage storage) {
+        return transactional.wrap(DepotProofService.class, new DepotProofServiceImpl(depots, proofs, storage));
+    }
+
+    @Bean
+    ProofRetention proofRetention(ProofStore proofs, DepotProofService depotProofs, Clock clock) {
+        return transactional.wrap(ProofRetention.class, new ProofRetentionImpl(proofs, depotProofs, clock));
     }
 }

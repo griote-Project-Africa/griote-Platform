@@ -6,6 +6,7 @@ import com.grioteproject.platform.depot.application.DepotDraft;
 import com.grioteproject.platform.depot.application.DepotReviewService;
 import com.grioteproject.platform.depot.application.DepotService;
 import com.grioteproject.platform.depot.application.DepotView;
+import com.grioteproject.platform.depot.application.ReviewChecklist;
 import com.grioteproject.platform.depot.domain.model.AcademicDetails;
 import com.grioteproject.platform.depot.domain.model.AcademicLevel;
 import com.grioteproject.platform.depot.domain.model.Depot;
@@ -41,6 +42,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -61,6 +63,11 @@ class DepotApiTest {
     private static RequestPostProcessor member(long id) {
         return jwt().jwt(token -> token.subject(String.valueOf(id)).claim("role", "USER"))
                 .authorities(new SimpleGrantedAuthority("ROLE_USER"));
+    }
+
+    private static RequestPostProcessor admin(long id) {
+        return jwt().jwt(token -> token.subject(String.valueOf(id)).claim("role", "ADMIN"))
+                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
     }
 
     private static DepotView view(AcademicDetails details) {
@@ -112,8 +119,8 @@ class DepotApiTest {
     }
 
     @Test
-    @DisplayName("the response shows the details and, for a draft, what is still missing before a review")
-    void responseShowsTheDetailsAndWhatIsMissing() throws Exception {
+    @DisplayName("the response shows the academic details")
+    void responseShowsTheDetails() throws Exception {
         when(depots.read(any(), eq(5L))).thenReturn(view(new AcademicDetails(AcademicLevel.DOCTORATE, null, "UY1", null,
                 2019, "Français", null)));
 
@@ -122,8 +129,66 @@ class DepotApiTest {
                 .andExpect(jsonPath("$.level").value("DOCTORATE"))
                 .andExpect(jsonPath("$.institution").value("UY1"))
                 .andExpect(jsonPath("$.defense_year").value(2019))
-                .andExpect(jsonPath("$.institution_type").isEmpty())
-                .andExpect(jsonPath("$.missing_for_review[0]").value("le type d'établissement"))
-                .andExpect(jsonPath("$.missing_for_review[1]").value("la discipline"));
+                .andExpect(jsonPath("$.institution_type").isEmpty());
+    }
+
+    @Test
+    @DisplayName("the readiness route tells the form what is missing, and only to someone signed in")
+    void readinessListsWhatIsMissing() throws Exception {
+        when(reviews.listMissingForReview(any(), eq(5L))).thenReturn(java.util.List.of("la discipline", "une pièce d'identité"));
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/depots/5/readiness").with(member(3)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ready").value(false))
+                .andExpect(jsonPath("$.missing[0]").value("la discipline"))
+                .andExpect(jsonPath("$.missing[1]").value("une pièce d'identité"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/depots/5/readiness"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("an admin approves with the checks they ticked, and the reviewer is the signed-in account")
+    void approveCarriesTheChecks() throws Exception {
+        when(reviews.approve(eq(1L), eq(5L), any())).thenReturn(view(AcademicDetails.none()));
+
+        mvc.perform(patch("/api/depots/5/approve").with(admin(1)).contentType("application/json")
+                        .content("{\"identity_checked\":true,\"proofs_checked\":true,\"originality_checked\":false}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<ReviewChecklist> checks = ArgumentCaptor.forClass(ReviewChecklist.class);
+        verify(reviews).approve(eq(1L), eq(5L), checks.capture());
+        assertThat(checks.getValue()).isEqualTo(new ReviewChecklist(true, true, false));
+    }
+
+    @Test
+    @DisplayName("approving without a body means nothing was checked")
+    void approveWithoutABodyChecksNothing() throws Exception {
+        when(reviews.approve(eq(1L), eq(5L), any())).thenReturn(view(AcademicDetails.none()));
+
+        mvc.perform(patch("/api/depots/5/approve").with(admin(1))).andExpect(status().isOk());
+
+        verify(reviews).approve(1L, 5L, ReviewChecklist.none());
+    }
+
+    @Test
+    @DisplayName("deciding on a thesis is for admins only, members get a 403")
+    void membersCannotDecide() throws Exception {
+        mvc.perform(patch("/api/depots/5/approve").with(member(3))).andExpect(status().isForbidden());
+        mvc.perform(patch("/api/depots/5/reject").with(member(3))).andExpect(status().isForbidden());
+        mvc.perform(patch("/api/depots/5/request-changes").with(member(3))).andExpect(status().isForbidden());
+
+        verifyNoInteractions(reviews);
+    }
+
+    @Test
+    @DisplayName("an admin asks for changes with a note")
+    void requestChangesCarriesTheNote() throws Exception {
+        when(reviews.requestChanges(eq(1L), eq(5L), any())).thenReturn(view(AcademicDetails.none()));
+
+        mvc.perform(patch("/api/depots/5/request-changes").with(admin(1)).contentType("application/json")
+                        .content("{\"reason\":\"Joignez la page de garde\"}"))
+                .andExpect(status().isOk());
+
+        verify(reviews).requestChanges(1L, 5L, "Joignez la page de garde");
     }
 }

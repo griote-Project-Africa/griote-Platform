@@ -102,6 +102,7 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
       MINIO_BUCKET:    ${MINIO_BUCKET:?MINIO_BUCKET must be set in .env}
+      MINIO_PRIVATE_BUCKET: ${MINIO_PRIVATE_BUCKET:?MINIO_PRIVATE_BUCKET must be set in .env}
       ADMIN_EMAIL:     ${ADMIN_EMAIL:-admin@griote.org}
       # Only read while no admin exists: the first boot creates the account from it.
       ADMIN_PASSWORD:  ${ADMIN_PASSWORD:-}

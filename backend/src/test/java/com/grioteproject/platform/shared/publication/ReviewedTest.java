@@ -71,4 +71,39 @@ class ReviewedTest {
     void blankReason() {
         assertThat(Reviewed.draft().reject("   ").rejectionReason()).isNull();
     }
+
+    @Test
+    @DisplayName("a reviewer sends a pending piece back with a note, and the author gets the move again")
+    void changesCanBeRequested() {
+        Reviewed pending = Reviewed.draft().submit(1L, 1L);
+
+        Reviewed asked = pending.requestChanges("  Joignez la page de garde signée ");
+
+        assertThat(asked.status()).isEqualTo(ReviewStatus.CHANGES_REQUESTED);
+        assertThat(asked.rejectionReason()).isEqualTo("Joignez la page de garde signée");
+        assertThat(asked.awaitsAuthor()).isTrue();
+        assertThat(asked.submit(1L, 1L).status()).isEqualTo(ReviewStatus.PENDING);
+    }
+
+    @Test
+    @DisplayName("changes are requested only of a pending piece, and always with a note")
+    void changesNeedAPendingPieceAndANote() {
+        assertThatThrownBy(() -> Reviewed.draft().requestChanges("Complétez")).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> Reviewed.draft().approve(Instant.now()).requestChanges("Complétez"))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> Reviewed.draft().submit(1L, 1L).requestChanges("  ")).isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("compléter");
+    }
+
+    @Test
+    @DisplayName("the author has the move on a draft, a rejection and a request for changes, and on nothing else")
+    void whoHasTheMove() {
+        Reviewed pending = Reviewed.draft().submit(1L, 1L);
+
+        assertThat(Reviewed.draft().awaitsAuthor()).isTrue();
+        assertThat(pending.reject("Non").awaitsAuthor()).isTrue();
+        assertThat(pending.awaitsAuthor()).isFalse();
+        assertThat(pending.approve(Instant.now()).awaitsAuthor()).isFalse();
+        assertThat(pending.approve(Instant.now()).archive().awaitsAuthor()).isFalse();
+    }
 }

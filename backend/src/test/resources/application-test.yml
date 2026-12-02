@@ -23,6 +23,7 @@ app:
     access-key: test
     secret-key: test
     bucket: griote-test
+    private-bucket: griote-private-test
 
 logging:
   level:
