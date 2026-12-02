@@ -29,6 +29,27 @@ public final class FormFields {
         }
     }
 
+    /** "true" or "false" (as a browser form sends them); absent or empty means "not given". */
+    public static Boolean bool(String raw, String field) {
+        if (raw == null || raw.isBlank()) return null;
+        String text = raw.trim().toLowerCase(Locale.ROOT);
+        if (text.equals("true")) return true;
+        if (text.equals("false")) return false;
+        throw new BadRequestException("Valeur invalide pour " + field + ".");
+    }
+
+    /** A whole number that fits the SMALLINT columns; absent or empty means "not given". */
+    public static Integer smallInt(String raw, String field) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            int value = Integer.parseInt(raw.trim());
+            if (value < Short.MIN_VALUE || value > Short.MAX_VALUE) throw new NumberFormatException(raw);
+            return value;
+        } catch (NumberFormatException notANumber) {
+            throw new BadRequestException("Valeur invalide pour " + field + ".");
+        }
+    }
+
     /** A JSON array of ids ({@code [1,"2"]}) or a comma-separated list; absent means "not given". */
     public static List<Long> ids(String raw) {
         if (raw == null) return null;
