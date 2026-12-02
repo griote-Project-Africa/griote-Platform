@@ -1,0 +1,129 @@
+package com.grioteproject.platform.depot.api;
+
+import com.grioteproject.platform.depot.application.DepotChanges;
+import com.grioteproject.platform.depot.application.DepotDocumentService;
+import com.grioteproject.platform.depot.application.DepotDraft;
+import com.grioteproject.platform.depot.application.DepotReviewService;
+import com.grioteproject.platform.depot.application.DepotService;
+import com.grioteproject.platform.depot.application.DepotView;
+import com.grioteproject.platform.depot.domain.model.AcademicDetails;
+import com.grioteproject.platform.depot.domain.model.AcademicLevel;
+import com.grioteproject.platform.depot.domain.model.Depot;
+import com.grioteproject.platform.depot.domain.model.InstitutionType;
+import com.grioteproject.platform.shared.exception.GlobalExceptionHandler;
+import com.grioteproject.platform.shared.publication.ReviewStatus;
+import com.grioteproject.platform.shared.publication.Reviewed;
+import com.grioteproject.platform.shared.security.JwtConfig;
+import com.grioteproject.platform.shared.security.JwtRoleConverter;
+import com.grioteproject.platform.shared.security.SecurityConfig;
+import com.grioteproject.platform.shared.security.SecurityErrorWriter;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import java.util.ArrayList;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(controllers = DepotController.class)
+@Import({SecurityConfig.class, JwtConfig.class, JwtRoleConverter.class, SecurityErrorWriter.class, GlobalExceptionHandler.class})
+@TestPropertySource(properties = "app.jwt.secret=0123456789abcdef0123456789abcdef0123456789")
+class DepotApiTest {
+
+    @Autowired
+    private MockMvc mvc;
+    @MockitoBean
+    private DepotService depots;
+    @MockitoBean
+    private DepotReviewService reviews;
+    @MockitoBean
+    private DepotDocumentService documents;
+
+    private static RequestPostProcessor member(long id) {
+        return jwt().jwt(token -> token.subject(String.valueOf(id)).claim("role", "USER"))
+                .authorities(new SimpleGrantedAuthority("ROLE_USER"));
+    }
+
+    private static DepotView view(AcademicDetails details) {
+        Depot depot = Depot.builder().id(5L).ownerId(3L).title("Titre").slug("titre").details(details)
+                .review(new Reviewed(ReviewStatus.DRAFT, null, null)).build();
+        return new DepotView(depot, null, new ArrayList<>());
+    }
+
+    @Test
+    @DisplayName("the academic fields of the form reach the use case under their snake_case names")
+    void createReadsTheDetails() throws Exception {
+        when(depots.create(eq(3L), any(), any(), any())).thenReturn(view(AcademicDetails.none()));
+
+        mvc.perform(multipart("/api/depots").param("title", "Titre").param("level", "master")
+                        .param("institution_type", "PRIVATE").param("institution", "ISTDI")
+                        .param("discipline", "Droit").param("defense_year", "2022").param("language", "Français")
+                        .param("supervisor", "Pr. Ngono").with(member(3)))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<DepotDraft> draft = ArgumentCaptor.forClass(DepotDraft.class);
+        verify(depots).create(eq(3L), draft.capture(), any(), any());
+        assertThat(draft.getValue().details()).isEqualTo(new AcademicDetails(AcademicLevel.MASTER, InstitutionType.PRIVATE,
+                "ISTDI", "Droit", 2022, "Français", "Pr. Ngono"));
+    }
+
+    @Test
+    @DisplayName("an update sends only the fields the form carries, the others stay empty in the changes")
+    void updateReadsPartialDetails() throws Exception {
+        when(depots.update(any(), eq(5L), any(), any(), any())).thenReturn(view(AcademicDetails.none()));
+
+        mvc.perform(multipart(HttpMethod.PUT, "/api/depots/5").param("discipline", "Droit privé").with(member(3)))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<DepotChanges> changes = ArgumentCaptor.forClass(DepotChanges.class);
+        verify(depots).update(any(), eq(5L), changes.capture(), any(), any());
+        assertThat(changes.getValue().details())
+                .isEqualTo(new AcademicDetails(null, null, null, "Droit privé", null, null, null));
+    }
+
+    @Test
+    @DisplayName("an unknown level or a year that is not a number is a 400 and never reaches the use case")
+    void refusesInvalidDetails() throws Exception {
+        mvc.perform(multipart("/api/depots").param("title", "T").param("level", "licence").with(member(3)))
+                .andExpect(status().isBadRequest());
+        mvc.perform(multipart("/api/depots").param("title", "T").param("defense_year", "dernière").with(member(3)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(depots);
+    }
+
+    @Test
+    @DisplayName("the response shows the details and, for a draft, what is still missing before a review")
+    void responseShowsTheDetailsAndWhatIsMissing() throws Exception {
+        when(depots.read(any(), eq(5L))).thenReturn(view(new AcademicDetails(AcademicLevel.DOCTORATE, null, "UY1", null,
+                2019, "Français", null)));
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/depots/5").with(member(3)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.level").value("DOCTORATE"))
+                .andExpect(jsonPath("$.institution").value("UY1"))
+                .andExpect(jsonPath("$.defense_year").value(2019))
+                .andExpect(jsonPath("$.institution_type").isEmpty())
+                .andExpect(jsonPath("$.missing_for_review[0]").value("le type d'établissement"))
+                .andExpect(jsonPath("$.missing_for_review[1]").value("la discipline"));
+    }
+}

@@ -1,7 +1,9 @@
 package com.grioteproject.platform.depot.api.dto;
 
 import com.grioteproject.platform.depot.application.DepotView;
+import com.grioteproject.platform.depot.domain.model.AcademicDetails;
 import com.grioteproject.platform.depot.domain.model.Depot;
+import com.grioteproject.platform.shared.publication.ReviewStatus;
 import com.grioteproject.platform.storage.domain.StoredFiles;
 import com.grioteproject.platform.taxonomy.domain.model.Category;
 import com.grioteproject.platform.taxonomy.domain.model.Tag;
@@ -26,6 +28,14 @@ public record DepotResponse(
         @JsonProperty("cover_image_url") String coverImageUrl,
         String status,
         @JsonProperty("rejection_reason") String rejectionReason,
+        String level,
+        @JsonProperty("institution_type") String institutionType,
+        String institution,
+        String discipline,
+        @JsonProperty("defense_year") Integer defenseYear,
+        String language,
+        String supervisor,
+        @JsonProperty("missing_for_review") List<String> missingForReview,
         @JsonProperty("view_count") long viewCount,
         @JsonProperty("download_count") long downloadCount,
         @JsonProperty("total_size") long totalSize,
@@ -44,10 +54,14 @@ public record DepotResponse(
 
     public static DepotResponse of(DepotView view) {
         Depot depot = view.depot();
+        AcademicDetails details = depot.getDetails();
         Category category = view.category();
         String cover = StoredFiles.publicPath(depot.getCoverImage());
         return new DepotResponse(depot.getId(), depot.getOwnerId(), depot.getCategoryId(), depot.getTitle(), depot.getSlug(),
                 depot.getDescription(), cover, cover, depot.getReview().status().name(), depot.getReview().rejectionReason(),
+                label(details.level()), label(details.institutionType()), details.institution(), details.discipline(),
+                details.defenseYear(), details.language(), details.supervisor(),
+                awaitsAuthor(depot) ? depot.missingForReview() : List.of(),
                 depot.getViewCount(), depot.getDownloadCount(), depot.totalSize(), depot.getReview().publishedAt(),
                 depot.getCreatedAt(), depot.getUpdatedAt(),
                 category == null ? null : new CategoryRef(category.getId(), category.getName(), category.getSlug()),
@@ -57,5 +71,15 @@ public record DepotResponse(
 
     private static TagRef tag(Tag tag) {
         return new TagRef(tag.getId(), tag.getName(), tag.getSlug());
+    }
+
+    private static String label(Enum<?> value) {
+        return value == null ? null : value.name();
+    }
+
+    /** What is still missing only matters while the author can act: a draft, or a thesis sent back. */
+    private static boolean awaitsAuthor(Depot depot) {
+        ReviewStatus status = depot.getReview().status();
+        return status == ReviewStatus.DRAFT || status == ReviewStatus.REJECTED;
     }
 }
