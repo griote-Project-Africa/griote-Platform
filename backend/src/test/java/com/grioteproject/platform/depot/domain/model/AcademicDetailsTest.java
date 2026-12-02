@@ -64,4 +64,20 @@ class AcademicDetailsTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("L'établissement");
     }
+
+    @Test
+    @DisplayName("changes replace only the fields they give and keep the others")
+    void changesKeepWhatTheyDoNotGive() {
+        AcademicDetails current = complete();
+        AcademicDetails changes = new AcademicDetails(null, null, null, "Droit", null, null, "Pr. Mballa");
+
+        AcademicDetails merged = current.overriddenBy(changes);
+
+        assertThat(merged.discipline()).isEqualTo("Droit");
+        assertThat(merged.supervisor()).isEqualTo("Pr. Mballa");
+        assertThat(merged.institution()).isEqualTo("Université de Yaoundé I");
+        assertThat(merged.level()).isEqualTo(AcademicLevel.MASTER);
+        assertThat(current.discipline()).isEqualTo("Sciences de l'éducation");
+        assertThat(current.overriddenBy(AcademicDetails.none())).isEqualTo(current);
+    }
 }

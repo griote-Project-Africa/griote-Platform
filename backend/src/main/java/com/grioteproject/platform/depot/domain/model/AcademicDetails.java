@@ -30,6 +30,18 @@ public record AcademicDetails(AcademicLevel level, InstitutionType institutionTy
         return new AcademicDetails(null, null, null, null, null, null, null);
     }
 
+    /** These details with every field {@code changes} gives replaced; a field it leaves empty stays as it is. */
+    public AcademicDetails overriddenBy(AcademicDetails changes) {
+        return new AcademicDetails(
+                changes.level() != null ? changes.level() : level,
+                changes.institutionType() != null ? changes.institutionType() : institutionType,
+                changes.institution() != null ? changes.institution() : institution,
+                changes.discipline() != null ? changes.discipline() : discipline,
+                changes.defenseYear() != null ? changes.defenseYear() : defenseYear,
+                changes.language() != null ? changes.language() : language,
+                changes.supervisor() != null ? changes.supervisor() : supervisor);
+    }
+
     /** French labels of the required fields that are still empty, in the order of the form. */
     public List<String> missing() {
         List<String> missing = new ArrayList<>();
