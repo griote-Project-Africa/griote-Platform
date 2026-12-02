@@ -1,8 +1,9 @@
 # Griote Platform
 
-Platform of the Griote Foundation: members share documents in deposits (depots), publish
-articles and read announcements; admins review what is submitted and follow the activity of the
-platform from a back office.
+Platform of the Griote Foundation: members submit their master's and doctoral theses (mémoires)
+as deposits (depots), checked by hand by an admin against proofs; the foundation's team writes
+the blog (articles) and announcements; admins follow the activity of the platform from a back
+office.
 Monorepo: `backend/` (Spring Boot 3, Java 21, PostgreSQL, MinIO) and `frontend/` (React SPA,
 Vite, TypeScript, Tailwind). The frontend still speaks to the previous API contract: it is
 migrated in a later step, so backend work keeps the routes and JSON field names listed in the
@@ -67,18 +68,36 @@ Use `pnpm`, never `npm`. Before a commit, the checks of the area you touched mus
 
 - `git push --force`, committing `.env`, hardcoding MinIO keys, the JWT secret or the admin password
 - Editing a Flyway migration that is already merged: add the next `V{n}` instead
-- Letting a visitor choose their own role at sign-up: accounts are `USER`, an admin promotes
+- Letting a visitor choose their own role at sign-up: accounts are `USER`; `AUTHOR` comes from an
+  accepted thesis and `ADMIN` from an admin
+- Putting a proof or the full text of a thesis in the public bucket, or logging or returning where a
+  proof is stored
 - Returning an email token, a password hash or a refresh token in a response body
 
 ## Vocabulary
 
-- **Depot**: a deposit of documents by a member (title, category, tags, files). It goes through
-  review: `DRAFT` → `PENDING` → `PUBLISHED` or `REJECTED`, then `ARCHIVED`
-- **Document**: one file of a depot, kept in MinIO
-- **Article**: a blog post with the same review lifecycle as a depot
+- **Depot**: a deposit by a member, in practice a thesis (title, category, tags, files, plus
+  level, institution, discipline, defence year, language, supervisor). Master and doctorate only,
+  defended works only. It goes through review: `DRAFT` → `PENDING` → `PUBLISHED`, `REJECTED` or
+  `CHANGES_REQUESTED` (the reviewer asks to complete it), then `ARCHIVED`. A published or pending
+  one that its author changes goes back to review
+- **Proof**: an identity paper, a proof of enrolment or a proof of the work, attached to a depot.
+  Kept in the private bucket, readable by the owner and admins only, erased 30 days after the
+  decision (`app.proofs.retention-days`); the author gives consent when adding one
+- **Verification**: the admin's checklist (identity, enrolment, authenticity) with who decided and
+  when; a depot cannot be approved until every check is ticked, and not by its own author
+- **Document**: one file of a depot, kept in the private bucket and read through the download
+  route by a signed-in member. The description of a thesis is public, its full text is not
+- **Verified author**: the role `AUTHOR`, given when a member's first thesis is accepted. Has a
+  public page (`/api/authors/{id}`) and can be written to through the platform, never at their
+  own address, unless they turn it off
+- **Article**: a blog post written by the team (admins) only, with a kind (education, information,
+  training, other). Signed-in members comment on it; comments are reported, then deleted by the
+  team. Theses have no comments
 - **Announcement**: a message from the foundation, written by an admin: `DRAFT`, `PUBLISHED`,
   `ARCHIVED`, optionally featured
-- **Category**: one theme per depot or article, admin-managed; **tag**: free words on either
+- **Category**: one thematic domain per depot or article, admin-managed and shared; **tag**: free
+  words on either
 - **Analytics event**: one append-only row (view, download, signup, login, upload, API request)
   that the admin dashboards aggregate
 
