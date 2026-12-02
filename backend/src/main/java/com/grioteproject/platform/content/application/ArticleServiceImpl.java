@@ -39,20 +39,20 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public ArticleView create(Long authorId, ArticleDraft draft, Upload cover) {
+    public ArticleView create(Viewer author, ArticleDraft draft, Upload cover) {
+        ArticleLookup.requireTeam(author);
         String title = title(draft.title());
         String content = content(draft.content());
         ReviewStatus status = draft.status() == null ? ReviewStatus.DRAFT : draft.status();
-        // A member may start an article as a draft or send it to review at once; never publish it themselves.
-        if (status != ReviewStatus.DRAFT && status != ReviewStatus.PENDING) {
-            throw new BadRequestException("Un article commence comme brouillon ou en attente de relecture.");
+        if (status == ReviewStatus.ARCHIVED || status == ReviewStatus.REJECTED || status == ReviewStatus.CHANGES_REQUESTED) {
+            throw new BadRequestException("Un article commence comme brouillon, en attente de relecture ou publié.");
         }
         checkClassification(draft.categoryId(), draft.tagIds());
         String coverImage = CoverImages.resolveOptional(storage, cover, null, null);
         try {
-            Article article = Article.builder().authorId(authorId).categoryId(draft.categoryId()).title(title)
+            Article article = Article.builder().authorId(author.accountId()).categoryId(draft.categoryId()).title(title)
                     .slug(Slugs.uniqueFrom(title, articles::slugTaken)).subtitle(blankToNull(draft.subtitle()))
-                    .coverImage(coverImage).review(new Reviewed(status, null, null)).tagIds(distinct(draft.tagIds())).build();
+                    .coverImage(coverImage).review(Reviewed.ofStatus(status)).tagIds(distinct(draft.tagIds())).build();
             article.rewrite(content);
             return views.of(articles.save(article));
         } catch (RuntimeException failed) {

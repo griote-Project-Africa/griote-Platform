@@ -7,13 +7,13 @@ import java.util.List;
 
 public interface ArticleService {
 
-    /** Creates an article written by this member, with its cover. */
-    ArticleView create(Long authorId, ArticleDraft draft, Upload cover);
+    /** Creates an article written by a member of the team, with its cover; anyone else is refused. */
+    ArticleView create(Viewer author, ArticleDraft draft, Upload cover);
 
-    /** Author or admin. */
+    /** Admins only: the blog is written by the foundation's team. */
     ArticleView update(Viewer viewer, Long id, ArticleChanges changes, Upload cover);
 
-    /** Author or admin; the cover goes with the article. */
+    /** Admins only; the cover goes with the article. */
     void delete(Viewer viewer, Long id);
 
     /** An article the viewer may see, or not found. Opening a published article counts one view. */

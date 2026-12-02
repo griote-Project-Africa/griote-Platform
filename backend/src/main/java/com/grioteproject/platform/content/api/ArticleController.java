@@ -46,6 +46,7 @@ public class ArticleController {
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
     public ArticleResponse create(@RequestParam(required = false) String title,
                                   @RequestParam(required = false) String subtitle,
@@ -57,10 +58,11 @@ public class ArticleController {
                                   Authentication authentication) {
         ArticleDraft draft = new ArticleDraft(title, subtitle, content, FormFields.id(categoryId, "category_id"),
                 FormFields.ids(tags), FormFields.status(status));
-        return ArticleResponse.of(articles.create(CurrentAccount.id(authentication), draft, Uploads.of(cover)));
+        return ArticleResponse.of(articles.create(CurrentAccount.viewer(authentication), draft, Uploads.of(cover)));
     }
 
     @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
     public ArticleResponse update(@PathVariable Long id,
                                   @RequestParam(required = false) String title,
                                   @RequestParam(required = false) String subtitle,
@@ -83,7 +85,7 @@ public class ArticleController {
         return articles.list(viewer, filter(viewer, status, categoryId, authorId)).stream().map(ArticleResponse::of).toList();
     }
 
-    /** Everything the signed-in member wrote, drafts and refused work included. */
+    /** Everything the signed-in team member wrote, drafts included. */
     @GetMapping("/mine")
     public List<ArticleResponse> mine(Authentication authentication) {
         Long me = CurrentAccount.id(authentication);
@@ -113,6 +115,7 @@ public class ArticleController {
     }
 
     @PatchMapping("/{id}/submit")
+    @PreAuthorize("hasRole('ADMIN')")
     public ArticleResponse submit(@PathVariable Long id, Authentication authentication) {
         return ArticleResponse.of(reviews.submit(CurrentAccount.id(authentication), id));
     }

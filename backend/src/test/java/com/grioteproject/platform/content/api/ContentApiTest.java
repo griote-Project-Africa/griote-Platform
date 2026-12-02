@@ -118,30 +118,33 @@ class ContentApiTest {
     }
 
     @Test
-    @DisplayName("a member's own articles need a signed-in member")
+    @DisplayName("the articles one wrote are the team's to list")
     void mine() throws Exception {
         mvc.perform(get("/api/articles/mine")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/articles/mine").with(member(3))).andExpect(status().isForbidden());
 
         when(articles.list(any(), any())).thenReturn(List.of());
-        mvc.perform(get("/api/articles/mine").with(member(3))).andExpect(status().isOk());
+        mvc.perform(get("/api/articles/mine").with(admin(3))).andExpect(status().isOk());
 
-        verify(articles).list(eq(new Viewer(3L, false)), eq(new ArticleFilter(null, 3L, null)));
+        verify(articles).list(eq(new Viewer(3L, true)), eq(new ArticleFilter(null, 3L, null)));
     }
 
     @Test
-    @DisplayName("writing an article needs a signed-in member; the member becomes the author and cannot pick the review status beyond the service's rule")
+    @DisplayName("writing an article is for the team: the admin becomes the author and the status is the service's to judge")
     void createArticle() throws Exception {
         when(articles.create(any(), any(), any())).thenReturn(articleView());
         MockMultipartFile cover = new MockMultipartFile("cover", "c.png", "image/png", new byte[]{1});
 
         mvc.perform(multipart("/api/articles").param("title", "Titre")).andExpect(status().isUnauthorized());
+        mvc.perform(multipart("/api/articles").param("title", "Titre").with(member(3))).andExpect(status().isForbidden());
+        verifyNoInteractions(articles);
         mvc.perform(multipart("/api/articles").file(cover).param("title", "Titre").param("content", "<p>x</p>")
-                        .param("category_id", "2").param("tags", "[1,2]").param("status", "pending").with(member(3)))
+                        .param("category_id", "2").param("tags", "[1,2]").param("status", "pending").with(admin(3)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.article_id").value(7));
 
         ArgumentCaptor<ArticleDraft> draft = ArgumentCaptor.forClass(ArticleDraft.class);
-        verify(articles).create(eq(3L), draft.capture(), any());
+        verify(articles).create(eq(new Viewer(3L, true)), draft.capture(), any());
         assertThat(draft.getValue().title()).isEqualTo("Titre");
         assertThat(draft.getValue().categoryId()).isEqualTo(2L);
         assertThat(draft.getValue().tagIds()).containsExactly(1L, 2L);
@@ -176,12 +179,13 @@ class ContentApiTest {
     }
 
     @Test
-    @DisplayName("an author submits their own article through their own account")
+    @DisplayName("a team member submits their own article through their own account")
     void submit() throws Exception {
         when(reviews.submit(3L, 7L)).thenReturn(articleView());
 
         mvc.perform(patch("/api/articles/7/submit")).andExpect(status().isUnauthorized());
-        mvc.perform(patch("/api/articles/7/submit").with(member(3))).andExpect(status().isOk());
+        mvc.perform(patch("/api/articles/7/submit").with(member(3))).andExpect(status().isForbidden());
+        mvc.perform(patch("/api/articles/7/submit").with(admin(3))).andExpect(status().isOk());
 
         verify(reviews).submit(3L, 7L);
     }

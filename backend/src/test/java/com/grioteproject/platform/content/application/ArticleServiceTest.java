@@ -20,12 +20,12 @@ class ArticleServiceTest {
     private final ContentFixture f = new ContentFixture();
 
     @Test
-    @DisplayName("an article is created as a draft by the member, with a slug, a reading time, its tags and category")
+    @DisplayName("an article is created as a draft by a member of the team, with a slug, a reading time, its tags and category")
     void createsADraft() {
         Long category = f.category("Histoire");
         Long tag = f.tag("Afrique");
 
-        ArticleView view = f.service.create(f.author.getId(),
+        ArticleView view = f.service.create(f.viewer(f.author),
                 new ArticleDraft(" Mon article ", " Un sous-titre ", "<p>" + "mot ".repeat(450) + "</p>", category,
                         List.of(tag, tag), null), null);
 
@@ -45,35 +45,48 @@ class ArticleServiceTest {
     void slugsAreUnique() {
         f.draft(f.author, "Même titre");
 
-        assertThat(f.draft(f.other, "Même titre").article().getSlug()).isEqualTo("meme-titre-2");
+        assertThat(f.draft(f.admin, "Même titre").article().getSlug()).isEqualTo("meme-titre-2");
     }
 
     @Test
-    @DisplayName("a member can start an article already waiting for review, but never a published one")
+    @DisplayName("the team can start an article as a draft, waiting for review or already published, never archived or refused")
     void startingStatus() {
-        ArticleView pending = f.service.create(f.author.getId(),
+        ArticleView pending = f.service.create(f.viewer(f.author),
                 new ArticleDraft("Titre", null, "texte", null, null, ReviewStatus.PENDING), null);
+        ArticleView published = f.service.create(f.viewer(f.author),
+                new ArticleDraft("Direct", null, "texte", null, null, ReviewStatus.PUBLISHED), null);
 
         assertThat(pending.article().getReview().status()).isEqualTo(ReviewStatus.PENDING);
-        assertThatThrownBy(() -> f.service.create(f.author.getId(),
-                new ArticleDraft("Titre", null, "texte", null, null, ReviewStatus.PUBLISHED), null))
+        assertThat(published.article().getReview().status()).isEqualTo(ReviewStatus.PUBLISHED);
+        assertThat(published.article().getReview().publishedAt()).isNotNull();
+        assertThatThrownBy(() -> f.service.create(f.viewer(f.author),
+                new ArticleDraft("Titre", null, "texte", null, null, ReviewStatus.ARCHIVED), null))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    @DisplayName("a member who is not on the team cannot write an article")
+    void membersDoNotWrite() {
+        assertThatThrownBy(() -> f.service.create(f.viewer(f.other),
+                new ArticleDraft("Titre", null, "texte", null, null, null), null))
+                .isInstanceOf(ForbiddenException.class);
+        assertThat(f.service.list(f.viewer(f.admin), ArticleFilter.none())).isEmpty();
     }
 
     @Test
     @DisplayName("a missing or short title, no content, an unknown category or tag, or a cover that is not an image stores nothing")
     void refusesBadInput() {
-        assertThatThrownBy(() -> f.service.create(f.author.getId(), new ArticleDraft(" ", null, "texte", null, null, null), null))
+        assertThatThrownBy(() -> f.service.create(f.viewer(f.author), new ArticleDraft(" ", null, "texte", null, null, null), null))
                 .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> f.service.create(f.author.getId(), new ArticleDraft("ab", null, "texte", null, null, null), null))
+        assertThatThrownBy(() -> f.service.create(f.viewer(f.author), new ArticleDraft("ab", null, "texte", null, null, null), null))
                 .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> f.service.create(f.author.getId(), new ArticleDraft("Titre", null, " ", null, null, null), null))
+        assertThatThrownBy(() -> f.service.create(f.viewer(f.author), new ArticleDraft("Titre", null, " ", null, null, null), null))
                 .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> f.service.create(f.author.getId(), new ArticleDraft("Titre", null, "texte", 99L, null, null), null))
+        assertThatThrownBy(() -> f.service.create(f.viewer(f.author), new ArticleDraft("Titre", null, "texte", 99L, null, null), null))
                 .isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> f.service.create(f.author.getId(), new ArticleDraft("Titre", null, "texte", null, List.of(99L), null), null))
+        assertThatThrownBy(() -> f.service.create(f.viewer(f.author), new ArticleDraft("Titre", null, "texte", null, List.of(99L), null), null))
                 .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> f.service.create(f.author.getId(), new ArticleDraft("Titre", null, "texte", null, null, null),
+        assertThatThrownBy(() -> f.service.create(f.viewer(f.author), new ArticleDraft("Titre", null, "texte", null, null, null),
                 new Upload("a.pdf", "application/pdf", new byte[]{1})))
                 .isInstanceOf(BadRequestException.class);
 
@@ -84,7 +97,7 @@ class ArticleServiceTest {
     @Test
     @DisplayName("a cover is stored, and a new one replaces the previous one in storage")
     void cover() {
-        ArticleView created = f.service.create(f.author.getId(),
+        ArticleView created = f.service.create(f.viewer(f.author),
                 new ArticleDraft("Titre", null, "texte", null, null, null), ContentFixture.image("a.png"));
         String first = created.article().getCoverImage();
         assertThat(first).startsWith("/api/files/");
@@ -102,7 +115,7 @@ class ArticleServiceTest {
     void updates() {
         Long tag = f.tag("Afrique");
         Long other = f.tag("Culture");
-        ArticleView created = f.service.create(f.author.getId(),
+        ArticleView created = f.service.create(f.viewer(f.author),
                 new ArticleDraft("Titre", "Sub", "court", null, List.of(tag), null), null);
 
         ArticleView updated = f.service.update(f.viewer(f.author), created.article().getId(),
@@ -117,21 +130,19 @@ class ArticleServiceTest {
     }
 
     @Test
-    @DisplayName("only the author or an admin may change or delete an article")
+    @DisplayName("only the team may change or delete an article; a draft stays hidden from members")
     void ownership() {
-        ArticleView created = f.draft(f.author, "Titre");
-        Long id = created.article().getId();
+        Long id = f.draft(f.author, "Titre").article().getId();
+        Long publishedId = f.published(f.author, "Publié").article().getId();
 
         assertThatThrownBy(() -> f.service.update(f.viewer(f.other), id, new ArticleChanges("Autre", null, null, null, null), null))
                 .isInstanceOf(NotFoundException.class);
-        ArticleView published = f.published(f.author, "Publié");
-        Long publishedId = published.article().getId();
         assertThatThrownBy(() -> f.service.update(f.viewer(f.other), publishedId, new ArticleChanges("Autre", null, null, null, null), null))
                 .isInstanceOf(ForbiddenException.class);
         assertThatThrownBy(() -> f.service.delete(f.viewer(f.other), publishedId)).isInstanceOf(ForbiddenException.class);
 
         f.service.update(f.viewer(f.admin), publishedId, new ArticleChanges("Corrigé", null, null, null, null), null);
-        f.service.delete(f.viewer(f.author), id);
+        f.service.delete(f.viewer(f.admin), id);
 
         assertThat(f.articles.stored(publishedId).getTitle()).isEqualTo("Corrigé");
         assertThat(f.articles.contains(id)).isFalse();
@@ -140,10 +151,10 @@ class ArticleServiceTest {
     @Test
     @DisplayName("deleting an article removes its cover from storage")
     void deleteRemovesCover() {
-        ArticleView created = f.service.create(f.author.getId(),
+        ArticleView created = f.service.create(f.viewer(f.author),
                 new ArticleDraft("Titre", null, "texte", null, null, null), ContentFixture.image("a.png"));
 
-        f.service.delete(f.viewer(f.author), created.article().getId());
+        f.service.delete(f.viewer(f.admin), created.article().getId());
 
         assertThat(f.storage.count()).isZero();
     }
@@ -174,26 +185,26 @@ class ArticleServiceTest {
     }
 
     @Test
-    @DisplayName("the list shows visitors what is published, authors their own work too, admins everything, and the count agrees")
+    @DisplayName("the list shows visitors and members what is published, the team everything, and the count agrees")
     void lists() {
         f.published(f.author, "Publié");
         f.draft(f.author, "Brouillon auteur");
-        f.draft(f.other, "Brouillon autre");
+        f.draft(f.admin, "Brouillon collègue");
 
         assertThat(f.service.list(Viewer.anonymous(), ArticleFilter.none())).hasSize(1);
-        assertThat(f.service.list(f.viewer(f.author), ArticleFilter.none())).hasSize(2);
+        assertThat(f.service.list(f.viewer(f.other), ArticleFilter.none())).hasSize(1);
         assertThat(f.service.list(f.viewer(f.admin), ArticleFilter.none())).hasSize(3);
         assertThat(f.service.count(Viewer.anonymous(), ArticleFilter.none())).isEqualTo(1);
         assertThat(f.service.count(f.viewer(f.admin), ArticleFilter.none())).isEqualTo(3);
-        assertThat(f.service.count(f.viewer(f.admin), new ArticleFilter(ReviewStatus.DRAFT, f.other.getId(), null))).isEqualTo(1);
+        assertThat(f.service.count(f.viewer(f.admin), new ArticleFilter(ReviewStatus.DRAFT, f.admin.getId(), null))).isEqualTo(1);
     }
 
     @Test
     @DisplayName("discarding what an account wrote removes the covers of all its articles")
     void discardsCovers() {
-        f.service.create(f.author.getId(), new ArticleDraft("Un titre", null, "texte", null, null, null), ContentFixture.image("a.png"));
-        f.service.create(f.author.getId(), new ArticleDraft("Deux titres", null, "texte", null, null, null), ContentFixture.image("b.png"));
-        f.service.create(f.other.getId(), new ArticleDraft("Autre", null, "texte", null, null, null), ContentFixture.image("c.png"));
+        f.service.create(f.viewer(f.author), new ArticleDraft("Un titre", null, "texte", null, null, null), ContentFixture.image("a.png"));
+        f.service.create(f.viewer(f.author), new ArticleDraft("Deux titres", null, "texte", null, null, null), ContentFixture.image("b.png"));
+        f.service.create(f.viewer(f.admin), new ArticleDraft("Autre", null, "texte", null, null, null), ContentFixture.image("c.png"));
 
         f.service.discardWrittenBy(f.author.getId());
 
