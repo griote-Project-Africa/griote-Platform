@@ -110,8 +110,9 @@ class ContentApiTest {
     }
 
     @Test
-    @DisplayName("an unknown status or a malformed id in a filter is a 400")
+    @DisplayName("an unknown status or kind or a malformed id in a filter is a 400")
     void badFilters() throws Exception {
+        mvc.perform(get("/api/articles?kind=poetry")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/articles?status=done")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/articles?category_id=abc")).andExpect(status().isBadRequest());
         verifyNoInteractions(articles);
@@ -126,7 +127,7 @@ class ContentApiTest {
         when(articles.list(any(), any())).thenReturn(List.of());
         mvc.perform(get("/api/articles/mine").with(admin(3))).andExpect(status().isOk());
 
-        verify(articles).list(eq(new Viewer(3L, true)), eq(new ArticleFilter(null, 3L, null)));
+        verify(articles).list(eq(new Viewer(3L, true)), eq(new ArticleFilter(null, 3L, null, null)));
     }
 
     @Test
@@ -139,7 +140,7 @@ class ContentApiTest {
         mvc.perform(multipart("/api/articles").param("title", "Titre").with(member(3))).andExpect(status().isForbidden());
         verifyNoInteractions(articles);
         mvc.perform(multipart("/api/articles").file(cover).param("title", "Titre").param("content", "<p>x</p>")
-                        .param("category_id", "2").param("tags", "[1,2]").param("status", "pending").with(admin(3)))
+                        .param("category_id", "2").param("kind", "training").param("tags", "[1,2]").param("status", "pending").with(admin(3)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.article_id").value(7));
 
@@ -148,6 +149,7 @@ class ContentApiTest {
         assertThat(draft.getValue().title()).isEqualTo("Titre");
         assertThat(draft.getValue().categoryId()).isEqualTo(2L);
         assertThat(draft.getValue().tagIds()).containsExactly(1L, 2L);
+        assertThat(draft.getValue().kind()).isEqualTo(com.grioteproject.platform.content.domain.model.ArticleKind.TRAINING);
         assertThat(draft.getValue().status()).isEqualTo(ReviewStatus.PENDING);
     }
 

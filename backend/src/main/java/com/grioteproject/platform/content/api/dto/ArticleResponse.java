@@ -17,6 +17,7 @@ public record ArticleResponse(
         @JsonProperty("article_id") Long articleId,
         @JsonProperty("author_id") Long authorId,
         @JsonProperty("category_id") Long categoryId,
+        String kind,
         String title,
         String slug,
         String subtitle,
@@ -47,7 +48,7 @@ public record ArticleResponse(
         Article article = view.article();
         AccountSummary author = view.author();
         Category category = view.category();
-        return new ArticleResponse(article.getId(), article.getAuthorId(), article.getCategoryId(), article.getTitle(),
+        return new ArticleResponse(article.getId(), article.getAuthorId(), article.getCategoryId(), article.getKind().name(), article.getTitle(),
                 article.getSlug(), article.getSubtitle(), article.getContent(), StoredFiles.publicPath(article.getCoverImage()),
                 article.getReview().status().name(), article.getReview().rejectionReason(), article.getReadTimeMinutes(),
                 article.getViewCount(), article.getReview().publishedAt(), article.getCreatedAt(), article.getUpdatedAt(),

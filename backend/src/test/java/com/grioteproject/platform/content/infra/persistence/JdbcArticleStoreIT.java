@@ -3,6 +3,7 @@ package com.grioteproject.platform.content.infra.persistence;
 import com.grioteproject.platform.account.domain.model.Account;
 import com.grioteproject.platform.account.domain.port.AccountStore;
 import com.grioteproject.platform.content.domain.model.Article;
+import com.grioteproject.platform.content.domain.model.ArticleKind;
 import com.grioteproject.platform.content.domain.model.ArticleSearch;
 import com.grioteproject.platform.content.domain.port.ArticleStore;
 import com.grioteproject.platform.shared.publication.ReviewStatus;
@@ -62,7 +63,7 @@ class JdbcArticleStoreIT extends PostgresIT {
         Long afrique = tag("Afrique");
         Long culture = tag("Culture");
         Instant published = Instant.parse("2026-03-04T05:06:07Z");
-        Article saved = articles.save(Article.builder().authorId(author).categoryId(category.getId()).title("Titre")
+        Article saved = articles.save(Article.builder().authorId(author).categoryId(category.getId()).kind(ArticleKind.TRAINING).title("Titre")
                 .slug("titre").subtitle("Sous-titre").content("<p>Corps</p>").coverImage("/api/files/cover.png")
                 .readTimeMinutes(4).review(new Reviewed(ReviewStatus.REJECTED, "Trop court", published))
                 .tagIds(new ArrayList<>(List.of(culture, afrique))).build());
@@ -71,6 +72,7 @@ class JdbcArticleStoreIT extends PostgresIT {
 
         assertThat(read.getAuthorId()).isEqualTo(author);
         assertThat(read.getCategoryId()).isEqualTo(category.getId());
+        assertThat(read.getKind()).isEqualTo(ArticleKind.TRAINING);
         assertThat(read.getTitle()).isEqualTo("Titre");
         assertThat(read.getSlug()).isEqualTo("titre");
         assertThat(read.getSubtitle()).isEqualTo("Sous-titre");
@@ -136,12 +138,12 @@ class JdbcArticleStoreIT extends PostgresIT {
         kofiPublished.setCategoryId(category.getId());
         articles.save(kofiPublished);
 
-        ArticleSearch visitors = new ArticleSearch(null, null, null, false, null);
-        ArticleSearch asAwa = new ArticleSearch(null, null, null, false, awa);
-        ArticleSearch admin = new ArticleSearch(null, null, null, true, awa);
-        ArticleSearch kofis = new ArticleSearch(kofi, null, null, true, awa);
-        ArticleSearch categorised = new ArticleSearch(null, category.getId(), null, true, awa);
-        ArticleSearch drafts = new ArticleSearch(null, null, ReviewStatus.DRAFT, true, awa);
+        ArticleSearch visitors = new ArticleSearch(null, null, null, false, null, null);
+        ArticleSearch asAwa = new ArticleSearch(null, null, null, false, awa, null);
+        ArticleSearch admin = new ArticleSearch(null, null, null, true, awa, null);
+        ArticleSearch kofis = new ArticleSearch(kofi, null, null, true, awa, null);
+        ArticleSearch categorised = new ArticleSearch(null, category.getId(), null, true, awa, null);
+        ArticleSearch drafts = new ArticleSearch(null, null, ReviewStatus.DRAFT, true, awa, null);
 
         assertThat(ids(articles.search(visitors))).containsExactly(kofiPublished.getId());
         assertThat(ids(articles.search(asAwa))).containsExactly(kofiPublished.getId(), awaDraft.getId());
@@ -164,7 +166,7 @@ class JdbcArticleStoreIT extends PostgresIT {
                     .review(new Reviewed(ReviewStatus.PUBLISHED, null, null)).tagIds(new ArrayList<>(List.of(tag))).build());
         }
 
-        List<Article> found = articles.search(new ArticleSearch(null, null, null, true, author));
+        List<Article> found = articles.search(new ArticleSearch(null, null, null, true, author, null));
 
         assertThat(found).hasSize(5);
         assertThat(found).allSatisfy(article -> assertThat(article.getTagIds()).containsExactly(tag));
@@ -222,5 +224,23 @@ class JdbcArticleStoreIT extends PostgresIT {
 
     private static List<Long> ids(List<Article> found) {
         return found.stream().map(Article::getId).toList();
+    }
+
+    @Test
+    @DisplayName("the list and the count narrow to one kind, and an update can change it")
+    void kinds() {
+        Long author = account("awa@example.com");
+        Article training = articles.save(Article.builder().authorId(author).kind(ArticleKind.TRAINING).title("Formation").slug("formation")
+                .content("<p>x</p>").review(new Reviewed(ReviewStatus.PUBLISHED, null, Instant.now())).tagIds(new ArrayList<>()).build());
+        article(author, "Autre chose", ReviewStatus.PUBLISHED);
+
+        ArticleSearch trainings = new ArticleSearch(null, null, null, true, author, ArticleKind.TRAINING);
+        assertThat(articles.search(trainings)).extracting(Article::getTitle).containsExactly("Formation");
+        assertThat(articles.count(trainings)).isEqualTo(1);
+        assertThat(articles.count(new ArticleSearch(null, null, null, true, author, ArticleKind.OTHER))).isEqualTo(1);
+
+        training.setKind(ArticleKind.INFORMATION);
+        articles.save(training);
+        assertThat(articles.findById(training.getId()).orElseThrow().getKind()).isEqualTo(ArticleKind.INFORMATION);
     }
 }

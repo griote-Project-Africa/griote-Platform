@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A blog post by a member. Its tags are held by id, its category by id; its state in the review is a
+ * A blog post written by the foundation's team. Its tags are held by id, its category by id; its state in the review is a
  * {@link Reviewed}, shared with depots.
  */
 @Data
@@ -26,6 +26,9 @@ public class Article {
     private Long authorId;
 
     private Long categoryId;
+
+    @Builder.Default
+    private ArticleKind kind = ArticleKind.OTHER;
 
     private String title;
 

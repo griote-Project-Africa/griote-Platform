@@ -7,6 +7,7 @@ import com.grioteproject.platform.content.application.ArticleDraft;
 import com.grioteproject.platform.content.application.ArticleFilter;
 import com.grioteproject.platform.content.application.ArticleReviewService;
 import com.grioteproject.platform.content.application.ArticleService;
+import com.grioteproject.platform.content.domain.model.ArticleKind;
 import com.grioteproject.platform.shared.dto.MessageResponse;
 import com.grioteproject.platform.shared.dto.ReasonRequest;
 import com.grioteproject.platform.shared.publication.Viewer;
@@ -52,12 +53,13 @@ public class ArticleController {
                                   @RequestParam(required = false) String subtitle,
                                   @RequestParam(required = false) String content,
                                   @RequestParam(name = "category_id", required = false) String categoryId,
+                                  @RequestParam(required = false) String kind,
                                   @RequestParam(required = false) String status,
                                   @RequestParam(required = false) String tags,
                                   @RequestPart(name = "cover", required = false) MultipartFile cover,
                                   Authentication authentication) {
         ArticleDraft draft = new ArticleDraft(title, subtitle, content, FormFields.id(categoryId, "category_id"),
-                FormFields.ids(tags), FormFields.status(status));
+                FormFields.ids(tags), FormFields.status(status), FormFields.choice(kind, ArticleKind.class, "kind"));
         return ArticleResponse.of(articles.create(CurrentAccount.viewer(authentication), draft, Uploads.of(cover)));
     }
 
@@ -68,38 +70,41 @@ public class ArticleController {
                                   @RequestParam(required = false) String subtitle,
                                   @RequestParam(required = false) String content,
                                   @RequestParam(name = "category_id", required = false) String categoryId,
+                                  @RequestParam(required = false) String kind,
                                   @RequestParam(required = false) String tags,
                                   @RequestPart(name = "cover", required = false) MultipartFile cover,
                                   Authentication authentication) {
         ArticleChanges changes = new ArticleChanges(title, subtitle, content, FormFields.id(categoryId, "category_id"),
-                FormFields.ids(tags));
+                FormFields.ids(tags), FormFields.choice(kind, ArticleKind.class, "kind"));
         return ArticleResponse.of(articles.update(CurrentAccount.viewer(authentication), id, changes, Uploads.of(cover)));
     }
 
     @GetMapping
     public List<ArticleResponse> list(@RequestParam(required = false) String status,
+                                      @RequestParam(required = false) String kind,
                                       @RequestParam(name = "category_id", required = false) String categoryId,
                                       @RequestParam(name = "author_id", required = false) String authorId,
                                       Authentication authentication) {
         Viewer viewer = CurrentAccount.viewer(authentication);
-        return articles.list(viewer, filter(viewer, status, categoryId, authorId)).stream().map(ArticleResponse::of).toList();
+        return articles.list(viewer, filter(viewer, status, kind, categoryId, authorId)).stream().map(ArticleResponse::of).toList();
     }
 
     /** Everything the signed-in team member wrote, drafts included. */
     @GetMapping("/mine")
     public List<ArticleResponse> mine(Authentication authentication) {
         Long me = CurrentAccount.id(authentication);
-        return articles.list(CurrentAccount.viewer(authentication), new ArticleFilter(null, me, null))
+        return articles.list(CurrentAccount.viewer(authentication), new ArticleFilter(null, me, null, null))
                 .stream().map(ArticleResponse::of).toList();
     }
 
     @GetMapping("/count")
     public CountResponse count(@RequestParam(required = false) String status,
+                               @RequestParam(required = false) String kind,
                                @RequestParam(name = "category_id", required = false) String categoryId,
                                @RequestParam(name = "author_id", required = false) String authorId,
                                Authentication authentication) {
         Viewer viewer = CurrentAccount.viewer(authentication);
-        return new CountResponse(articles.count(viewer, filter(viewer, status, categoryId, authorId)));
+        return new CountResponse(articles.count(viewer, filter(viewer, status, kind, categoryId, authorId)));
     }
 
     @GetMapping("/{id}")
@@ -144,8 +149,9 @@ public class ArticleController {
         return ArticleResponse.of(reviews.unarchive(id));
     }
 
-    private static ArticleFilter filter(Viewer viewer, String status, String categoryId, String authorId) {
+    private static ArticleFilter filter(Viewer viewer, String status, String kind, String categoryId, String authorId) {
         Long author = "me".equals(authorId) ? viewer.accountId() : FormFields.id(authorId, "author_id");
-        return new ArticleFilter(FormFields.status(status), author, FormFields.id(categoryId, "category_id"));
+        return new ArticleFilter(FormFields.status(status), author, FormFields.id(categoryId, "category_id"),
+                FormFields.choice(kind, ArticleKind.class, "kind"));
     }
 }

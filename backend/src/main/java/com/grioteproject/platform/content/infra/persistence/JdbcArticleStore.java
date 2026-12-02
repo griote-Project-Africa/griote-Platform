@@ -1,6 +1,7 @@
 package com.grioteproject.platform.content.infra.persistence;
 
 import com.grioteproject.platform.content.domain.model.Article;
+import com.grioteproject.platform.content.domain.model.ArticleKind;
 import com.grioteproject.platform.content.domain.model.ArticleSearch;
 import com.grioteproject.platform.content.domain.port.ArticleStore;
 import com.grioteproject.platform.shared.publication.ReviewStatus;
@@ -25,13 +26,14 @@ import static com.grioteproject.platform.shared.persistence.JdbcValues.longOrNul
 class JdbcArticleStore implements ArticleStore {
 
     private static final String COLUMNS = """
-            id, author_id, category_id, title, slug, subtitle, content, cover_image, status, rejection_reason,
+            id, author_id, category_id, kind, title, slug, subtitle, content, cover_image, status, rejection_reason,
             read_time_minutes, view_count, published_at, created_at, updated_at""";
 
     private static final RowMapper<Article> ROW = (row, number) -> Article.builder()
             .id(row.getLong("id"))
             .authorId(row.getLong("author_id"))
             .categoryId(longOrNull(row, "category_id"))
+            .kind(enumOf(row, "kind", ArticleKind.class))
             .title(row.getString("title"))
             .slug(row.getString("slug"))
             .subtitle(row.getString("subtitle"))
@@ -89,6 +91,10 @@ class JdbcArticleStore implements ArticleStore {
             clauses.add("category_id = :category");
             params.put("category", search.categoryId());
         }
+        if (search.kind() != null) {
+            clauses.add("kind = :kind");
+            params.put("kind", search.kind().name());
+        }
         if (search.status() != null) {
             clauses.add("status = :status");
             params.put("status", search.status().name());
@@ -121,6 +127,7 @@ class JdbcArticleStore implements ArticleStore {
         Map<String, Object> params = new HashMap<>();
         params.put("author", article.getAuthorId());
         params.put("category", article.getCategoryId());
+        params.put("kind", article.getKind().name());
         params.put("title", article.getTitle());
         params.put("subtitle", article.getSubtitle());
         params.put("content", article.getContent());
@@ -135,9 +142,9 @@ class JdbcArticleStore implements ArticleStore {
             params.put("slug", article.getSlug());
             params.put("createdAt", at(article.getCreatedAt()));
             id = jdbc.sql("""
-                    INSERT INTO articles (author_id, category_id, title, slug, subtitle, content, cover_image, status,
+                    INSERT INTO articles (author_id, category_id, kind, title, slug, subtitle, content, cover_image, status,
                                           rejection_reason, read_time_minutes, published_at, created_at, updated_at)
-                    VALUES (:author, :category, :title, :slug, :subtitle, :content, :cover, :status, :reason, :readTime,
+                    VALUES (:author, :category, :kind, :title, :slug, :subtitle, :content, :cover, :status, :reason, :readTime,
                             :publishedAt, :createdAt, :updatedAt)
                     RETURNING id""").params(params).query(Long.class).single();
         } else {
@@ -145,7 +152,7 @@ class JdbcArticleStore implements ArticleStore {
             // The slug never changes after creation: shared links keep working. The view count is
             // never written from here either, so a save holding an older copy cannot undo a count.
             int updated = jdbc.sql("""
-                    UPDATE articles SET category_id = :category, title = :title, subtitle = :subtitle, content = :content,
+                    UPDATE articles SET category_id = :category, kind = :kind, title = :title, subtitle = :subtitle, content = :content,
                            cover_image = :cover, status = :status, rejection_reason = :reason,
                            read_time_minutes = :readTime, published_at = :publishedAt, updated_at = :updatedAt
                     WHERE id = :id""").params(params).update();
