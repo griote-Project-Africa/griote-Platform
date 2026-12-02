@@ -8,6 +8,8 @@ import com.grioteproject.platform.depot.application.DepotReviewService;
 import com.grioteproject.platform.depot.application.DepotProofService;
 import com.grioteproject.platform.depot.application.DepotProofServiceImpl;
 import com.grioteproject.platform.depot.application.DepotReviewServiceImpl;
+import com.grioteproject.platform.depot.application.ProofRetention;
+import com.grioteproject.platform.depot.application.ProofRetentionImpl;
 import com.grioteproject.platform.depot.application.DepotService;
 import com.grioteproject.platform.depot.application.DepotServiceImpl;
 import com.grioteproject.platform.depot.domain.port.DepotEvents;
@@ -53,5 +55,10 @@ public class DepotServices {
     @Bean
     DepotProofService depotProofService(DepotStore depots, ProofStore proofs, PrivateStorage storage) {
         return transactional.wrap(DepotProofService.class, new DepotProofServiceImpl(depots, proofs, storage));
+    }
+
+    @Bean
+    ProofRetention proofRetention(ProofStore proofs, DepotProofService depotProofs, Clock clock) {
+        return transactional.wrap(ProofRetention.class, new ProofRetentionImpl(proofs, depotProofs, clock));
     }
 }
