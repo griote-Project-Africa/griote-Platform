@@ -65,6 +65,8 @@ public class SecurityConfig {
 
                 // The public side: reading what has been published is what brings people in.
                 .requestMatchers(HttpMethod.GET, "/api/categories", "/api/tags").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/depots", "/api/depots/*", "/api/depots/*/documents",
+                        "/api/depots/*/documents/*/download").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/announcements", "/api/announcements/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/articles/mine").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/articles", "/api/articles/count", "/api/articles/*").permitAll()
