@@ -1,0 +1,71 @@
+package com.grioteproject.platform.account.application;
+
+import com.grioteproject.platform.account.domain.model.Account;
+import com.grioteproject.platform.account.domain.model.OneTimeTokens;
+import com.grioteproject.platform.account.domain.model.RefreshSession;
+import com.grioteproject.platform.account.domain.port.AccessTokens;
+import com.grioteproject.platform.account.domain.port.AccountStore;
+import com.grioteproject.platform.account.domain.port.PasswordHasher;
+import com.grioteproject.platform.account.domain.port.RefreshTokenStore;
+import com.grioteproject.platform.shared.exception.BadRequestException;
+import com.grioteproject.platform.shared.exception.EmailNotVerifiedException;
+import com.grioteproject.platform.shared.exception.UnauthenticatedException;
+
+import java.time.Clock;
+import java.time.Duration;
+
+public class SignInServiceImpl implements SignInService {
+    private final AccountStore accounts;
+    private final PasswordHasher passwords;
+    private final RefreshTokenStore sessions;
+    private final OneTimeTokens secrets;
+    private final AccessTokens accessTokens;
+    private final Duration refreshTtl;
+    private final Clock clock;
+
+    public SignInServiceImpl(AccountStore accounts, PasswordHasher passwords, RefreshTokenStore sessions,
+                             OneTimeTokens secrets, AccessTokens accessTokens, Duration refreshTtl, Clock clock) {
+        this.accounts = accounts;
+        this.passwords = passwords;
+        this.sessions = sessions;
+        this.secrets = secrets;
+        this.accessTokens = accessTokens;
+        this.refreshTtl = refreshTtl;
+        this.clock = clock;
+    }
+
+    @Override
+    public Session login(Credentials credentials) {
+        Account account = accounts.findByEmail(credentials.email().trim())
+                .filter(candidate -> passwords.matches(credentials.password(), candidate.getPasswordHash()))
+                .orElseThrow(() -> new BadRequestException("Email ou mot de passe incorrect."));
+        // Only once the password is right, so the message never confirms an address to a stranger.
+        if (!account.isEmailVerified()) {
+            throw new EmailNotVerifiedException("Votre email n'est pas encore vérifié.");
+        }
+        return open(account);
+    }
+
+    @Override
+    public Session refresh(String refreshToken) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            throw new UnauthenticatedException("Aucune session ouverte.");
+        }
+        Long accountId = sessions.consume(secrets.hash(refreshToken), clock.instant())
+                .orElseThrow(() -> new UnauthenticatedException("Votre session a expiré, reconnectez-vous."));
+        Account account = accounts.findById(accountId)
+                .orElseThrow(() -> new UnauthenticatedException("Votre session a expiré, reconnectez-vous."));
+        return open(account);
+    }
+
+    @Override
+    public void logout(String refreshToken) {
+        if (refreshToken != null && !refreshToken.isBlank()) sessions.revoke(secrets.hash(refreshToken));
+    }
+
+    private Session open(Account account) {
+        OneTimeTokens.Issued refresh = secrets.issue();
+        sessions.save(new RefreshSession(account.getId(), refresh.hash(), clock.instant().plus(refreshTtl)));
+        return new Session(AccountSummary.of(account), accessTokens.issue(account), refresh.raw());
+    }
+}
