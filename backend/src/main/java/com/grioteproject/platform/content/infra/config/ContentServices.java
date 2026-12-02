@@ -7,8 +7,11 @@ import com.grioteproject.platform.content.application.ArticleReviewService;
 import com.grioteproject.platform.content.application.ArticleReviewServiceImpl;
 import com.grioteproject.platform.content.application.ArticleService;
 import com.grioteproject.platform.content.application.ArticleServiceImpl;
+import com.grioteproject.platform.content.application.CommentService;
+import com.grioteproject.platform.content.application.CommentServiceImpl;
 import com.grioteproject.platform.content.domain.port.AnnouncementStore;
 import com.grioteproject.platform.content.domain.port.ArticleStore;
+import com.grioteproject.platform.content.domain.port.CommentStore;
 import com.grioteproject.platform.content.domain.port.ContentEvents;
 import com.grioteproject.platform.mail.domain.Mailer;
 import com.grioteproject.platform.shared.config.TransactionalServices;
@@ -45,5 +48,10 @@ public class ContentServices {
     AnnouncementService announcementService(AnnouncementStore announcements, AccountDirectory accounts,
                                             StorageService storage, Clock clock) {
         return transactional.wrap(AnnouncementService.class, new AnnouncementServiceImpl(announcements, accounts, storage, clock));
+    }
+
+    @Bean
+    CommentService commentService(CommentStore comments, ArticleStore articles, AccountDirectory accounts, Clock clock) {
+        return transactional.wrap(CommentService.class, new CommentServiceImpl(comments, articles, accounts, clock));
     }
 }
