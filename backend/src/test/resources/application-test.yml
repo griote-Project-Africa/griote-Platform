@@ -12,6 +12,8 @@ app:
   admin:
     # The suite builds its own accounts: a committed admin would show up in every count.
     bootstrap: false
+  # Tables start empty: a test that needs categories creates them.
+  seed-taxonomy: false
   site:
     url: http://localhost:5173
   cors:
