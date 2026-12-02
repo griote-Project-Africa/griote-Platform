@@ -43,10 +43,10 @@ public class DepotServiceImpl implements DepotService {
     @Override
     public DepotView create(Long ownerId, DepotDraft draft, Upload cover, List<Upload> documents) {
         String title = title(draft.title());
-        ReviewStatus status = draft.status() == null ? ReviewStatus.DRAFT : draft.status();
-        // A member may start a depot as a draft or send it to review at once; never publish it themselves.
-        if (status != ReviewStatus.DRAFT && status != ReviewStatus.PENDING) {
-            throw new BadRequestException("Un dépôt commence comme brouillon ou en attente de relecture.");
+        // Review needs proofs, which can only be added to a depot that exists: it always starts as a draft.
+        if (draft.status() != null && draft.status() != ReviewStatus.DRAFT) {
+            throw new BadRequestException("Un mémoire commence comme brouillon : ajoutez vos pièces justificatives, "
+                    + "puis soumettez-le à la relecture.");
         }
         checkClassification(draft.categoryId(), draft.tagIds());
         List<Upload> uploads = files.checked(documents);
@@ -60,14 +60,7 @@ public class DepotServiceImpl implements DepotService {
                     .tagIds(distinct(draft.tagIds())).build());
             for (Upload upload : uploads) stored.add(depots.addDocument(files.store(depot.getId(), ownerId, upload)));
             stored.forEach(document -> events.uploaded(new DocumentUploaded(depot.getId(), document.getId(), ownerId)));
-            Depot created = lookup.required(depot.getId());
-            if (status == ReviewStatus.PENDING) {
-                // Sent to review at once: the documents just stored count, so it is checked only now.
-                created.requireReadyForReview();
-                created.setReview(created.getReview().submit(ownerId, ownerId));
-                depots.save(created);
-            }
-            return views.of(created);
+            return views.of(lookup.required(depot.getId()));
         } catch (RuntimeException failed) {
             // The database rolls back; the files already in storage would be orphans, so they go too.
             files.discard(stored);

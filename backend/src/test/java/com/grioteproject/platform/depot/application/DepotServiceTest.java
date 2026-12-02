@@ -70,16 +70,17 @@ class DepotServiceTest {
     }
 
     @Test
-    @DisplayName("a member can create a depot already waiting for review, but never a published one")
+    @DisplayName("a depot always starts as a draft: proofs can only be added to a depot that exists, and nobody publishes their own")
     void startingStatus() {
-        DepotView pending = f.service.create(f.owner.getId(),
-                new DepotDraft("T", "desc", null, null, DepotFixture.details(), ReviewStatus.PENDING), null,
-                List.of(DepotFixture.pdf("t.pdf")));
+        DepotView draft = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, ReviewStatus.DRAFT), null, null);
+        assertThat(draft.depot().getReview().status()).isEqualTo(ReviewStatus.DRAFT);
 
-        assertThat(pending.depot().getReview().status()).isEqualTo(ReviewStatus.PENDING);
-        assertThat(f.depots.stored(pending.depot().getId()).getReview().status()).isEqualTo(ReviewStatus.PENDING);
-        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, ReviewStatus.PUBLISHED), null, null))
-                .isInstanceOf(BadRequestException.class);
+        for (ReviewStatus refused : List.of(ReviewStatus.PENDING, ReviewStatus.PUBLISHED)) {
+            assertThatThrownBy(() -> f.service.create(f.owner.getId(),
+                    new DepotDraft("T", "desc", null, null, DepotFixture.details(), refused), null, List.of(DepotFixture.pdf("t.pdf"))))
+                    .isInstanceOf(BadRequestException.class).hasMessageContaining("brouillon");
+        }
+        assertThat(f.storage.count()).isZero();
     }
 
     @Test
@@ -97,15 +98,6 @@ class DepotServiceTest {
 
         assertThat(f.storage.count()).isZero();
         assertThat(f.service.list(f.viewer(f.admin), DepotFilter.none())).isEmpty();
-    }
-
-    @Test
-    @DisplayName("sending an incomplete depot to review at once is refused and the files already stored are removed")
-    void incompleteDepotIsNotCreatedForReview() {
-        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, ReviewStatus.PENDING),
-                null, List.of(DepotFixture.pdf("t.pdf")))).isInstanceOf(BadRequestException.class).hasMessageContaining("le niveau");
-
-        assertThat(f.storage.count()).isZero();
     }
 
     @Test
