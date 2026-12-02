@@ -58,6 +58,8 @@ app:
     access-key: ${MINIO_ACCESS_KEY:minioadmin}
     secret-key: ${MINIO_SECRET_KEY:minioadmin}
     bucket: ${MINIO_BUCKET:griote}
+    # Identity papers and other proofs: a bucket no route serves.
+    private-bucket: ${MINIO_PRIVATE_BUCKET:griote-private}
 
   swagger:
     title: Griote API
