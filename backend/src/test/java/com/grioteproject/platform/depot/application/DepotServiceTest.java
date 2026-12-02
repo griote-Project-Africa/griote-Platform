@@ -39,7 +39,7 @@ class DepotServiceTest {
         assertThat(view.category().getName()).isEqualTo("Histoire");
         assertThat(view.tags()).extracting("name").containsExactly("Afrique");
         assertThat(view.depot().getDocuments()).hasSize(2);
-        assertThat(f.storage.count()).isEqualTo(2);
+        assertThat(f.documentStorage.count()).isEqualTo(2);
         assertThat(f.events.uploaded).hasSize(2);
     }
 
@@ -80,7 +80,7 @@ class DepotServiceTest {
                     new DepotDraft("T", "desc", null, null, DepotFixture.details(), refused), null, List.of(DepotFixture.pdf("t.pdf"))))
                     .isInstanceOf(BadRequestException.class).hasMessageContaining("brouillon");
         }
-        assertThat(f.storage.count()).isZero();
+        assertThat(f.documentStorage.count()).isZero();
     }
 
     @Test
@@ -96,7 +96,7 @@ class DepotServiceTest {
                 List.of(new Upload("a.exe", "application/x-msdownload", new byte[]{1}))))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("interdit");
 
-        assertThat(f.storage.count()).isZero();
+        assertThat(f.documentStorage.count()).isZero();
         assertThat(f.service.list(f.viewer(f.admin), DepotFilter.none())).isEmpty();
     }
 
@@ -202,12 +202,14 @@ class DepotServiceTest {
     void deletes() {
         DepotView created = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, null),
                 new Upload("c.png", "image/png", new byte[]{1}), List.of(DepotFixture.pdf("a.pdf")));
-        assertThat(f.storage.count()).isEqualTo(2);
+        assertThat(f.storage.count()).isEqualTo(1);
+        assertThat(f.documentStorage.count()).isEqualTo(1);
 
         f.service.delete(f.viewer(f.owner), created.depot().getId());
 
         assertThat(f.depots.contains(created.depot().getId())).isFalse();
         assertThat(f.storage.count()).isZero();
+        assertThat(f.documentStorage.count()).isZero();
     }
 
     @Test
@@ -259,7 +261,8 @@ class DepotServiceTest {
 
         f.service.discardOwnedBy(f.owner.getId());
 
-        assertThat(f.storage.count()).isEqualTo(1);
+        assertThat(f.storage.count()).isZero();
+        assertThat(f.documentStorage.count()).isEqualTo(1);
     }
 
     private static List<Long> ids(List<DepotView> views) {

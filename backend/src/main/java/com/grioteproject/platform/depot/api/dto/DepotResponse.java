@@ -63,7 +63,7 @@ public record DepotResponse(
                 depot.getCreatedAt(), depot.getUpdatedAt(),
                 category == null ? null : new CategoryRef(category.getId(), category.getName(), category.getSlug()),
                 view.tags().stream().map(DepotResponse::tag).toList(),
-                depot.getDocuments().stream().map(document -> DocumentResponse.of(document, depot.isPublished())).toList());
+                depot.getDocuments().stream().map(document -> DocumentResponse.of(document)).toList());
     }
 
     private static TagRef tag(Tag tag) {

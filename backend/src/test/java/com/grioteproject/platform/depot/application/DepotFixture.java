@@ -41,6 +41,7 @@ final class DepotFixture {
     final InMemoryDepotStore depots = new InMemoryDepotStore();
     final InMemoryStorage storage = new InMemoryStorage();
     final InMemoryProofStore proofs = new InMemoryProofStore(depots);
+    final InMemoryStorage documentStorage = new InMemoryStorage();
     final InMemoryStorage privateStorage = new InMemoryStorage();
     final InMemoryAccountStore accounts = new InMemoryAccountStore();
     final AccountDirectory directory = new AccountDirectoryImpl(accounts);
@@ -50,9 +51,9 @@ final class DepotFixture {
     final Clock clock = Clock.fixed(Instant.parse("2026-06-01T10:00:00Z"), ZoneOffset.UTC);
 
     final DepotReviewService review = new DepotReviewServiceImpl(depots, taxonomy, directory, new AuthorRecognitionImpl(accounts), proofs, mail, clock);
-    final DepotDocumentService documents = new DepotDocumentServiceImpl(depots, storage, events);
+    final DepotDocumentService documents = new DepotDocumentServiceImpl(depots, documentStorage, events);
     final DepotProofService proofService = new DepotProofServiceImpl(depots, proofs, privateStorage);
-    final DepotService service = new DepotServiceImpl(depots, taxonomy, storage, events, proofService);
+    final DepotService service = new DepotServiceImpl(depots, taxonomy, storage, documentStorage, events, proofService);
 
     final Account owner = account("owner@example.com", Role.USER);
     final Account other = account("other@example.com", Role.USER);

@@ -1,7 +1,6 @@
 package com.grioteproject.platform.depot.api.dto;
 
 import com.grioteproject.platform.depot.domain.model.DepotDocument;
-import com.grioteproject.platform.storage.domain.StoredFiles;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -9,7 +8,7 @@ import java.time.Instant;
 
 /**
  * A document as the frontend reads it. {@code url} and {@code file_url} are the same link: the
- * counted download route once the depot is published, the plain file route before that.
+ * download route, which asks for a signed-in member. The storage key never appears.
  */
 public record DocumentResponse(
         @JsonProperty("document_id") Long documentId,
@@ -26,10 +25,8 @@ public record DocumentResponse(
         @JsonProperty("created_at") Instant createdAt,
         @JsonProperty("updated_at") Instant updatedAt) {
 
-    public static DocumentResponse of(DepotDocument document, boolean depotPublished) {
-        String link = depotPublished
-                ? "/api/depots/" + document.getDepotId() + "/documents/" + document.getId() + "/download"
-                : StoredFiles.publicPath(document.getStorageKey());
+    public static DocumentResponse of(DepotDocument document) {
+        String link = "/api/depots/" + document.getDepotId() + "/documents/" + document.getId() + "/download";
         return new DocumentResponse(document.getId(), document.getDepotId(), document.getUploaderId(),
                 document.getFilename(), link, link, document.getFileType(), document.getFileSize(),
                 document.getDescription(), document.getDownloadCount(), document.fileExtension(),

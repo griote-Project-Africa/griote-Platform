@@ -9,6 +9,7 @@ import com.grioteproject.platform.depot.domain.port.DepotStore;
 import com.grioteproject.platform.shared.exception.BadRequestException;
 import com.grioteproject.platform.shared.exception.NotFoundException;
 import com.grioteproject.platform.shared.publication.Viewer;
+import com.grioteproject.platform.storage.domain.PrivateStorage;
 import com.grioteproject.platform.storage.domain.StorageService;
 import com.grioteproject.platform.storage.domain.Upload;
 
@@ -17,12 +18,12 @@ import java.util.List;
 
 public class DepotDocumentServiceImpl implements DepotDocumentService {
     private final DepotStore depots;
-    private final StorageService storage;
+    private final PrivateStorage storage;
     private final DepotEvents events;
     private final DepotLookup lookup;
     private final DocumentFiles files;
 
-    public DepotDocumentServiceImpl(DepotStore depots, StorageService storage, DepotEvents events) {
+    public DepotDocumentServiceImpl(DepotStore depots, PrivateStorage storage, DepotEvents events) {
         this.depots = depots;
         this.storage = storage;
         this.events = events;
@@ -66,16 +67,17 @@ public class DepotDocumentServiceImpl implements DepotDocumentService {
     }
 
     @Override
-    public DocumentDownload download(Long depotId, Long documentId) {
-        Depot depot = lookup.required(depotId);
-        // Not found rather than forbidden: an unpublished depot does not exist for the public.
-        if (!depot.isPublished()) throw new NotFoundException("Document", "id", documentId);
+    public DocumentDownload download(Viewer viewer, Long depotId, Long documentId) {
+        // Not found rather than forbidden: what the viewer may not see does not exist for them.
+        Depot depot = lookup.visibleTo(viewer, depotId);
         DepotDocument document = depots.findDocument(depotId, documentId)
                 .orElseThrow(() -> new NotFoundException("Document", "id", documentId));
         StorageService.StoredObject stored = storage.read(document.getStorageKey())
                 .orElseThrow(() -> new NotFoundException("Fichier", "clé", document.getStorageKey()));
-        depots.incrementDownloads(depotId, documentId);
-        events.downloaded(new DocumentDownloaded(depotId, documentId));
+        if (depot.isPublished() && !viewer.isOwner(depot.getOwnerId())) {
+            depots.incrementDownloads(depotId, documentId);
+            events.downloaded(new DocumentDownloaded(depotId, documentId));
+        }
         return new DocumentDownload(document.getFilename(),
                 stored.contentType() != null ? stored.contentType() : document.getFileType(), stored.size(), stored.content());
     }

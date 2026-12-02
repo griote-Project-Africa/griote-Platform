@@ -29,7 +29,7 @@ class DepotDocumentServiceTest {
         assertThat(added.getUploaderId()).isEqualTo(f.owner.getId());
         assertThat(added.getFileSize()).isEqualTo(3);
         assertThat(added.fileExtension()).isEqualTo("pdf");
-        assertThat(f.storage.has(added.getStorageKey())).isTrue();
+        assertThat(f.documentStorage.has(added.getStorageKey())).isTrue();
         assertThat(f.events.uploaded).hasSize(1);
     }
 
@@ -46,7 +46,7 @@ class DepotDocumentServiceTest {
         assertThatThrownBy(() -> f.documents.add(f.viewer(f.owner), id, null)).isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> f.documents.add(f.viewer(f.owner), id, new Upload("a.exe", "application/x-msdownload", new byte[]{1})))
                 .isInstanceOf(BadRequestException.class);
-        assertThat(f.storage.count()).isEqualTo(2);
+        assertThat(f.documentStorage.count()).isEqualTo(2);
     }
 
     @Test
@@ -60,7 +60,7 @@ class DepotDocumentServiceTest {
         f.documents.remove(f.viewer(f.owner), id, added.getId());
 
         assertThat(f.depots.documentCount()).isZero();
-        assertThat(f.storage.count()).isZero();
+        assertThat(f.documentStorage.count()).isZero();
     }
 
     @Test
@@ -78,13 +78,13 @@ class DepotDocumentServiceTest {
     }
 
     @Test
-    @DisplayName("a published document downloads, counting on the document and the depot and telling analytics")
+    @DisplayName("a member downloads a published document: it counts on the document and the depot and tells analytics")
     void downloads() throws Exception {
         var published = f.published(f.owner, "T").depot();
         Long id = published.getId();
         DepotDocument added = f.depots.stored(id).getDocuments().get(0);
 
-        DocumentDownload file = f.documents.download(id, added.getId());
+        DocumentDownload file = f.documents.download(f.viewer(f.other), id, added.getId());
 
         assertThat(file.filename()).isEqualTo("T.pdf");
         assertThat(file.content().readAllBytes()).containsExactly(1, 2, 3);
@@ -93,15 +93,30 @@ class DepotDocumentServiceTest {
     }
 
     @Test
-    @DisplayName("a document of an unpublished depot cannot be downloaded by link, nor one of another depot")
+    @DisplayName("the owner and the admins read the file before publication without it counting; others do not see it exist")
     void downloadGuards() {
         Long draft = f.draft(f.owner, "T").depot().getId();
         DepotDocument added = f.documents.add(f.viewer(f.owner), draft, DepotFixture.pdf("a.pdf"));
         Long published = f.published(f.owner, "U").depot().getId();
 
-        assertThatThrownBy(() -> f.documents.download(draft, added.getId())).isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> f.documents.download(published, added.getId())).isInstanceOf(NotFoundException.class);
+        assertThat(f.documents.download(f.viewer(f.owner), draft, added.getId()).filename()).isEqualTo("a.pdf");
+        assertThat(f.documents.download(f.viewer(f.admin), draft, added.getId()).filename()).isEqualTo("a.pdf");
+        assertThatThrownBy(() -> f.documents.download(f.viewer(f.other), draft, added.getId())).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> f.documents.download(Viewer.anonymous(), draft, added.getId())).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> f.documents.download(f.viewer(f.other), published, added.getId())).isInstanceOf(NotFoundException.class);
         assertThat(f.depots.downloads(draft)).isZero();
+        assertThat(f.events.downloaded).isEmpty();
+    }
+
+    @Test
+    @DisplayName("the owner reading their own published thesis is not a download")
+    void ownerDoesNotCount() throws Exception {
+        Long id = f.published(f.owner, "T").depot().getId();
+        DepotDocument added = f.depots.stored(id).getDocuments().get(0);
+
+        f.documents.download(f.viewer(f.owner), id, added.getId()).content().close();
+
+        assertThat(f.depots.downloads(id)).isZero();
     }
 
     @Test

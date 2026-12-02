@@ -6,12 +6,14 @@ import com.grioteproject.platform.depot.application.DepotDraft;
 import com.grioteproject.platform.depot.application.DepotReviewService;
 import com.grioteproject.platform.depot.application.DepotService;
 import com.grioteproject.platform.depot.application.DepotView;
+import com.grioteproject.platform.depot.application.DocumentDownload;
 import com.grioteproject.platform.depot.application.ReviewChecklist;
 import com.grioteproject.platform.depot.domain.model.AcademicDetails;
 import com.grioteproject.platform.depot.domain.model.AcademicLevel;
 import com.grioteproject.platform.depot.domain.model.Depot;
 import com.grioteproject.platform.depot.domain.model.InstitutionType;
 import com.grioteproject.platform.shared.exception.GlobalExceptionHandler;
+import com.grioteproject.platform.shared.publication.Viewer;
 import com.grioteproject.platform.shared.publication.ReviewStatus;
 import com.grioteproject.platform.shared.publication.Reviewed;
 import com.grioteproject.platform.shared.security.JwtConfig;
@@ -41,8 +43,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -190,5 +195,22 @@ class DepotApiTest {
                 .andExpect(status().isOk());
 
         verify(reviews).requestChanges(1L, 5L, "Joignez la page de garde");
+    }
+
+    @Test
+    @DisplayName("the description of a thesis is public but its full text asks for a signed-in member, and is served privately")
+    void fullTextIsForMembers() throws Exception {
+        when(documents.download(any(), eq(5L), eq(9L))).thenReturn(
+                new DocumentDownload("these.pdf", "application/pdf", 3, new java.io.ByteArrayInputStream(new byte[]{1, 2, 3})));
+
+        mvc.perform(get("/api/depots/5/documents/9/download")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(documents);
+
+        mvc.perform(get("/api/depots/5/documents/9/download").with(member(3)))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "private"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(content().bytes(new byte[]{1, 2, 3}));
+        verify(documents).download(new Viewer(3L, false), 5L, 9L);
     }
 }
