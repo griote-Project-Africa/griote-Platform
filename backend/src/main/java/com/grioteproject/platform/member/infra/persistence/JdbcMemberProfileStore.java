@@ -21,7 +21,7 @@ import static com.grioteproject.platform.shared.persistence.JdbcValues.instant;
 class JdbcMemberProfileStore implements MemberProfileStore {
 
     private static final String COLUMNS =
-            "account_id, bio, date_of_birth, linkedin_url, github_url, website_url, country, picture_key, updated_at";
+            "account_id, bio, date_of_birth, linkedin_url, github_url, website_url, country, picture_key, contactable, updated_at";
 
     private static final RowMapper<MemberProfile> ROW = (row, number) -> MemberProfile.builder()
             .accountId(row.getLong("account_id"))
@@ -32,6 +32,7 @@ class JdbcMemberProfileStore implements MemberProfileStore {
             .websiteUrl(row.getString("website_url"))
             .country(row.getString("country"))
             .pictureKey(row.getString("picture_key"))
+            .contactable(row.getBoolean("contactable"))
             .updatedAt(instant(row, "updated_at"))
             .build();
 
@@ -61,12 +62,13 @@ class JdbcMemberProfileStore implements MemberProfileStore {
     public MemberProfile save(MemberProfile profile) {
         jdbc.sql("""
                 INSERT INTO member_profiles (account_id, bio, date_of_birth, linkedin_url, github_url, website_url,
-                                             country, picture_key, updated_at)
-                VALUES (:account, :bio, :birth, :linkedin, :github, :website, :country, :picture, :updatedAt)
+                                             country, picture_key, contactable, updated_at)
+                VALUES (:account, :bio, :birth, :linkedin, :github, :website, :country, :picture, :contactable, :updatedAt)
                 ON CONFLICT (account_id) DO UPDATE SET bio = EXCLUDED.bio, date_of_birth = EXCLUDED.date_of_birth,
                        linkedin_url = EXCLUDED.linkedin_url, github_url = EXCLUDED.github_url,
                        website_url = EXCLUDED.website_url, country = EXCLUDED.country,
-                       picture_key = EXCLUDED.picture_key, updated_at = EXCLUDED.updated_at""")
+                       picture_key = EXCLUDED.picture_key, contactable = EXCLUDED.contactable,
+                       updated_at = EXCLUDED.updated_at""")
                 .param("account", profile.getAccountId())
                 .param("bio", profile.getBio())
                 .param("birth", profile.getDateOfBirth() == null ? null : Date.valueOf(profile.getDateOfBirth()))
@@ -75,6 +77,7 @@ class JdbcMemberProfileStore implements MemberProfileStore {
                 .param("website", profile.getWebsiteUrl())
                 .param("country", profile.getCountry())
                 .param("picture", profile.getPictureKey())
+                .param("contactable", profile.isContactable())
                 .param("updatedAt", at(profile.getUpdatedAt()))
                 .update();
         return profile.toBuilder().build();

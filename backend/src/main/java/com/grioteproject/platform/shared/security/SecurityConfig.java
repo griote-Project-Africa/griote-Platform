@@ -76,6 +76,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/articles/mine").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/articles", "/api/articles/count", "/api/articles/*",
                         "/api/articles/*/comments").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/authors/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/files/*").permitAll()
 
                 // A member's own account is theirs; every other /api/users route is the back office's.

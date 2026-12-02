@@ -141,4 +141,16 @@ class ProfileServiceTest {
 
         assertThat(storage.count()).isZero();
     }
+
+    @Test
+    @DisplayName("a member turns contact through the platform off and on again; a new profile is open to contact")
+    void contactPreference() {
+        Long id = member();
+        assertThat(service.find(id).profile().isContactable()).isTrue();
+
+        assertThat(service.allowContact(id, false).profile().isContactable()).isFalse();
+        assertThat(profiles.stored(id).isContactable()).isFalse();
+        assertThat(service.allowContact(id, true).profile().isContactable()).isTrue();
+        assertThatThrownBy(() -> service.allowContact(99L, false)).isInstanceOf(NotFoundException.class);
+    }
 }

@@ -17,6 +17,9 @@ public interface ProfileService {
 
     MemberView removePicture(Long accountId);
 
+    /** Lets readers write to this member through the platform, or stops them. */
+    MemberView allowContact(Long accountId, boolean allowed);
+
     /** Opens the profile of a new account from what it gave at sign-up. */
     void open(Long accountId, ProfileSeed seed);
 

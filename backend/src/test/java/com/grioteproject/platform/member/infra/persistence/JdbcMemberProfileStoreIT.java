@@ -34,7 +34,7 @@ class JdbcMemberProfileStoreIT extends PostgresIT {
         Long id = account("awa@example.com");
         profiles.save(MemberProfile.builder().accountId(id).bio("Bio").dateOfBirth(LocalDate.of(1995, 4, 2))
                 .linkedinUrl("https://l.in/a").githubUrl("https://g.com/a").websiteUrl("https://a.org")
-                .country("Cameroun").pictureKey("key.png").build());
+                .country("Cameroun").pictureKey("key.png").contactable(false).build());
 
         MemberProfile read = profiles.find(id).orElseThrow();
         assertThat(read.getBio()).isEqualTo("Bio");
@@ -44,7 +44,9 @@ class JdbcMemberProfileStoreIT extends PostgresIT {
         assertThat(read.getWebsiteUrl()).isEqualTo("https://a.org");
         assertThat(read.getCountry()).isEqualTo("Cameroun");
         assertThat(read.getPictureKey()).isEqualTo("key.png");
+        assertThat(read.isContactable()).isFalse();
 
+        read.setContactable(true);
         read.setBio(null);
         read.setPictureKey(null);
         profiles.save(read);
@@ -53,6 +55,7 @@ class JdbcMemberProfileStoreIT extends PostgresIT {
         assertThat(again.getBio()).isNull();
         assertThat(again.getPictureKey()).isNull();
         assertThat(again.getCountry()).isEqualTo("Cameroun");
+        assertThat(again.isContactable()).isTrue();
     }
 
     @Test
