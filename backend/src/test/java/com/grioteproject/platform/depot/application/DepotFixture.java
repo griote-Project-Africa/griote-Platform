@@ -2,6 +2,7 @@ package com.grioteproject.platform.depot.application;
 
 import com.grioteproject.platform.account.application.AccountDirectory;
 import com.grioteproject.platform.account.application.AccountDirectoryImpl;
+import com.grioteproject.platform.account.application.AuthorRecognitionImpl;
 import com.grioteproject.platform.account.application.InMemoryAccountStore;
 import com.grioteproject.platform.account.domain.model.Account;
 import com.grioteproject.platform.account.domain.model.Role;
@@ -43,7 +44,7 @@ final class DepotFixture {
     final Clock clock = Clock.fixed(Instant.parse("2026-06-01T10:00:00Z"), ZoneOffset.UTC);
 
     final DepotService service = new DepotServiceImpl(depots, taxonomy, storage, events);
-    final DepotReviewService review = new DepotReviewServiceImpl(depots, taxonomy, directory, mail, clock);
+    final DepotReviewService review = new DepotReviewServiceImpl(depots, taxonomy, directory, new AuthorRecognitionImpl(accounts), mail, clock);
     final DepotDocumentService documents = new DepotDocumentServiceImpl(depots, storage, events);
 
     final Account owner = account("owner@example.com", Role.USER);

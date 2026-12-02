@@ -1,6 +1,7 @@
 package com.grioteproject.platform.depot.application;
 
 import com.grioteproject.platform.mail.domain.ReviewDecisionEmail;
+import com.grioteproject.platform.account.domain.model.Role;
 import com.grioteproject.platform.shared.exception.BadRequestException;
 import com.grioteproject.platform.shared.exception.ForbiddenException;
 import com.grioteproject.platform.shared.exception.NotFoundException;
@@ -67,6 +68,32 @@ class DepotReviewServiceTest {
         assertThat(sent.getValue().approved()).isTrue();
         assertThat(sent.getValue().title()).isEqualTo("Mon dépôt");
         assertThat(sent.getValue().path()).isEqualTo("/depots/" + id);
+    }
+
+    @Test
+    @DisplayName("the first accepted thesis turns the member into a verified author; a rejection does not")
+    void approvalMakesAnAuthor() {
+        Long rejected = f.ready(f.owner, "Refusé").depot().getId();
+        f.review.submit(f.owner.getId(), rejected);
+        f.review.reject(rejected, "Illisible");
+        assertThat(f.accounts.findById(f.owner.getId()).orElseThrow().getRole()).isEqualTo(Role.USER);
+
+        Long id = f.ready(f.owner, "Accepté").depot().getId();
+        f.review.submit(f.owner.getId(), id);
+        f.review.approve(id);
+
+        assertThat(f.accounts.findById(f.owner.getId()).orElseThrow().getRole()).isEqualTo(Role.AUTHOR);
+        assertThat(f.accounts.findById(f.other.getId()).orElseThrow().getRole()).isEqualTo(Role.USER);
+    }
+
+    @Test
+    @DisplayName("an admin who deposits a thesis stays an admin when it is accepted")
+    void anAdminStaysAnAdmin() {
+        Long id = f.ready(f.admin, "Thèse de l'équipe").depot().getId();
+        f.review.submit(f.admin.getId(), id);
+        f.review.approve(id);
+
+        assertThat(f.accounts.findById(f.admin.getId()).orElseThrow().getRole()).isEqualTo(Role.ADMIN);
     }
 
     @Test

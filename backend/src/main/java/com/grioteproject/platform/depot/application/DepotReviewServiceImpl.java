@@ -1,6 +1,7 @@
 package com.grioteproject.platform.depot.application;
 
 import com.grioteproject.platform.account.application.AccountDirectory;
+import com.grioteproject.platform.account.application.AuthorRecognition;
 import com.grioteproject.platform.depot.domain.model.Depot;
 import com.grioteproject.platform.depot.domain.port.DepotStore;
 import com.grioteproject.platform.mail.domain.Mailer;
@@ -15,15 +16,17 @@ import java.util.function.UnaryOperator;
 public class DepotReviewServiceImpl implements DepotReviewService {
     private final DepotStore depots;
     private final AccountDirectory accounts;
+    private final AuthorRecognition authors;
     private final Mailer mail;
     private final Clock clock;
     private final DepotLookup lookup;
     private final DepotViews views;
 
     public DepotReviewServiceImpl(DepotStore depots, TaxonomyService taxonomy, AccountDirectory accounts,
-                                  Mailer mail, Clock clock) {
+                                  AuthorRecognition authors, Mailer mail, Clock clock) {
         this.depots = depots;
         this.accounts = accounts;
+        this.authors = authors;
         this.mail = mail;
         this.clock = clock;
         this.lookup = new DepotLookup(depots);
@@ -44,6 +47,8 @@ public class DepotReviewServiceImpl implements DepotReviewService {
     public DepotView approve(Long id) {
         Depot depot = lookup.required(id);
         DepotView moved = move(depot, review -> review.approve(clock.instant()));
+        // The first accepted thesis is what turns a member into a verified author.
+        authors.recognise(depot.getOwnerId());
         notifyOwner(depot, true, null);
         return moved;
     }

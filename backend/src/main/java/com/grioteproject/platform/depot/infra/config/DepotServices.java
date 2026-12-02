@@ -1,6 +1,7 @@
 package com.grioteproject.platform.depot.infra.config;
 
 import com.grioteproject.platform.account.application.AccountDirectory;
+import com.grioteproject.platform.account.application.AuthorRecognition;
 import com.grioteproject.platform.depot.application.DepotDocumentService;
 import com.grioteproject.platform.depot.application.DepotDocumentServiceImpl;
 import com.grioteproject.platform.depot.application.DepotReviewService;
@@ -35,8 +36,8 @@ public class DepotServices {
 
     @Bean
     DepotReviewService depotReviewService(DepotStore depots, TaxonomyService taxonomy, AccountDirectory accounts,
-                                          Mailer mail, Clock clock) {
-        return transactional.wrap(DepotReviewService.class, new DepotReviewServiceImpl(depots, taxonomy, accounts, mail, clock));
+                                          AuthorRecognition authors, Mailer mail, Clock clock) {
+        return transactional.wrap(DepotReviewService.class, new DepotReviewServiceImpl(depots, taxonomy, accounts, authors, mail, clock));
     }
 
     @Bean
