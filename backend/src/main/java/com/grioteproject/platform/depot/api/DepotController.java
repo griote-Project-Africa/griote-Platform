@@ -2,7 +2,6 @@ package com.grioteproject.platform.depot.api;
 
 import com.grioteproject.platform.depot.api.dto.DepotResponse;
 import com.grioteproject.platform.depot.api.dto.DocumentResponse;
-import com.grioteproject.platform.depot.api.dto.ReasonRequest;
 import com.grioteproject.platform.depot.application.DepotChanges;
 import com.grioteproject.platform.depot.application.DepotDocumentService;
 import com.grioteproject.platform.depot.application.DepotDraft;
@@ -13,8 +12,10 @@ import com.grioteproject.platform.depot.application.DocumentDownload;
 import com.grioteproject.platform.depot.application.DocumentList;
 import com.grioteproject.platform.depot.domain.model.DepotDocument;
 import com.grioteproject.platform.shared.dto.MessageResponse;
+import com.grioteproject.platform.shared.dto.ReasonRequest;
 import com.grioteproject.platform.shared.publication.Viewer;
 import com.grioteproject.platform.shared.security.CurrentAccount;
+import com.grioteproject.platform.shared.web.FormFields;
 import com.grioteproject.platform.storage.api.Uploads;
 import com.grioteproject.platform.storage.domain.Upload;
 
@@ -69,8 +70,8 @@ public class DepotController {
                                 @RequestPart(name = "preview_image", required = false) MultipartFile previewImage,
                                 @RequestPart(name = "documents", required = false) List<MultipartFile> files,
                                 Authentication authentication) {
-        DepotDraft draft = new DepotDraft(title, description, DepotForm.id(categoryId, "category_id"),
-                DepotForm.ids(tagIds), DepotForm.status(status));
+        DepotDraft draft = new DepotDraft(title, description, FormFields.id(categoryId, "category_id"),
+                FormFields.ids(tagIds), FormFields.status(status));
         return DepotResponse.of(depots.create(CurrentAccount.id(authentication), draft, Uploads.of(previewImage), uploads(files)));
     }
 
@@ -80,8 +81,8 @@ public class DepotController {
                                     @RequestParam(name = "category_id", required = false) String categoryId,
                                     Authentication authentication) {
         Viewer viewer = CurrentAccount.viewer(authentication);
-        Long owner = "me".equals(ownerId) ? viewer.accountId() : DepotForm.id(ownerId, "owner_id");
-        DepotFilter filter = new DepotFilter(DepotForm.status(status), owner, DepotForm.id(categoryId, "category_id"));
+        Long owner = "me".equals(ownerId) ? viewer.accountId() : FormFields.id(ownerId, "owner_id");
+        DepotFilter filter = new DepotFilter(FormFields.status(status), owner, FormFields.id(categoryId, "category_id"));
         return depots.list(viewer, filter).stream().map(DepotResponse::of).toList();
     }
 
@@ -99,7 +100,7 @@ public class DepotController {
                                 @RequestPart(name = "preview_image", required = false) MultipartFile previewImage,
                                 @RequestPart(name = "documents", required = false) List<MultipartFile> files,
                                 Authentication authentication) {
-        DepotChanges changes = new DepotChanges(title, description, DepotForm.id(categoryId, "category_id"), DepotForm.ids(tagIds));
+        DepotChanges changes = new DepotChanges(title, description, FormFields.id(categoryId, "category_id"), FormFields.ids(tagIds));
         return DepotResponse.of(depots.update(CurrentAccount.viewer(authentication), id, changes,
                 Uploads.of(previewImage), uploads(files)));
     }
