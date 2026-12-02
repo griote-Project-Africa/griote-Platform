@@ -1,4 +1,4 @@
-package com.grioteproject.platform.depot.api;
+package com.grioteproject.platform.shared.web;
 
 import com.grioteproject.platform.shared.exception.BadRequestException;
 import com.grioteproject.platform.shared.publication.ReviewStatus;
@@ -11,16 +11,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Reads the text parts of the multipart depot form, which arrive as strings. */
-final class DepotForm {
+/** Reads the text parts of a multipart form, which arrive as strings. */
+public final class FormFields {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    private DepotForm() {
+    private FormFields() {
     }
 
-    /** The id of a category: absent or empty means none. */
-    static Long id(String raw, String field) {
+    /** An id (of a category, an owner): absent or empty means none. */
+    public static Long id(String raw, String field) {
         if (raw == null || raw.isBlank()) return null;
         try {
             return Long.valueOf(raw.trim());
@@ -30,7 +30,7 @@ final class DepotForm {
     }
 
     /** A JSON array of ids ({@code [1,"2"]}) or a comma-separated list; absent means "not given". */
-    static List<Long> ids(String raw) {
+    public static List<Long> ids(String raw) {
         if (raw == null) return null;
         String text = raw.trim();
         if (text.isEmpty()) return new ArrayList<>();
@@ -45,7 +45,7 @@ final class DepotForm {
         }
     }
 
-    static ReviewStatus status(String raw) {
+    public static ReviewStatus status(String raw) {
         if (raw == null || raw.isBlank()) return null;
         try {
             return ReviewStatus.valueOf(raw.trim().toUpperCase(Locale.ROOT));
