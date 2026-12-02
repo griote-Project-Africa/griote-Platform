@@ -1,0 +1,15 @@
+# Only what differs from application.yaml. Every value there already has a dev default,
+# so this file is about visibility, not about wiring.
+logging:
+  level:
+    com.grioteproject.platform: DEBUG
+    org.springframework.security: DEBUG
+    # JdbcClient runs on JdbcTemplate: the SQL it sends, then each bound parameter.
+    org.springframework.jdbc.core.JdbcTemplate: DEBUG
+    org.springframework.jdbc.core.StatementCreatorUtils: TRACE
+
+app:
+  admin:
+    email: ${ADMIN_EMAIL:admin@griote.org}
+    bootstrap-password: ${ADMIN_PASSWORD:Admin2024!}
+  seed-demo-users: true
