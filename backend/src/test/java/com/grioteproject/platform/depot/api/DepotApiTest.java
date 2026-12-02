@@ -112,8 +112,8 @@ class DepotApiTest {
     }
 
     @Test
-    @DisplayName("the response shows the details and, for a draft, what is still missing before a review")
-    void responseShowsTheDetailsAndWhatIsMissing() throws Exception {
+    @DisplayName("the response shows the academic details")
+    void responseShowsTheDetails() throws Exception {
         when(depots.read(any(), eq(5L))).thenReturn(view(new AcademicDetails(AcademicLevel.DOCTORATE, null, "UY1", null,
                 2019, "Français", null)));
 
@@ -122,8 +122,20 @@ class DepotApiTest {
                 .andExpect(jsonPath("$.level").value("DOCTORATE"))
                 .andExpect(jsonPath("$.institution").value("UY1"))
                 .andExpect(jsonPath("$.defense_year").value(2019))
-                .andExpect(jsonPath("$.institution_type").isEmpty())
-                .andExpect(jsonPath("$.missing_for_review[0]").value("le type d'établissement"))
-                .andExpect(jsonPath("$.missing_for_review[1]").value("la discipline"));
+                .andExpect(jsonPath("$.institution_type").isEmpty());
+    }
+
+    @Test
+    @DisplayName("the readiness route tells the form what is missing, and only to someone signed in")
+    void readinessListsWhatIsMissing() throws Exception {
+        when(reviews.listMissingForReview(any(), eq(5L))).thenReturn(java.util.List.of("la discipline", "une pièce d'identité"));
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/depots/5/readiness").with(member(3)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ready").value(false))
+                .andExpect(jsonPath("$.missing[0]").value("la discipline"))
+                .andExpect(jsonPath("$.missing[1]").value("une pièce d'identité"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/depots/5/readiness"))
+                .andExpect(status().isUnauthorized());
     }
 }

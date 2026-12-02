@@ -4,13 +4,16 @@ import com.grioteproject.platform.account.application.AccountDirectory;
 import com.grioteproject.platform.account.application.AuthorRecognition;
 import com.grioteproject.platform.depot.domain.model.Depot;
 import com.grioteproject.platform.depot.domain.port.DepotStore;
+import com.grioteproject.platform.depot.domain.port.ProofStore;
 import com.grioteproject.platform.mail.domain.Mailer;
 import com.grioteproject.platform.mail.domain.ReviewDecisionEmail;
 import com.grioteproject.platform.shared.publication.Reviewed;
+import com.grioteproject.platform.shared.publication.Viewer;
 import com.grioteproject.platform.taxonomy.application.TaxonomyService;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.function.UnaryOperator;
 
 public class DepotReviewServiceImpl implements DepotReviewService {
@@ -21,9 +24,10 @@ public class DepotReviewServiceImpl implements DepotReviewService {
     private final Clock clock;
     private final DepotLookup lookup;
     private final DepotViews views;
+    private final ReviewReadiness readiness;
 
     public DepotReviewServiceImpl(DepotStore depots, TaxonomyService taxonomy, AccountDirectory accounts,
-                                  AuthorRecognition authors, Mailer mail, Clock clock) {
+                                  AuthorRecognition authors, ProofStore proofs, Mailer mail, Clock clock) {
         this.depots = depots;
         this.accounts = accounts;
         this.authors = authors;
@@ -31,6 +35,12 @@ public class DepotReviewServiceImpl implements DepotReviewService {
         this.clock = clock;
         this.lookup = new DepotLookup(depots);
         this.views = new DepotViews(taxonomy);
+        this.readiness = new ReviewReadiness(accounts, proofs);
+    }
+
+    @Override
+    public List<String> listMissingForReview(Viewer viewer, Long id) {
+        return readiness.missing(lookup.editableBy(viewer, id));
     }
 
     @Override
@@ -38,7 +48,7 @@ public class DepotReviewServiceImpl implements DepotReviewService {
         Depot depot = lookup.required(id);
         return move(depot, review -> {
             Reviewed submitted = review.submit(depot.getOwnerId(), requesterId);
-            depot.requireReadyForReview();
+            readiness.require(depot);
             return submitted;
         });
     }

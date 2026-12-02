@@ -1,6 +1,5 @@
 package com.grioteproject.platform.depot.domain.model;
 
-import com.grioteproject.platform.shared.exception.BadRequestException;
 import com.grioteproject.platform.shared.publication.Reviewed;
 
 import lombok.AllArgsConstructor;
@@ -78,12 +77,5 @@ public class Depot {
         if (description == null) missing.add("le résumé");
         if (!hasFullText()) missing.add("le mémoire au format PDF");
         return missing;
-    }
-
-    public void requireReadyForReview() {
-        List<String> missing = missingForReview();
-        if (!missing.isEmpty()) {
-            throw new BadRequestException("Pour soumettre ce mémoire, il manque : " + String.join(", ", missing) + ".");
-        }
     }
 }

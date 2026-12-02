@@ -8,10 +8,12 @@ import com.grioteproject.platform.account.domain.model.Account;
 import com.grioteproject.platform.account.domain.model.Role;
 import com.grioteproject.platform.depot.domain.model.AcademicDetails;
 import com.grioteproject.platform.depot.domain.model.AcademicLevel;
+import com.grioteproject.platform.depot.domain.model.DepotProof;
 import com.grioteproject.platform.depot.domain.model.DepotViewed;
 import com.grioteproject.platform.depot.domain.model.DocumentDownloaded;
 import com.grioteproject.platform.depot.domain.model.DocumentUploaded;
 import com.grioteproject.platform.depot.domain.model.InstitutionType;
+import com.grioteproject.platform.depot.domain.model.ProofKind;
 import com.grioteproject.platform.depot.domain.port.DepotEvents;
 import com.grioteproject.platform.mail.domain.Mailer;
 import com.grioteproject.platform.shared.publication.Viewer;
@@ -36,6 +38,7 @@ final class DepotFixture {
 
     final InMemoryDepotStore depots = new InMemoryDepotStore();
     final InMemoryStorage storage = new InMemoryStorage();
+    final InMemoryProofStore proofs = new InMemoryProofStore();
     final InMemoryAccountStore accounts = new InMemoryAccountStore();
     final AccountDirectory directory = new AccountDirectoryImpl(accounts);
     final TaxonomyService taxonomy = new TaxonomyServiceImpl(new InMemoryCategoryStore(), new InMemoryTagStore());
@@ -44,7 +47,7 @@ final class DepotFixture {
     final Clock clock = Clock.fixed(Instant.parse("2026-06-01T10:00:00Z"), ZoneOffset.UTC);
 
     final DepotService service = new DepotServiceImpl(depots, taxonomy, storage, events);
-    final DepotReviewService review = new DepotReviewServiceImpl(depots, taxonomy, directory, new AuthorRecognitionImpl(accounts), mail, clock);
+    final DepotReviewService review = new DepotReviewServiceImpl(depots, taxonomy, directory, new AuthorRecognitionImpl(accounts), proofs, mail, clock);
     final DepotDocumentService documents = new DepotDocumentServiceImpl(depots, storage, events);
 
     final Account owner = account("owner@example.com", Role.USER);
@@ -81,10 +84,16 @@ final class DepotFixture {
                 "Sciences de l'éducation", 2024, "Français", null);
     }
 
-    /** A draft with everything a review asks for: the details, the summary and the PDF. */
+    DepotProof proof(Long depotId, ProofKind kind) {
+        return proofs.add(DepotProof.builder().depotId(depotId).kind(kind).storageKey("key").filename(kind + ".pdf").build());
+    }
+
+    /** A draft with everything a review asks for: the details, the summary, the PDF and every kind of proof. */
     DepotView ready(Account by, String title) {
-        return service.create(by.getId(), new DepotDraft(title, "desc", null, List.of(), details(), null), null,
+        DepotView created = service.create(by.getId(), new DepotDraft(title, "desc", null, List.of(), details(), null), null,
                 List.of(pdf(title + ".pdf")));
+        for (ProofKind kind : ProofKind.values()) proof(created.depot().getId(), kind);
+        return created;
     }
 
     DepotView published(Account by, String title) {

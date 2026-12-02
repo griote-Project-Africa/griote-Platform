@@ -3,6 +3,7 @@ package com.grioteproject.platform.depot.api;
 import com.grioteproject.platform.depot.api.dto.DepotDetailsRequest;
 import com.grioteproject.platform.depot.api.dto.DepotResponse;
 import com.grioteproject.platform.depot.api.dto.DocumentResponse;
+import com.grioteproject.platform.depot.api.dto.ReadinessResponse;
 import com.grioteproject.platform.depot.application.DepotChanges;
 import com.grioteproject.platform.depot.application.DepotDocumentService;
 import com.grioteproject.platform.depot.application.DepotDraft;
@@ -117,6 +118,12 @@ public class DepotController {
     public MessageResponse delete(@PathVariable Long id, Authentication authentication) {
         depots.delete(CurrentAccount.viewer(authentication), id);
         return new MessageResponse("Dépôt supprimé avec succès.");
+    }
+
+    @GetMapping("/{id}/readiness")
+    public ReadinessResponse readiness(@PathVariable Long id, Authentication authentication) {
+        List<String> missing = reviews.listMissingForReview(CurrentAccount.viewer(authentication), id);
+        return new ReadinessResponse(missing.isEmpty(), missing);
     }
 
     @PatchMapping("/{id}/submit")

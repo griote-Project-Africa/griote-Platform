@@ -29,6 +29,11 @@ public record Reviewed(ReviewStatus status, String rejectionReason, Instant publ
         return status == ReviewStatus.PUBLISHED;
     }
 
+    /** True while the move is the author's: a draft to finish, or a rejected piece to correct. */
+    public boolean awaitsAuthor() {
+        return status == ReviewStatus.DRAFT || status == ReviewStatus.REJECTED;
+    }
+
     /** Only the author sends a draft or a rejected piece back to review. */
     public Reviewed submit(Long ownerId, Long requesterId) {
         if (!ownerId.equals(requesterId)) {

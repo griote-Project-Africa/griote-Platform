@@ -2,6 +2,7 @@ package com.grioteproject.platform.depot.application;
 
 import com.grioteproject.platform.mail.domain.ReviewDecisionEmail;
 import com.grioteproject.platform.account.domain.model.Role;
+import com.grioteproject.platform.depot.domain.model.ProofKind;
 import com.grioteproject.platform.shared.exception.BadRequestException;
 import com.grioteproject.platform.shared.exception.ForbiddenException;
 import com.grioteproject.platform.shared.exception.NotFoundException;
@@ -40,6 +41,50 @@ class DepotReviewServiceTest {
                 .hasMessageContaining("le niveau").hasMessageContaining("l'année de soutenance")
                 .hasMessageContaining("le résumé").hasMessageContaining("le mémoire au format PDF");
         assertThat(f.depots.stored(id).getReview().status()).isEqualTo(ReviewStatus.DRAFT);
+    }
+
+    @Test
+    @DisplayName("a member nobody has vouched for must also give identity, enrolment and work proofs, and is told which")
+    void aNewMemberNeedsAllTheProofs() {
+        Long id = f.draft(f.owner, "T").depot().getId();
+        f.service.update(f.viewer(f.owner), id, new DepotChanges(null, "desc", null, null, DepotFixture.details()), null,
+                java.util.List.of(DepotFixture.pdf("t.pdf")));
+        f.proof(id, ProofKind.WORK);
+
+        assertThatThrownBy(() -> f.review.submit(f.owner.getId(), id)).isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("une pièce d'identité").hasMessageContaining("un justificatif de scolarité")
+                .hasMessageNotContaining("une preuve de la soutenance");
+        assertThat(f.review.listMissingForReview(f.viewer(f.owner), id))
+                .containsExactly("une pièce d'identité", "un justificatif de scolarité");
+
+        f.proof(id, ProofKind.IDENTITY);
+        f.proof(id, ProofKind.ENROLMENT);
+
+        assertThat(f.review.listMissingForReview(f.viewer(f.owner), id)).isEmpty();
+        assertThat(f.review.submit(f.owner.getId(), id).depot().getReview().status()).isEqualTo(ReviewStatus.PENDING);
+    }
+
+    @Test
+    @DisplayName("a verified author only gives the proof of the soutenance, an admin does too")
+    void aVerifiedAuthorGivesTheWorkProofOnly() {
+        f.accounts.save(f.accounts.findById(f.owner.getId()).orElseThrow().toBuilder().role(Role.AUTHOR).build());
+        Long id = f.draft(f.owner, "T").depot().getId();
+        f.service.update(f.viewer(f.owner), id, new DepotChanges(null, "desc", null, null, DepotFixture.details()), null,
+                java.util.List.of(DepotFixture.pdf("t.pdf")));
+
+        assertThat(f.review.listMissingForReview(f.viewer(f.owner), id)).containsExactly("une preuve de la soutenance");
+        f.proof(id, ProofKind.WORK);
+        assertThat(f.review.listMissingForReview(f.viewer(f.owner), id)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("only the owner or an admin can ask what a depot is missing: for anyone else it does not exist")
+    void readinessIsPrivate() {
+        Long id = f.draft(f.owner, "T").depot().getId();
+
+        assertThat(f.review.listMissingForReview(f.viewer(f.admin), id)).isNotEmpty();
+        assertThatThrownBy(() -> f.review.listMissingForReview(f.viewer(f.other), id))
+                .isInstanceOf(com.grioteproject.platform.shared.exception.NotFoundException.class);
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.grioteproject.platform.depot.application.DepotService;
 import com.grioteproject.platform.depot.application.DepotServiceImpl;
 import com.grioteproject.platform.depot.domain.port.DepotEvents;
 import com.grioteproject.platform.depot.domain.port.DepotStore;
+import com.grioteproject.platform.depot.domain.port.ProofStore;
 import com.grioteproject.platform.mail.domain.Mailer;
 import com.grioteproject.platform.shared.config.TransactionalServices;
 import com.grioteproject.platform.storage.domain.StorageService;
@@ -36,8 +37,8 @@ public class DepotServices {
 
     @Bean
     DepotReviewService depotReviewService(DepotStore depots, TaxonomyService taxonomy, AccountDirectory accounts,
-                                          AuthorRecognition authors, Mailer mail, Clock clock) {
-        return transactional.wrap(DepotReviewService.class, new DepotReviewServiceImpl(depots, taxonomy, accounts, authors, mail, clock));
+                                          AuthorRecognition authors, ProofStore proofs, Mailer mail, Clock clock) {
+        return transactional.wrap(DepotReviewService.class, new DepotReviewServiceImpl(depots, taxonomy, accounts, authors, proofs, mail, clock));
     }
 
     @Bean

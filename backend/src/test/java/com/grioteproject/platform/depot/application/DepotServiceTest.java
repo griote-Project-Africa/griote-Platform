@@ -107,6 +107,7 @@ class DepotServiceTest {
         DepotView doctorate = f.service.create(f.owner.getId(), new DepotDraft("Thèse", "desc", null, null,
                 new AcademicDetails(AcademicLevel.DOCTORATE, InstitutionType.PUBLIC, "UY1", "Droit", 2020, "Français", null), null),
                 null, List.of(DepotFixture.pdf("these.pdf")));
+        for (var kind : com.grioteproject.platform.depot.domain.model.ProofKind.values()) f.proof(doctorate.depot().getId(), kind);
         f.review.submit(f.owner.getId(), doctorate.depot().getId());
         f.review.approve(doctorate.depot().getId());
 

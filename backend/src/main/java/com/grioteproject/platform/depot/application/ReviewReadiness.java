@@ -1,0 +1,37 @@
+package com.grioteproject.platform.depot.application;
+
+import com.grioteproject.platform.account.application.AccountDirectory;
+import com.grioteproject.platform.account.domain.model.Role;
+import com.grioteproject.platform.depot.domain.model.Depot;
+import com.grioteproject.platform.depot.domain.model.ProofRequirements;
+import com.grioteproject.platform.depot.domain.port.ProofStore;
+import com.grioteproject.platform.shared.exception.BadRequestException;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** What a depot still needs before a review: its own fields, then the proofs its depositor owes. */
+final class ReviewReadiness {
+
+    private final AccountDirectory accounts;
+    private final ProofStore proofs;
+
+    ReviewReadiness(AccountDirectory accounts, ProofStore proofs) {
+        this.accounts = accounts;
+        this.proofs = proofs;
+    }
+
+    List<String> missing(Depot depot) {
+        List<String> missing = new ArrayList<>(depot.missingForReview());
+        boolean verified = accounts.find(depot.getOwnerId()).map(owner -> owner.role() != Role.USER).orElse(false);
+        missing.addAll(ProofRequirements.missing(verified, proofs.findByDepot(depot.getId())));
+        return missing;
+    }
+
+    void require(Depot depot) {
+        List<String> missing = missing(depot);
+        if (!missing.isEmpty()) {
+            throw new BadRequestException("Pour soumettre ce mémoire, il manque : " + String.join(", ", missing) + ".");
+        }
+    }
+}
