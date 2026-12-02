@@ -41,4 +41,14 @@ public class Account {
     public boolean isAdmin() {
         return role == Role.ADMIN;
     }
+
+    /**
+     * A member becomes a verified author; an author stays one and an admin stays an admin, so being
+     * recognised never takes anything away. Tells whether the role changed.
+     */
+    public boolean recogniseAsAuthor() {
+        if (role != Role.USER) return false;
+        role = Role.AUTHOR;
+        return true;
+    }
 }
