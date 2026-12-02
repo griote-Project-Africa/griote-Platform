@@ -61,6 +61,10 @@ app:
     # Identity papers and other proofs: a bucket no route serves.
     private-bucket: ${MINIO_PRIVATE_BUCKET:griote-private}
 
+  # Identity papers and other proofs are erased this many days after the decision on their thesis.
+  proofs:
+    retention-days: ${PROOFS_RETENTION_DAYS:30}
+
   swagger:
     title: Griote API
     version: 1.0.0
