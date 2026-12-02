@@ -69,7 +69,7 @@ final class DepotFixture {
     }
 
     DepotView draft(Account by, String title) {
-        return service.create(by.getId(), new DepotDraft(title, "desc", null, List.of(), null), null, List.of());
+        return service.create(by.getId(), new DepotDraft(title, "desc", null, List.of(), null, null), null, List.of());
     }
 
     DepotView published(Account by, String title) {

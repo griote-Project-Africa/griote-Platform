@@ -56,7 +56,7 @@ public class DepotServiceImpl implements DepotService {
         try {
             Depot depot = depots.save(Depot.builder().ownerId(ownerId).categoryId(draft.categoryId()).title(title)
                     .slug(Slugs.uniqueFrom(title, depots::slugTaken)).description(blankToNull(draft.description()))
-                    .coverImage(coverImage).review(new Reviewed(status, null, null))
+                    .coverImage(coverImage).details(draft.details()).review(new Reviewed(status, null, null))
                     .tagIds(distinct(draft.tagIds())).build());
             for (Upload upload : uploads) stored.add(depots.addDocument(files.store(depot.getId(), ownerId, upload)));
             stored.forEach(document -> events.uploaded(new DocumentUploaded(depot.getId(), document.getId(), ownerId)));
@@ -79,6 +79,7 @@ public class DepotServiceImpl implements DepotService {
         }
         if (changes.categoryId() != null) depot.setCategoryId(changes.categoryId());
         if (changes.tagIds() != null) depot.setTagIds(distinct(changes.tagIds()));
+        depot.setDetails(depot.getDetails().overriddenBy(changes.details()));
         List<Upload> uploads = files.checked(documents);
         String previous = depot.getCoverImage();
         String coverImage = CoverImages.resolveOptional(storage, cover, null, previous);

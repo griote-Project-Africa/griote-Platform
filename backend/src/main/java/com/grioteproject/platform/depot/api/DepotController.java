@@ -71,7 +71,7 @@ public class DepotController {
                                 @RequestPart(name = "documents", required = false) List<MultipartFile> files,
                                 Authentication authentication) {
         DepotDraft draft = new DepotDraft(title, description, FormFields.id(categoryId, "category_id"),
-                FormFields.ids(tagIds), FormFields.status(status));
+                FormFields.ids(tagIds), null, FormFields.status(status));
         return DepotResponse.of(depots.create(CurrentAccount.id(authentication), draft, Uploads.of(previewImage), uploads(files)));
     }
 
@@ -100,7 +100,7 @@ public class DepotController {
                                 @RequestPart(name = "preview_image", required = false) MultipartFile previewImage,
                                 @RequestPart(name = "documents", required = false) List<MultipartFile> files,
                                 Authentication authentication) {
-        DepotChanges changes = new DepotChanges(title, description, FormFields.id(categoryId, "category_id"), FormFields.ids(tagIds));
+        DepotChanges changes = new DepotChanges(title, description, FormFields.id(categoryId, "category_id"), FormFields.ids(tagIds), null);
         return DepotResponse.of(depots.update(CurrentAccount.viewer(authentication), id, changes,
                 Uploads.of(previewImage), uploads(files)));
     }
