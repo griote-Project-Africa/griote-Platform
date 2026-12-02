@@ -1,5 +1,6 @@
 package com.grioteproject.platform.mail.infra;
 
+import com.grioteproject.platform.mail.domain.AuthorContactEmail;
 import com.grioteproject.platform.mail.domain.ChangesRequestedEmail;
 import com.grioteproject.platform.mail.domain.Email;
 import com.grioteproject.platform.mail.domain.PasswordResetEmail;
@@ -19,7 +20,8 @@ class EmailTemplatesTest {
     private final EmailTemplates templates = new EmailTemplates(List.of(
             new VerificationEmailTemplate(layout),
             new PasswordResetEmailTemplate(layout),
-            new ChangesRequestedEmailTemplate(layout)));
+            new ChangesRequestedEmailTemplate(layout),
+            new AuthorContactEmailTemplate(layout)));
 
     @Test
     @DisplayName("the verification email links to the verification page with its token, and escapes the name")
@@ -63,6 +65,19 @@ class EmailTemplatesTest {
                 .contains("Joignez la page de garde &lt;signée&gt;")
                 .contains("href=\"https://griote.org/depots/5\"");
         assertThat(rendered.text()).contains("À compléter : Joignez la page de garde <signée>").doesNotContain("&lt;");
+    }
+
+    @Test
+    @DisplayName("the author contact email shows the message and the sender's address, escaped, and says the author's address stays private")
+    void authorContact() {
+        RenderedEmail rendered = templates.render(new AuthorContactEmail("author@example.com", "Awa", "Paul <Z>",
+                "paul@example.com", "Bonjour,\nPuis-je vous poser une <question> ?"));
+
+        assertThat(rendered.html())
+                .contains("Paul &lt;Z&gt; (paul@example.com)")
+                .contains("Bonjour,<br>Puis-je vous poser une &lt;question&gt; ?")
+                .contains("Votre adresse ne lui a pas été communiquée");
+        assertThat(rendered.text()).contains("paul@example.com").doesNotContain("&lt;");
     }
 
     @Test
