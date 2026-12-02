@@ -105,6 +105,10 @@ class JdbcDepotStore implements DepotStore {
             clauses.add("category_id = :category");
             params.put("category", search.categoryId());
         }
+        if (search.level() != null) {
+            clauses.add("level = :level");
+            params.put("level", search.level().name());
+        }
         if (search.status() != null) {
             clauses.add("status = :status");
             params.put("status", search.status().name());

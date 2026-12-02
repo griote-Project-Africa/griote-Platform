@@ -11,6 +11,7 @@ import com.grioteproject.platform.depot.application.DepotReviewService;
 import com.grioteproject.platform.depot.application.DepotService;
 import com.grioteproject.platform.depot.application.DocumentDownload;
 import com.grioteproject.platform.depot.application.DocumentList;
+import com.grioteproject.platform.depot.domain.model.AcademicLevel;
 import com.grioteproject.platform.depot.domain.model.DepotDocument;
 import com.grioteproject.platform.shared.dto.MessageResponse;
 import com.grioteproject.platform.shared.dto.ReasonRequest;
@@ -82,10 +83,12 @@ public class DepotController {
     public List<DepotResponse> list(@RequestParam(required = false) String status,
                                     @RequestParam(name = "owner_id", required = false) String ownerId,
                                     @RequestParam(name = "category_id", required = false) String categoryId,
+                                    @RequestParam(required = false) String level,
                                     Authentication authentication) {
         Viewer viewer = CurrentAccount.viewer(authentication);
         Long owner = "me".equals(ownerId) ? viewer.accountId() : FormFields.id(ownerId, "owner_id");
-        DepotFilter filter = new DepotFilter(FormFields.status(status), owner, FormFields.id(categoryId, "category_id"));
+        DepotFilter filter = new DepotFilter(FormFields.status(status), owner, FormFields.id(categoryId, "category_id"),
+                FormFields.choice(level, AcademicLevel.class, "level"));
         return depots.list(viewer, filter).stream().map(DepotResponse::of).toList();
     }
 

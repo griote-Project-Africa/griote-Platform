@@ -109,6 +109,22 @@ class DepotServiceTest {
     }
 
     @Test
+    @DisplayName("the list can be narrowed to master's theses or to doctoral dissertations")
+    void listsByLevel() {
+        Long master = f.published(f.owner, "Mémoire").depot().getId();
+        DepotView doctorate = f.service.create(f.owner.getId(), new DepotDraft("Thèse", "desc", null, null,
+                new AcademicDetails(AcademicLevel.DOCTORATE, InstitutionType.PUBLIC, "UY1", "Droit", 2020, "Français", null), null),
+                null, List.of(DepotFixture.pdf("these.pdf")));
+        f.review.submit(f.owner.getId(), doctorate.depot().getId());
+        f.review.approve(doctorate.depot().getId());
+
+        assertThat(ids(f.service.list(f.viewer(f.other), new DepotFilter(null, null, null, AcademicLevel.MASTER)))).containsExactly(master);
+        assertThat(ids(f.service.list(f.viewer(f.other), new DepotFilter(null, null, null, AcademicLevel.DOCTORATE))))
+                .containsExactly(doctorate.depot().getId());
+        assertThat(f.service.list(f.viewer(f.other), DepotFilter.none())).hasSize(2);
+    }
+
+    @Test
     @DisplayName("a preview image replaces the previous one in storage, and only an image is accepted")
     void coverImage() {
         DepotView created = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, null),
@@ -208,8 +224,8 @@ class DepotServiceTest {
         assertThat(ids(f.service.list(Viewer.anonymous(), DepotFilter.none()))).containsExactly(published);
         assertThat(ids(f.service.list(f.viewer(f.owner), DepotFilter.none()))).containsExactly(published, ownerDraft);
         assertThat(ids(f.service.list(f.viewer(f.admin), DepotFilter.none()))).containsExactly(published, otherDraft, ownerDraft);
-        assertThat(ids(f.service.list(f.viewer(f.owner), new DepotFilter(ReviewStatus.DRAFT, null, null)))).containsExactly(ownerDraft);
-        assertThat(ids(f.service.list(f.viewer(f.owner), new DepotFilter(null, f.other.getId(), null)))).containsExactly(published);
+        assertThat(ids(f.service.list(f.viewer(f.owner), new DepotFilter(ReviewStatus.DRAFT, null, null, null)))).containsExactly(ownerDraft);
+        assertThat(ids(f.service.list(f.viewer(f.owner), new DepotFilter(null, f.other.getId(), null, null)))).containsExactly(published);
     }
 
     @Test

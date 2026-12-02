@@ -82,6 +82,25 @@ class JdbcDepotStoreIT extends PostgresIT {
     }
 
     @Test
+    @DisplayName("the search can be narrowed by level")
+    void searchesByLevel() {
+        Long owner = account("level@example.com");
+        Depot master = depot(owner, "Un master", ReviewStatus.PUBLISHED);
+        master.setDetails(new AcademicDetails(AcademicLevel.MASTER, null, null, null, null, null, null));
+        depots.save(master);
+        Depot doctorate = depot(owner, "Un doctorat", ReviewStatus.PUBLISHED);
+        doctorate.setDetails(new AcademicDetails(AcademicLevel.DOCTORATE, null, null, null, null, null, null));
+        depots.save(doctorate);
+        depot(owner, "Sans niveau", ReviewStatus.PUBLISHED);
+
+        assertThat(ids(depots.search(new DepotSearch(null, null, null, AcademicLevel.MASTER, false, null))))
+                .containsExactly(master.getId());
+        assertThat(ids(depots.search(new DepotSearch(null, null, null, AcademicLevel.DOCTORATE, false, null))))
+                .containsExactly(doctorate.getId());
+        assertThat(depots.search(new DepotSearch(null, null, null, null, false, null))).hasSize(3);
+    }
+
+    @Test
     @DisplayName("a depot round-trips through every column, with its tags and documents")
     void roundTrip() {
         Long owner = account("awa@example.com");
@@ -165,13 +184,13 @@ class JdbcDepotStoreIT extends PostgresIT {
         kofiPublished.setCategoryId(category.getId());
         depots.save(kofiPublished);
 
-        assertThat(ids(depots.search(new DepotSearch(null, null, null, false, null)))).containsExactly(kofiPublished.getId());
-        assertThat(ids(depots.search(new DepotSearch(null, null, null, false, awa)))).containsExactly(kofiPublished.getId(), awaDraft.getId());
-        assertThat(ids(depots.search(new DepotSearch(null, null, null, true, awa))))
+        assertThat(ids(depots.search(new DepotSearch(null, null, null, null, false, null)))).containsExactly(kofiPublished.getId());
+        assertThat(ids(depots.search(new DepotSearch(null, null, null, null, false, awa)))).containsExactly(kofiPublished.getId(), awaDraft.getId());
+        assertThat(ids(depots.search(new DepotSearch(null, null, null, null, true, awa))))
                 .containsExactly(kofiPublished.getId(), kofiDraft.getId(), awaDraft.getId());
-        assertThat(ids(depots.search(new DepotSearch(kofi, null, null, true, awa)))).containsExactly(kofiPublished.getId(), kofiDraft.getId());
-        assertThat(ids(depots.search(new DepotSearch(null, category.getId(), null, true, awa)))).containsExactly(kofiPublished.getId());
-        assertThat(ids(depots.search(new DepotSearch(null, null, ReviewStatus.DRAFT, true, awa))))
+        assertThat(ids(depots.search(new DepotSearch(kofi, null, null, null, true, awa)))).containsExactly(kofiPublished.getId(), kofiDraft.getId());
+        assertThat(ids(depots.search(new DepotSearch(null, category.getId(), null, null, true, awa)))).containsExactly(kofiPublished.getId());
+        assertThat(ids(depots.search(new DepotSearch(null, null, ReviewStatus.DRAFT, null, true, awa))))
                 .containsExactly(kofiDraft.getId(), awaDraft.getId());
     }
 
@@ -187,7 +206,7 @@ class JdbcDepotStoreIT extends PostgresIT {
             document(depot.getId(), owner, "b" + i + ".pdf");
         }
 
-        List<Depot> found = depots.search(new DepotSearch(null, null, null, true, owner));
+        List<Depot> found = depots.search(new DepotSearch(null, null, null, null, true, owner));
 
         assertThat(found).hasSize(5);
         assertThat(found).allSatisfy(depot -> {

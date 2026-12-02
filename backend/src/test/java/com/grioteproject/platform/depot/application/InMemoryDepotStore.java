@@ -51,6 +51,7 @@ public class InMemoryDepotStore implements DepotStore {
                         || depot.getOwnerId().equals(search.visibleTo()))
                 .filter(depot -> search.ownerId() == null || depot.getOwnerId().equals(search.ownerId()))
                 .filter(depot -> search.categoryId() == null || search.categoryId().equals(depot.getCategoryId()))
+                .filter(depot -> search.level() == null || search.level() == depot.getDetails().level())
                 .filter(depot -> search.status() == null || depot.getReview().status() == search.status())
                 .sorted(Comparator.comparing(Depot::getId).reversed())
                 .map(this::copy).toList();

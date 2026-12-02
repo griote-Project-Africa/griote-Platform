@@ -129,12 +129,12 @@ public class DepotServiceImpl implements DepotService {
     @Override
     public List<DepotView> list(Viewer viewer, DepotFilter filter) {
         return views.ofAll(depots.search(new DepotSearch(filter.ownerId(), filter.categoryId(), filter.status(),
-                viewer.admin(), viewer.accountId())));
+                filter.level(), viewer.admin(), viewer.accountId())));
     }
 
     @Override
     public void discardOwnedBy(Long accountId) {
-        for (Depot depot : depots.search(new DepotSearch(accountId, null, null, true, accountId))) {
+        for (Depot depot : depots.search(new DepotSearch(accountId, null, null, null, true, accountId))) {
             files.discard(depot.getDocuments());
             CoverImages.discard(storage, depot.getCoverImage());
         }
