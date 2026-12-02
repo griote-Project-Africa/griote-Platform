@@ -40,6 +40,15 @@ public class AccountSettingsServiceImpl implements AccountSettingsService {
     }
 
     @Override
+    public void rename(Long accountId, String firstName, String lastName) {
+        Account account = require(accountId);
+        if (firstName != null && !firstName.isBlank()) account.setFirstName(firstName.trim());
+        if (lastName != null && !lastName.isBlank()) account.setLastName(lastName.trim());
+        account.setUpdatedAt(Instant.now());
+        accounts.save(account);
+    }
+
+    @Override
     public void deleteAccount(Long accountId) {
         require(accountId);
         events.deleting(new AccountDeleting(accountId));
