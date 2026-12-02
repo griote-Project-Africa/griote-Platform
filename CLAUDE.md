@@ -1,0 +1,99 @@
+# Griote Platform
+
+Platform of the Griote Foundation: members share documents in deposits (depots), publish
+articles and read announcements; admins review what is submitted and follow the activity of the
+platform from a back office.
+Monorepo: `backend/` (Spring Boot 3, Java 21, PostgreSQL, MinIO) and `frontend/` (React SPA,
+Vite, TypeScript, Tailwind). The frontend still speaks to the previous API contract: it is
+migrated in a later step, so backend work keeps the routes and JSON field names listed in the
+`backend-endpoint` skill.
+
+## Layout
+
+- `backend/src/main/java/com/grioteproject/platform/<module>/`: one package per business
+  capability (`account`, `member`, `taxonomy`, `depot`, `content`, `analytics`, plus `mail` and
+  `storage`). `shared/` holds cross-cutting code only
+- `backend/src/main/resources/db/migration/`: Flyway migrations `V{n}__description.sql`
+- `frontend/src/`: `pages/`, `components/`, `services/` (every API call), `auth/`, `routes/`,
+  `lib/`, `hooks/`
+- `docker-compose.dev.yml` (dev), `docker-compose.prod.yml` (prod, deployed by CI), `.env.example`
+- `monitoring/`: Prometheus, Loki and Grafana configuration
+
+## Commands
+
+| Where | Command | What |
+| --- | --- | --- |
+| root | `docker compose -f docker-compose.dev.yml up -d` | PostgreSQL + MinIO for development, no `.env` needed |
+| `backend/` | `./mvnw spring-boot:run` | API on :8080, profile `dev` |
+| `backend/` | `./mvnw test` | unit tests and `@WebMvcTest` slices, no Docker |
+| `backend/` | `./mvnw verify` | also the `*IT` suite on PostgreSQL via Testcontainers (Docker) |
+| `frontend/` | `pnpm install`, `pnpm dev` | SPA on :5173 |
+| `frontend/` | `pnpm typecheck`, `pnpm lint`, `pnpm build` | the checks CI runs |
+
+Use `pnpm`, never `npm`. Before a commit, the checks of the area you touched must pass:
+`./mvnw test` for the backend, `pnpm typecheck && pnpm lint` for the frontend.
+
+## Rules that apply everywhere
+
+- Code, identifiers, file names, branches, commits and comments are in English. French is only
+  for what users read: UI text, page content, API error messages, emails
+- Comments explain why, never what. No file headers, no generated javadoc, no commented-out code
+- The current controllers, DTOs and migrations are the truth; when a document disagrees, the
+  code wins and the document gets fixed
+- Backend, frontend and infrastructure conventions load from `.claude/rules/` when you work in
+  those files
+
+## Git workflow
+
+- Never edit on `main` or `develop`: branch first, off `develop`, without tracking it:
+  `git switch -c feature/x --no-track origin/develop` (`fix/`, `docs/`, `chore/` likewise;
+  `hotfix/` branches off `main`)
+- Commit as you go, in many small atomic commits: one per smallest change that stands alone and
+  keeps the build green (a migration, a store method, a DTO, a route, a test, a component, a doc
+  section). Never mix backend, frontend and docs, or refactoring and behaviour, in one commit
+- Header `type(scope): description` (≤ 100 characters; types
+  `feat fix perf refactor docs test build ci chore style revert`), checked by
+  `scripts/git/check-commit-msg.sh`
+- Never mention Claude, AI or a generation tool in a commit, PR title or PR body
+- PRs target `develop` and are rebase-merged with `scripts/git/merge-to-develop.sh <pr>` once
+  CI is green, so every atomic commit reaches `develop`. Only the maintainer merges `develop`
+  into `main` (merge commit), which deploys. No release branches; `Branch name` CI enforces it
+- Deploying never tags: only the maintainer turns production into a version (`vX.Y.Z`) with
+  the `Tag a version` workflow. Never create, move or delete a tag yourself
+- Once a PR is merged, `scripts/git/prune-branches.sh` removes the local branch
+- The step-by-step lives in the `git-workflow` skill; the full policy in `CONTRIBUTING.md`
+
+## Never
+
+- `git push --force`, committing `.env`, hardcoding MinIO keys, the JWT secret or the admin password
+- Editing a Flyway migration that is already merged: add the next `V{n}` instead
+- Letting a visitor choose their own role at sign-up: accounts are `USER`, an admin promotes
+- Returning an email token, a password hash or a refresh token in a response body
+
+## Vocabulary
+
+- **Depot**: a deposit of documents by a member (title, category, tags, files). It goes through
+  review: `DRAFT` → `PENDING` → `PUBLISHED` or `REJECTED`, then `ARCHIVED`
+- **Document**: one file of a depot, kept in MinIO
+- **Article**: a blog post with the same review lifecycle as a depot
+- **Announcement**: a message from the foundation, written by an admin: `DRAFT`, `PUBLISHED`,
+  `ARCHIVED`, optionally featured
+- **Category**: one theme per depot or article, admin-managed; **tag**: free words on either
+- **Analytics event**: one append-only row (view, download, signup, login, upload, API request)
+  that the admin dashboards aggregate
+
+## Where to look
+
+- Skills (`.claude/skills/`): `design-patterns` (backend architecture, mandatory for backend
+  changes), `backend-endpoint`, `db-migration`, `frontend-page`, `seo-page`, `dev-setup`,
+  `git-workflow`, plus UI and motion skills
+- Subagents (`.claude/agents/`), each with an evidence-first report format:
+  - `feature-planner` plans a feature from the code (read-only) → `feature-builder` builds it
+    on a branch, committing as it goes
+  - `bug-fixer` reproduces a bug with a failing test, fixes the cause, keeps the test
+  - `schema-keeper` writes migrations and adapter changes, and the production checks they need
+  - `dependency-upgrader` adopts a dependency bump from its official release notes
+  - `architecture-reviewer` reviews a backend branch before a PR (read-only)
+  - `release-verifier` checks production after a deployment (read-only, hook-guarded)
+- Agent memory lives in `.claude/agent-memory/<agent>/` and is committed: review what agents
+  write there like code. Agents that read external content (web pages, server output) keep none
