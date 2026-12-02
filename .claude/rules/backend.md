@@ -31,7 +31,7 @@ load it before any backend change. `ArchitectureTest` enforces the mechanical pa
 - Open routes are declared in `shared/security/SecurityConfig`; every admin method also carries
   `@PreAuthorize`. Everyone signs in with email and password: the access token is a signed JWT
   (`Authorization: Bearer`), the refresh token an opaque value kept hashed in `refresh_tokens`
-  and sent in the `rt` cookie. `users.role` (`USER` or `ADMIN`) becomes `ROLE_USER` or `ROLE_ADMIN`
+  and sent in the `rt` cookie. `users.role` (`USER`, `AUTHOR` or `ADMIN`) becomes `ROLE_USER`, `ROLE_AUTHOR` or `ROLE_ADMIN`
 
 ## Persistence
 

@@ -55,12 +55,16 @@ steps below as closely as it allows.
 
 ## Conventions
 
-- `users.role` is `USER` or `ADMIN`; the access token carries it and Spring sees `ROLE_ADMIN`:
-  `hasRole("ADMIN")`.
+- `users.role` is `USER`, `AUTHOR` (verified author) or `ADMIN`; the access token carries it and
+  Spring sees `ROLE_ADMIN`: `hasRole("ADMIN")`.
 - Text shown to users (emails, error messages) stays in French; everything else is English.
 - Logging: `slf4j`, INFO for business actions, DEBUG for technical detail. Never log a
   token, a password or the body of an email.
-- Files go through `StorageService` (MinIO), never the local disk.
+- Files go through `StorageService` (MinIO, public bucket: covers and pictures) or `PrivateStorage`
+  (private bucket: theses and proofs, read only through a route that checks the caller), never the
+  local disk.
+- An action a reader can repeat (comments, messages, sign-in) is limited: throw
+  `TooManyRequestsException` (429) from the use case, counting in the database or a port.
 - Emails go through `Mailer.send(new XxxEmail(...))`, never `JavaMailSender` directly.
 
 ## Tests that come with the change

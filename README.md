@@ -1,8 +1,10 @@
 # Griote Platform
 
-The platform of the Griote Foundation: members share documents in deposits, publish articles
-and read announcements; admins review what is submitted and follow the activity of the
-platform from a back office.
+The platform of the Griote Foundation: members submit their master's and doctoral theses
+(mémoires), which an admin checks by hand against proofs of identity, enrolment and defence; the
+foundation's team writes a blog readers can comment on and publishes announcements. A member whose
+first thesis is accepted becomes a verified author with a public page. Admins review what is
+submitted and follow the activity of the platform from a back office.
 
 | | |
 | --- | --- |
@@ -79,6 +81,10 @@ A rollback is a manual run of the workflow with an earlier commit.
 
 On the server, next to the compose file, a `.env` copied from `.env.example` holds every
 secret. Nothing in it has a default in production: the backend refuses to start without them.
+
+Two MinIO buckets are used: `MINIO_BUCKET` for covers and pictures, served publicly by the API,
+and `MINIO_PRIVATE_BUCKET` for the full text of theses and the proofs, which only the API reads.
+The `Backup` workflow keeps seven nightly copies of the database and of the MinIO volume.
 
 The GitHub secrets the workflows read are `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`,
 `VPS_HOST_FINGERPRINT`, `DOCKER_USERNAME`, `DOCKER_TOKEN` and, to deploy somewhere other than
