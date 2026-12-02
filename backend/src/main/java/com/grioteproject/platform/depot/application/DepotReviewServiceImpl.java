@@ -3,10 +3,15 @@ package com.grioteproject.platform.depot.application;
 import com.grioteproject.platform.account.application.AccountDirectory;
 import com.grioteproject.platform.account.application.AuthorRecognition;
 import com.grioteproject.platform.depot.domain.model.Depot;
+import com.grioteproject.platform.depot.domain.model.Verification;
 import com.grioteproject.platform.depot.domain.port.DepotStore;
 import com.grioteproject.platform.depot.domain.port.ProofStore;
+import com.grioteproject.platform.mail.domain.ChangesRequestedEmail;
 import com.grioteproject.platform.mail.domain.Mailer;
 import com.grioteproject.platform.mail.domain.ReviewDecisionEmail;
+import com.grioteproject.platform.shared.exception.BadRequestException;
+import com.grioteproject.platform.shared.exception.ForbiddenException;
+import com.grioteproject.platform.shared.publication.ReviewStatus;
 import com.grioteproject.platform.shared.publication.Reviewed;
 import com.grioteproject.platform.shared.publication.Viewer;
 import com.grioteproject.platform.taxonomy.application.TaxonomyService;
@@ -54,9 +59,17 @@ public class DepotReviewServiceImpl implements DepotReviewService {
     }
 
     @Override
-    public DepotView approve(Long id) {
-        Depot depot = lookup.required(id);
-        DepotView moved = move(depot, review -> review.approve(clock.instant()));
+    public DepotView approve(Long reviewerId, Long id, ReviewChecklist checks) {
+        Depot depot = pendingNotOwnedBy(reviewerId, id);
+        List<String> unconfirmed = (checks == null ? ReviewChecklist.none() : checks).unconfirmed(readiness.ownerVerified(depot));
+        if (!unconfirmed.isEmpty()) {
+            throw new BadRequestException("Confirmez toutes les vérifications avant de valider : "
+                    + String.join(", ", unconfirmed) + ".");
+        }
+        Instant now = clock.instant();
+        depot.setVerification(new Verification(reviewerId, now, checks.identityChecked(), checks.proofsChecked(),
+                checks.originalityChecked()));
+        DepotView moved = move(depot, review -> review.approve(now));
         // The first accepted thesis is what turns a member into a verified author.
         authors.recognise(depot.getOwnerId());
         notifyOwner(depot, true, null);
@@ -64,10 +77,21 @@ public class DepotReviewServiceImpl implements DepotReviewService {
     }
 
     @Override
-    public DepotView reject(Long id, String reason) {
-        Depot depot = lookup.required(id);
+    public DepotView reject(Long reviewerId, Long id, String reason) {
+        Depot depot = pendingNotOwnedBy(reviewerId, id);
+        if (reason == null || reason.isBlank()) throw new BadRequestException("Précisez le motif du refus.");
+        depot.setVerification(new Verification(reviewerId, clock.instant(), false, false, false));
         DepotView moved = move(depot, review -> review.reject(reason));
         notifyOwner(depot, false, depot.getReview().rejectionReason());
+        return moved;
+    }
+
+    @Override
+    public DepotView requestChanges(Long reviewerId, Long id, String note) {
+        Depot depot = pendingNotOwnedBy(reviewerId, id);
+        DepotView moved = move(depot, review -> review.requestChanges(note));
+        accounts.find(depot.getOwnerId()).ifPresent(owner -> mail.send(new ChangesRequestedEmail(owner.email(),
+                owner.firstName(), depot.getTitle(), depot.getReview().rejectionReason(), "/depots/" + depot.getId())));
         return moved;
     }
 
@@ -79,6 +103,18 @@ public class DepotReviewServiceImpl implements DepotReviewService {
     @Override
     public DepotView unarchive(Long id) {
         return move(lookup.required(id), Reviewed::unarchive);
+    }
+
+    /** A decision is taken on a thesis waiting for review, and never by its own author. */
+    private Depot pendingNotOwnedBy(Long reviewerId, Long id) {
+        Depot depot = lookup.required(id);
+        if (depot.getOwnerId().equals(reviewerId)) {
+            throw new ForbiddenException("Vous ne pouvez pas décider du sort de votre propre mémoire.");
+        }
+        if (depot.getReview().status() != ReviewStatus.PENDING) {
+            throw new BadRequestException("Ce mémoire n'est pas en attente de relecture.");
+        }
+        return depot;
     }
 
     private DepotView move(Depot depot, UnaryOperator<Reviewed> transition) {

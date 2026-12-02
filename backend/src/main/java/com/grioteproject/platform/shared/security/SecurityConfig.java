@@ -54,7 +54,7 @@ public class SecurityConfig {
                 // lock, so a method someone forgets to annotate is still not an open door.
                 .requestMatchers("/api/stats/**", "/api/analytics/**", "/api/depots/stats/**").hasRole("ADMIN")
                 .requestMatchers("/api/announcements/admin/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PATCH, "/api/depots/*/approve", "/api/depots/*/reject",
+                .requestMatchers(HttpMethod.PATCH, "/api/depots/*/approve", "/api/depots/*/reject", "/api/depots/*/request-changes",
                         "/api/depots/*/archive", "/api/depots/*/unarchive").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/api/articles/*/approve", "/api/articles/*/reject",
                         "/api/articles/*/archive", "/api/articles/*/unarchive").hasRole("ADMIN")

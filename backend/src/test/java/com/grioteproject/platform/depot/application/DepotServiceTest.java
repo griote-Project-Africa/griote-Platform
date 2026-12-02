@@ -109,7 +109,7 @@ class DepotServiceTest {
                 null, List.of(DepotFixture.pdf("these.pdf")));
         for (var kind : com.grioteproject.platform.depot.domain.model.ProofKind.values()) f.proof(doctorate.depot().getId(), kind);
         f.review.submit(f.owner.getId(), doctorate.depot().getId());
-        f.review.approve(doctorate.depot().getId());
+        f.review.approve(f.admin.getId(), doctorate.depot().getId(), DepotFixture.ALL_CHECKED);
 
         assertThat(ids(f.service.list(f.viewer(f.other), new DepotFilter(null, null, null, AcademicLevel.MASTER)))).containsExactly(master);
         assertThat(ids(f.service.list(f.viewer(f.other), new DepotFilter(null, null, null, AcademicLevel.DOCTORATE))))

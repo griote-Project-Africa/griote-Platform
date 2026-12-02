@@ -21,10 +21,14 @@ final class ReviewReadiness {
         this.proofs = proofs;
     }
 
+    /** An author or an admin: someone whose identity and studies were established once already. */
+    boolean ownerVerified(Depot depot) {
+        return accounts.find(depot.getOwnerId()).map(owner -> owner.role() != Role.USER).orElse(false);
+    }
+
     List<String> missing(Depot depot) {
         List<String> missing = new ArrayList<>(depot.missingForReview());
-        boolean verified = accounts.find(depot.getOwnerId()).map(owner -> owner.role() != Role.USER).orElse(false);
-        missing.addAll(ProofRequirements.missing(verified, proofs.findByDepot(depot.getId())));
+        missing.addAll(ProofRequirements.missing(ownerVerified(depot), proofs.findByDepot(depot.getId())));
         return missing;
     }
 

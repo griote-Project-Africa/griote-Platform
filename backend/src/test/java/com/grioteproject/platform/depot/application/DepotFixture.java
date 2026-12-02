@@ -36,6 +36,8 @@ import static org.mockito.Mockito.mock;
 /** The collaborators every depot use-case test needs, wired the way the application wires them. */
 final class DepotFixture {
 
+    static final ReviewChecklist ALL_CHECKED = new ReviewChecklist(true, true, true);
+
     final InMemoryDepotStore depots = new InMemoryDepotStore();
     final InMemoryStorage storage = new InMemoryStorage();
     final InMemoryProofStore proofs = new InMemoryProofStore();
@@ -101,7 +103,7 @@ final class DepotFixture {
     DepotView published(Account by, String title) {
         DepotView created = ready(by, title);
         review.submit(by.getId(), created.depot().getId());
-        return review.approve(created.depot().getId());
+        return review.approve(admin.getId(), created.depot().getId(), ALL_CHECKED);
     }
 
     static final class Recorder implements DepotEvents {
