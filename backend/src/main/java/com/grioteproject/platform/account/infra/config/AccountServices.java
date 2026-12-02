@@ -4,6 +4,8 @@ import com.grioteproject.platform.account.application.AccountAdminService;
 import com.grioteproject.platform.account.application.AccountAdminServiceImpl;
 import com.grioteproject.platform.account.application.AccountDirectory;
 import com.grioteproject.platform.account.application.AccountDirectoryImpl;
+import com.grioteproject.platform.account.application.AuthorRecognition;
+import com.grioteproject.platform.account.application.AuthorRecognitionImpl;
 import com.grioteproject.platform.account.application.AccountSettingsService;
 import com.grioteproject.platform.account.application.AccountSettingsServiceImpl;
 import com.grioteproject.platform.account.application.EmailVerificationService;
@@ -91,5 +93,10 @@ public class AccountServices {
     @Bean
     AccountDirectory accountDirectory(AccountStore accounts) {
         return transactional.wrap(AccountDirectory.class, new AccountDirectoryImpl(accounts));
+    }
+
+    @Bean
+    AuthorRecognition authorRecognition(AccountStore accounts) {
+        return transactional.wrap(AuthorRecognition.class, new AuthorRecognitionImpl(accounts));
     }
 }
