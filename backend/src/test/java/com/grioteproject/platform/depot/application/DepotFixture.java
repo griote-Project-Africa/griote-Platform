@@ -1,0 +1,101 @@
+package com.grioteproject.platform.depot.application;
+
+import com.grioteproject.platform.account.application.AccountDirectory;
+import com.grioteproject.platform.account.application.AccountDirectoryImpl;
+import com.grioteproject.platform.account.application.InMemoryAccountStore;
+import com.grioteproject.platform.account.domain.model.Account;
+import com.grioteproject.platform.account.domain.model.Role;
+import com.grioteproject.platform.depot.domain.model.DepotViewed;
+import com.grioteproject.platform.depot.domain.model.DocumentDownloaded;
+import com.grioteproject.platform.depot.domain.model.DocumentUploaded;
+import com.grioteproject.platform.depot.domain.port.DepotEvents;
+import com.grioteproject.platform.mail.domain.Mailer;
+import com.grioteproject.platform.shared.publication.Viewer;
+import com.grioteproject.platform.storage.domain.Upload;
+import com.grioteproject.platform.support.InMemoryStorage;
+import com.grioteproject.platform.taxonomy.application.CategoryChanges;
+import com.grioteproject.platform.taxonomy.application.InMemoryCategoryStore;
+import com.grioteproject.platform.taxonomy.application.InMemoryTagStore;
+import com.grioteproject.platform.taxonomy.application.TaxonomyService;
+import com.grioteproject.platform.taxonomy.application.TaxonomyServiceImpl;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.mockito.Mockito.mock;
+
+/** The collaborators every depot use-case test needs, wired the way the application wires them. */
+final class DepotFixture {
+
+    final InMemoryDepotStore depots = new InMemoryDepotStore();
+    final InMemoryStorage storage = new InMemoryStorage();
+    final InMemoryAccountStore accounts = new InMemoryAccountStore();
+    final AccountDirectory directory = new AccountDirectoryImpl(accounts);
+    final TaxonomyService taxonomy = new TaxonomyServiceImpl(new InMemoryCategoryStore(), new InMemoryTagStore());
+    final Mailer mail = mock(Mailer.class);
+    final Recorder events = new Recorder();
+    final Clock clock = Clock.fixed(Instant.parse("2026-06-01T10:00:00Z"), ZoneOffset.UTC);
+
+    final DepotService service = new DepotServiceImpl(depots, taxonomy, storage, events);
+    final DepotReviewService review = new DepotReviewServiceImpl(depots, taxonomy, directory, mail, clock);
+    final DepotDocumentService documents = new DepotDocumentServiceImpl(depots, storage, events);
+
+    final Account owner = account("owner@example.com", Role.USER);
+    final Account other = account("other@example.com", Role.USER);
+    final Account admin = account("admin@example.com", Role.ADMIN);
+
+    Account account(String email, Role role) {
+        return accounts.save(Account.builder().email(email).passwordHash("x").firstName("Awa").lastName("D")
+                .role(role).emailVerified(true).build());
+    }
+
+    Viewer viewer(Account account) {
+        return new Viewer(account.getId(), account.isAdmin());
+    }
+
+    static Upload pdf(String name) {
+        return new Upload(name, "application/pdf", new byte[]{1, 2, 3});
+    }
+
+    Long category(String name) {
+        return taxonomy.createCategory(new CategoryChanges(name, null, null)).getId();
+    }
+
+    Long tag(String name) {
+        return taxonomy.createTag(name).getId();
+    }
+
+    DepotView draft(Account by, String title) {
+        return service.create(by.getId(), new DepotDraft(title, "desc", null, List.of(), null), null, List.of());
+    }
+
+    DepotView published(Account by, String title) {
+        DepotView created = draft(by, title);
+        review.submit(by.getId(), created.depot().getId());
+        return review.approve(created.depot().getId());
+    }
+
+    static final class Recorder implements DepotEvents {
+        final List<DepotViewed> viewed = new ArrayList<>();
+        final List<DocumentDownloaded> downloaded = new ArrayList<>();
+        final List<DocumentUploaded> uploaded = new ArrayList<>();
+
+        @Override
+        public void viewed(DepotViewed event) {
+            viewed.add(event);
+        }
+
+        @Override
+        public void downloaded(DocumentDownloaded event) {
+            downloaded.add(event);
+        }
+
+        @Override
+        public void uploaded(DocumentUploaded event) {
+            uploaded.add(event);
+        }
+    }
+}

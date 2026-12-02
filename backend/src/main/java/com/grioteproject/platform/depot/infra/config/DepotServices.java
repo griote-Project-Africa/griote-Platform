@@ -1,0 +1,46 @@
+package com.grioteproject.platform.depot.infra.config;
+
+import com.grioteproject.platform.account.application.AccountDirectory;
+import com.grioteproject.platform.depot.application.DepotDocumentService;
+import com.grioteproject.platform.depot.application.DepotDocumentServiceImpl;
+import com.grioteproject.platform.depot.application.DepotReviewService;
+import com.grioteproject.platform.depot.application.DepotReviewServiceImpl;
+import com.grioteproject.platform.depot.application.DepotService;
+import com.grioteproject.platform.depot.application.DepotServiceImpl;
+import com.grioteproject.platform.depot.domain.port.DepotEvents;
+import com.grioteproject.platform.depot.domain.port.DepotStore;
+import com.grioteproject.platform.mail.domain.Mailer;
+import com.grioteproject.platform.shared.config.TransactionalServices;
+import com.grioteproject.platform.storage.domain.StorageService;
+import com.grioteproject.platform.taxonomy.application.TaxonomyService;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
+
+@Configuration
+public class DepotServices {
+
+    private final TransactionalServices transactional;
+
+    public DepotServices(TransactionalServices transactional) {
+        this.transactional = transactional;
+    }
+
+    @Bean
+    DepotService depotService(DepotStore depots, TaxonomyService taxonomy, StorageService storage, DepotEvents events) {
+        return transactional.wrap(DepotService.class, new DepotServiceImpl(depots, taxonomy, storage, events));
+    }
+
+    @Bean
+    DepotReviewService depotReviewService(DepotStore depots, TaxonomyService taxonomy, AccountDirectory accounts,
+                                          Mailer mail, Clock clock) {
+        return transactional.wrap(DepotReviewService.class, new DepotReviewServiceImpl(depots, taxonomy, accounts, mail, clock));
+    }
+
+    @Bean
+    DepotDocumentService depotDocumentService(DepotStore depots, StorageService storage, DepotEvents events) {
+        return transactional.wrap(DepotDocumentService.class, new DepotDocumentServiceImpl(depots, storage, events));
+    }
+}
