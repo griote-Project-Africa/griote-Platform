@@ -57,7 +57,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, "/api/depots/*/approve", "/api/depots/*/reject",
                         "/api/depots/*/archive", "/api/depots/*/unarchive").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/api/articles/*/approve", "/api/articles/*/reject",
-                        "/api/articles/*/archive").hasRole("ADMIN")
+                        "/api/articles/*/archive", "/api/articles/*/unarchive").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/articles/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/categories", "/api/tags").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/api/categories/*", "/api/tags/*").hasRole("ADMIN")
@@ -68,6 +68,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/depots", "/api/depots/*", "/api/depots/*/documents",
                         "/api/depots/*/documents/*/download").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/announcements", "/api/announcements/*").permitAll()
+                .requestMatchers("/api/announcements/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/articles/mine").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/articles", "/api/articles/count", "/api/articles/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/files/*").permitAll()
