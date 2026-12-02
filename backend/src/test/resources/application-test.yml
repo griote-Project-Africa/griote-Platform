@@ -1,0 +1,29 @@
+# Integration tests. The datasource is supplied by the Testcontainers base class, so no
+# url appears here: the container decides its own port.
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # Enabled so PostgresIT.resetSchema() can replay from V1. Isolation normally comes from
+    # a rolled-back transaction; this is the escape hatch for tests that commit.
+    clean-disabled: false
+
+app:
+  admin:
+    # The suite builds its own accounts: a committed admin would show up in every count.
+    bootstrap: false
+  site:
+    url: http://localhost:5173
+  cors:
+    allowed-origins: http://localhost:5173
+  minio:
+    url: http://localhost:9000
+    access-key: test
+    secret-key: test
+    bucket: griote-test
+
+logging:
+  level:
+    org.springframework: WARN
+    org.testcontainers: WARN
+    com.github.dockerjava: WARN

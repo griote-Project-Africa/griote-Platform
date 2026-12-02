@@ -1,0 +1,44 @@
+package com.grioteproject.platform.account.application;
+
+import com.grioteproject.platform.account.domain.model.AccountDeleting;
+import com.grioteproject.platform.account.domain.model.AccountRegistered;
+import com.grioteproject.platform.account.domain.port.AccountEvents;
+import com.grioteproject.platform.account.domain.port.PasswordHasher;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** The small test doubles several service tests share. */
+final class Fakes {
+
+    private Fakes() {
+    }
+
+    /** Reversible on purpose: a test can read what was stored, and a wrong password still fails. */
+    static final class PlainHasher implements PasswordHasher {
+        @Override
+        public String hash(String rawPassword) {
+            return "hashed:" + rawPassword;
+        }
+
+        @Override
+        public boolean matches(String rawPassword, String hash) {
+            return hash(rawPassword).equals(hash);
+        }
+    }
+
+    static final class RecordingEvents implements AccountEvents {
+        final List<AccountRegistered> registered = new ArrayList<>();
+        final List<AccountDeleting> deleting = new ArrayList<>();
+
+        @Override
+        public void registered(AccountRegistered event) {
+            registered.add(event);
+        }
+
+        @Override
+        public void deleting(AccountDeleting event) {
+            deleting.add(event);
+        }
+    }
+}
