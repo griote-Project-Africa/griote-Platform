@@ -1,5 +1,6 @@
 package com.grioteproject.platform.mail.infra;
 
+import com.grioteproject.platform.mail.domain.ChangesRequestedEmail;
 import com.grioteproject.platform.mail.domain.Email;
 import com.grioteproject.platform.mail.domain.PasswordResetEmail;
 import com.grioteproject.platform.mail.domain.VerificationEmail;
@@ -17,7 +18,8 @@ class EmailTemplatesTest {
     private final EmailLayout layout = new EmailLayout("https://griote.org/");
     private final EmailTemplates templates = new EmailTemplates(List.of(
             new VerificationEmailTemplate(layout),
-            new PasswordResetEmailTemplate(layout)));
+            new PasswordResetEmailTemplate(layout),
+            new ChangesRequestedEmailTemplate(layout)));
 
     @Test
     @DisplayName("the verification email links to the verification page with its token, and escapes the name")
@@ -48,6 +50,19 @@ class EmailTemplatesTest {
     void resetLink() {
         assertThat(templates.render(new PasswordResetEmail("awa@example.com", "xyz")).html())
                 .contains("href=\"https://griote.org/reset-password?token=xyz\"");
+    }
+
+    @Test
+    @DisplayName("the changes-requested email says what to complete, escaped, and links to the thesis")
+    void changesRequested() {
+        RenderedEmail rendered = templates.render(new ChangesRequestedEmail("awa@example.com", "Awa", "Mon <mémoire>",
+                "Joignez la page de garde <signée>", "/depots/5"));
+
+        assertThat(rendered.html())
+                .contains("Mon &lt;mémoire&gt;")
+                .contains("Joignez la page de garde &lt;signée&gt;")
+                .contains("href=\"https://griote.org/depots/5\"");
+        assertThat(rendered.text()).contains("À compléter : Joignez la page de garde <signée>").doesNotContain("&lt;");
     }
 
     @Test
