@@ -2,9 +2,12 @@ package com.grioteproject.platform.depot.infra.persistence;
 
 import com.grioteproject.platform.account.domain.model.Account;
 import com.grioteproject.platform.account.domain.port.AccountStore;
+import com.grioteproject.platform.depot.domain.model.AcademicDetails;
+import com.grioteproject.platform.depot.domain.model.AcademicLevel;
 import com.grioteproject.platform.depot.domain.model.Depot;
 import com.grioteproject.platform.depot.domain.model.DepotDocument;
 import com.grioteproject.platform.depot.domain.model.DepotSearch;
+import com.grioteproject.platform.depot.domain.model.InstitutionType;
 import com.grioteproject.platform.depot.domain.port.DepotStore;
 import com.grioteproject.platform.shared.publication.ReviewStatus;
 import com.grioteproject.platform.shared.publication.Reviewed;
@@ -58,6 +61,24 @@ class JdbcDepotStoreIT extends PostgresIT {
     private DepotDocument document(Long depot, Long uploader, String name) {
         return depots.addDocument(DepotDocument.builder().depotId(depot).uploaderId(uploader).storageKey("key-" + name)
                 .filename(name).fileType("application/pdf").fileSize(42L).build());
+    }
+
+    @Test
+    @DisplayName("the academic details round-trip, are updated by a save, and stay empty on a plain draft")
+    void academicDetails() {
+        Long owner = account("details@example.com");
+        Depot plain = depot(owner, "Sans details", ReviewStatus.DRAFT);
+        assertThat(depots.findById(plain.getId()).orElseThrow().getDetails()).isEqualTo(AcademicDetails.none());
+
+        AcademicDetails details = new AcademicDetails(AcademicLevel.DOCTORATE, InstitutionType.PRIVATE,
+                "Institut Supérieur", "Droit public", 2021, "Français", "Pr. Ngono");
+        plain.setDetails(details);
+        depots.save(plain);
+        assertThat(depots.findById(plain.getId()).orElseThrow().getDetails()).isEqualTo(details);
+
+        plain.setDetails(AcademicDetails.none());
+        depots.save(plain);
+        assertThat(depots.findById(plain.getId()).orElseThrow().getDetails()).isEqualTo(AcademicDetails.none());
     }
 
     @Test

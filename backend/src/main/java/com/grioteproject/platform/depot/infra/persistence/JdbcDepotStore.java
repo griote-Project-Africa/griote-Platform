@@ -1,8 +1,11 @@
 package com.grioteproject.platform.depot.infra.persistence;
 
+import com.grioteproject.platform.depot.domain.model.AcademicDetails;
+import com.grioteproject.platform.depot.domain.model.AcademicLevel;
 import com.grioteproject.platform.depot.domain.model.Depot;
 import com.grioteproject.platform.depot.domain.model.DepotDocument;
 import com.grioteproject.platform.depot.domain.model.DepotSearch;
+import com.grioteproject.platform.depot.domain.model.InstitutionType;
 import com.grioteproject.platform.depot.domain.port.DepotStore;
 import com.grioteproject.platform.shared.publication.ReviewStatus;
 import com.grioteproject.platform.shared.publication.Reviewed;
@@ -20,14 +23,17 @@ import java.util.Optional;
 import static com.grioteproject.platform.shared.persistence.JdbcValues.at;
 import static com.grioteproject.platform.shared.persistence.JdbcValues.enumOf;
 import static com.grioteproject.platform.shared.persistence.JdbcValues.instant;
+import static com.grioteproject.platform.shared.persistence.JdbcValues.intOrNull;
 import static com.grioteproject.platform.shared.persistence.JdbcValues.longOrNull;
+import static com.grioteproject.platform.shared.persistence.JdbcValues.name;
 
 @Component
 class JdbcDepotStore implements DepotStore {
 
     private static final String DEPOT_COLUMNS = """
             id, owner_id, category_id, title, slug, description, cover_image, status, rejection_reason,
-            view_count, download_count, published_at, created_at, updated_at""";
+            view_count, download_count, published_at, created_at, updated_at,
+            level, institution_type, institution, discipline, defense_year, language, supervisor""";
 
     private static final String DOCUMENT_COLUMNS = """
             id, depot_id, uploader_id, storage_key, filename, file_type, file_size, description,
@@ -41,6 +47,10 @@ class JdbcDepotStore implements DepotStore {
             .slug(row.getString("slug"))
             .description(row.getString("description"))
             .coverImage(row.getString("cover_image"))
+            .details(new AcademicDetails(enumOf(row, "level", AcademicLevel.class),
+                    enumOf(row, "institution_type", InstitutionType.class), row.getString("institution"),
+                    row.getString("discipline"), intOrNull(row, "defense_year"), row.getString("language"),
+                    row.getString("supervisor")))
             .review(new Reviewed(enumOf(row, "status", ReviewStatus.class), row.getString("rejection_reason"),
                     instant(row, "published_at")))
             .viewCount(row.getLong("view_count"))
@@ -144,15 +154,25 @@ class JdbcDepotStore implements DepotStore {
         params.put("reason", depot.getReview().rejectionReason());
         params.put("publishedAt", at(depot.getReview().publishedAt()));
         params.put("updatedAt", at(depot.getUpdatedAt()));
+        AcademicDetails details = depot.getDetails();
+        params.put("level", name(details.level()));
+        params.put("institutionType", name(details.institutionType()));
+        params.put("institution", details.institution());
+        params.put("discipline", details.discipline());
+        params.put("defenseYear", details.defenseYear());
+        params.put("language", details.language());
+        params.put("supervisor", details.supervisor());
         Long id = depot.getId();
         if (id == null) {
             params.put("slug", depot.getSlug());
             params.put("createdAt", at(depot.getCreatedAt()));
             id = jdbc.sql("""
                     INSERT INTO depots (owner_id, category_id, title, slug, description, cover_image, status,
-                                        rejection_reason, published_at, created_at, updated_at)
+                                        rejection_reason, published_at, created_at, updated_at, level,
+                                        institution_type, institution, discipline, defense_year, language, supervisor)
                     VALUES (:owner, :category, :title, :slug, :description, :cover, :status, :reason, :publishedAt,
-                            :createdAt, :updatedAt)
+                            :createdAt, :updatedAt, :level, :institutionType, :institution, :discipline,
+                            :defenseYear, :language, :supervisor)
                     RETURNING id""").params(params).query(Long.class).single();
         } else {
             params.put("id", id);
@@ -161,7 +181,10 @@ class JdbcDepotStore implements DepotStore {
             int updated = jdbc.sql("""
                     UPDATE depots SET category_id = :category, title = :title, description = :description,
                            cover_image = :cover, status = :status, rejection_reason = :reason,
-                           published_at = :publishedAt, updated_at = :updatedAt
+                           published_at = :publishedAt, updated_at = :updatedAt, level = :level,
+                           institution_type = :institutionType, institution = :institution,
+                           discipline = :discipline, defense_year = :defenseYear, language = :language,
+                           supervisor = :supervisor
                     WHERE id = :id""").params(params).update();
             if (updated == 0) throw new IllegalStateException("No depot " + id + " to update");
         }
