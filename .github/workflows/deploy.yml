@@ -285,7 +285,7 @@ jobs:
         with:
           host: ${{ secrets.VPS_HOST || secrets.SERVER_HOST }}
           username: ${{ secrets.VPS_USER || secrets.SERVER_USER }}
-          key: ${{ secrets.secrets.VPS_SSH_KEY || secrets.SERVER_SSH_KEY }}
+          key: ${{ secrets.VPS_SSH_KEY || secrets.SERVER_SSH_KEY }}
           fingerprint: ${{ secrets.VPS_HOST_FINGERPRINT }}
           source: docker-compose.prod.yml
           target: ${{ env.DEPLOY_PATH }}/
@@ -306,7 +306,7 @@ jobs:
         with:
           host: ${{ secrets.VPS_HOST || secrets.SERVER_HOST }}
           username: ${{ secrets.VPS_USER || secrets.SERVER_USER }}
-          key: ${{ secrets.secrets.VPS_SSH_KEY || secrets.SERVER_SSH_KEY }}
+          key: ${{ secrets.VPS_SSH_KEY || secrets.SERVER_SSH_KEY }}
           fingerprint: ${{ secrets.VPS_HOST_FINGERPRINT }}
           envs: DOCKER_USERNAME,DOCKER_PASSWORD,DEPLOY_PATH,VERSION
           timeout: 60s
