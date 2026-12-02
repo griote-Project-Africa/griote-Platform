@@ -61,6 +61,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/articles").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/api/articles/*", "/api/articles/*/submit").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/articles/*").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/comments/reported").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/comments/*/dismiss-reports").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/categories", "/api/tags").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PATCH, "/api/categories/*", "/api/tags/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/categories/*", "/api/tags/*").hasRole("ADMIN")
@@ -72,7 +74,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/announcements", "/api/announcements/*").permitAll()
                 .requestMatchers("/api/announcements/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/articles/mine").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/api/articles", "/api/articles/count", "/api/articles/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/articles", "/api/articles/count", "/api/articles/*",
+                        "/api/articles/*/comments").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/files/*").permitAll()
 
                 // A member's own account is theirs; every other /api/users route is the back office's.
