@@ -131,4 +131,21 @@ class DepotProofServiceTest {
         assertThatThrownBy(() -> f.proofService.list(com.grioteproject.platform.shared.publication.Viewer.anonymous(), id))
                 .isInstanceOf(NotFoundException.class);
     }
+
+    @Test
+    @DisplayName("deleting a depot, or the account that owns it, also erases its proofs from the private storage")
+    void proofsDieWithTheirDepot() {
+        Long gone = draft();
+        Long kept = f.draft(f.other, "Autre membre").depot().getId();
+        f.proofService.add(f.viewer(f.owner), gone, ProofKind.IDENTITY, file("cni.pdf", "application/pdf"), true);
+        f.proofService.add(f.viewer(f.other), kept, ProofKind.IDENTITY, file("cni.pdf", "application/pdf"), true);
+
+        f.service.delete(f.viewer(f.owner), gone);
+
+        assertThat(f.proofs.findByDepot(gone)).isEmpty();
+        assertThat(f.privateStorage.count()).isEqualTo(1);
+
+        f.service.discardOwnedBy(f.other.getId());
+        assertThat(f.privateStorage.count()).isZero();
+    }
 }

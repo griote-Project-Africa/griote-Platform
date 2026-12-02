@@ -88,6 +88,14 @@ public class DepotProofServiceImpl implements DepotProofService {
                 stored.size(), stored.content());
     }
 
+    @Override
+    public void discardAll(Long depotId) {
+        for (DepotProof proof : proofs.findByDepot(depotId)) {
+            proofs.remove(proof.getId());
+            storage.delete(proof.getStorageKey());
+        }
+    }
+
     /** What a stranger may not see does not exist for them: not found, never forbidden. */
     private Depot ownerOrAdmin(Viewer viewer, Long depotId) {
         Depot depot = lookup.required(depotId);

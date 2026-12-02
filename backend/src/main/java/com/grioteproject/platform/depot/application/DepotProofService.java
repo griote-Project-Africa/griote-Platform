@@ -23,4 +23,7 @@ public interface DepotProofService {
 
     /** Owner or admin: the file itself. */
     ProofDownload requireDownload(Viewer viewer, Long depotId, Long proofId);
+
+    /** For the platform itself, not a user: deletes every proof of the depot, rows and private files. */
+    void discardAll(Long depotId);
 }

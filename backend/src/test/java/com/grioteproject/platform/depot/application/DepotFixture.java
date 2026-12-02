@@ -47,10 +47,10 @@ final class DepotFixture {
     final Recorder events = new Recorder();
     final Clock clock = Clock.fixed(Instant.parse("2026-06-01T10:00:00Z"), ZoneOffset.UTC);
 
-    final DepotService service = new DepotServiceImpl(depots, taxonomy, storage, events);
     final DepotReviewService review = new DepotReviewServiceImpl(depots, taxonomy, directory, new AuthorRecognitionImpl(accounts), proofs, mail, clock);
     final DepotDocumentService documents = new DepotDocumentServiceImpl(depots, storage, events);
     final DepotProofService proofService = new DepotProofServiceImpl(depots, proofs, privateStorage);
+    final DepotService service = new DepotServiceImpl(depots, taxonomy, storage, events, proofService);
 
     final Account owner = account("owner@example.com", Role.USER);
     final Account other = account("other@example.com", Role.USER);

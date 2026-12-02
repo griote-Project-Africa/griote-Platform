@@ -34,8 +34,9 @@ public class DepotServices {
     }
 
     @Bean
-    DepotService depotService(DepotStore depots, TaxonomyService taxonomy, StorageService storage, DepotEvents events) {
-        return transactional.wrap(DepotService.class, new DepotServiceImpl(depots, taxonomy, storage, events));
+    DepotService depotService(DepotStore depots, TaxonomyService taxonomy, StorageService storage, DepotEvents events,
+                              DepotProofService proofs) {
+        return transactional.wrap(DepotService.class, new DepotServiceImpl(depots, taxonomy, storage, events, proofs));
     }
 
     @Bean

@@ -29,8 +29,10 @@ public class DepotServiceImpl implements DepotService {
     private final DepotLookup lookup;
     private final DepotViews views;
     private final DocumentFiles files;
+    private final DepotProofService proofs;
 
-    public DepotServiceImpl(DepotStore depots, TaxonomyService taxonomy, StorageService storage, DepotEvents events) {
+    public DepotServiceImpl(DepotStore depots, TaxonomyService taxonomy, StorageService storage, DepotEvents events,
+                            DepotProofService proofs) {
         this.depots = depots;
         this.taxonomy = taxonomy;
         this.storage = storage;
@@ -38,6 +40,7 @@ public class DepotServiceImpl implements DepotService {
         this.lookup = new DepotLookup(depots);
         this.views = new DepotViews(taxonomy);
         this.files = new DocumentFiles(storage);
+        this.proofs = proofs;
     }
 
     @Override
@@ -103,6 +106,7 @@ public class DepotServiceImpl implements DepotService {
     @Override
     public void delete(Viewer viewer, Long id) {
         Depot depot = lookup.editableBy(viewer, id);
+        proofs.discardAll(id);
         depots.delete(id);
         files.discard(depot.getDocuments());
         CoverImages.discard(storage, depot.getCoverImage());
@@ -128,6 +132,7 @@ public class DepotServiceImpl implements DepotService {
     @Override
     public void discardOwnedBy(Long accountId) {
         for (Depot depot : depots.search(new DepotSearch(accountId, null, null, null, true, accountId))) {
+            proofs.discardAll(depot.getId());
             files.discard(depot.getDocuments());
             CoverImages.discard(storage, depot.getCoverImage());
         }
