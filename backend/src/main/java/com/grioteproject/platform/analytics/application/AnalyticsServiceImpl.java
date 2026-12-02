@@ -100,7 +100,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                     Math.min(size * RANKING_MARGIN, MAX_ROWS));
             Map<Long, String> titles = depots.titles(ranked.stream().map(EntityCount::entityId).toList());
             return ranked.stream().filter(row -> titles.containsKey(row.entityId()))
-                    .map(row -> new TopDepot(row.entityId(), titles.get(row.entityId()), row.count(), row.uniqueAccounts()))
+                    .map(row -> new TopDepot(row.entityId(), titles.get(row.entityId()), row.count(), row.uniqueVisitors()))
                     .limit(size).toList();
         });
     }
