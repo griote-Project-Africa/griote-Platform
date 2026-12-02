@@ -74,7 +74,7 @@ public class DepotServiceImpl implements DepotService {
 
     @Override
     public DepotView update(Viewer viewer, Long id, DepotChanges changes, Upload cover, List<Upload> documents) {
-        Depot depot = lookup.editableBy(viewer, id);
+        Depot depot = lookup.changeableBy(viewer, id);
         if (changes.title() != null) depot.setTitle(title(changes.title()));
         if (changes.description() != null) depot.setDescription(blankToNull(changes.description()));
         if (changes.categoryId() != null || changes.tagIds() != null) {

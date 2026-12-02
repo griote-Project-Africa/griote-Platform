@@ -118,6 +118,35 @@ class DepotServiceTest {
     }
 
     @Test
+    @DisplayName("an author who changes a published thesis sends it back to review, and cannot change one under review or archived")
+    void editingFollowsTheReviewState() {
+        Long id = f.published(f.owner, "Publié").depot().getId();
+
+        DepotView edited = f.service.update(f.viewer(f.owner), id, new DepotChanges("Titre corrigé", null, null, null, null), null, null);
+
+        assertThat(edited.depot().getReview().status()).isEqualTo(ReviewStatus.PENDING);
+        assertThat(f.depots.stored(id).getReview().status()).isEqualTo(ReviewStatus.PENDING);
+        assertThatThrownBy(() -> f.service.update(f.viewer(f.owner), id, new DepotChanges("Encore", null, null, null, null), null, null))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("relecture");
+
+        Long archived = f.published(f.owner, "Archivé").depot().getId();
+        f.review.archive(archived);
+        assertThatThrownBy(() -> f.service.update(f.viewer(f.owner), archived, new DepotChanges("Non", null, null, null, null), null, null))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("archivé");
+    }
+
+    @Test
+    @DisplayName("an admin corrects a published thesis without taking it offline")
+    void anAdminCorrectsInPlace() {
+        Long id = f.published(f.owner, "Publié").depot().getId();
+
+        DepotView edited = f.service.update(f.viewer(f.admin), id, new DepotChanges("Coquille corrigée", null, null, null, null), null, null);
+
+        assertThat(edited.depot().getTitle()).isEqualTo("Coquille corrigée");
+        assertThat(edited.depot().getReview().status()).isEqualTo(ReviewStatus.PUBLISHED);
+    }
+
+    @Test
     @DisplayName("a preview image replaces the previous one in storage, and only an image is accepted")
     void coverImage() {
         DepotView created = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, null),

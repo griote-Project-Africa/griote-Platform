@@ -63,6 +63,14 @@ public record Reviewed(ReviewStatus status, String rejectionReason, Instant publ
         return new Reviewed(ReviewStatus.CHANGES_REQUESTED, note.strip(), publishedAt);
     }
 
+    /** A published piece the author changed goes back to review, keeping the date it was first published. */
+    public Reviewed reopen() {
+        if (status != ReviewStatus.PUBLISHED) {
+            throw new BadRequestException("Seul un contenu publié peut être remis en relecture.");
+        }
+        return new Reviewed(ReviewStatus.PENDING, null, publishedAt);
+    }
+
     public Reviewed archive() {
         return new Reviewed(ReviewStatus.ARCHIVED, rejectionReason, publishedAt);
     }
