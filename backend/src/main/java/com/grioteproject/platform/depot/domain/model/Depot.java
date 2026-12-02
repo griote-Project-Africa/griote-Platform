@@ -37,6 +37,9 @@ public class Depot {
     private String coverImage;
 
     @Builder.Default
+    private AcademicDetails details = AcademicDetails.none();
+
+    @Builder.Default
     private Reviewed review = Reviewed.draft();
 
     private long viewCount;
