@@ -1,0 +1,74 @@
+# Nothing here has a default: production refuses to start rather than run on a dev value.
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+
+  flyway:
+    validate-on-migrate: true
+
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USER}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+# The API surface is not public documentation. Setting these off is what actually removes
+# the routes.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+app:
+  admin:
+    email: ${ADMIN_EMAIL:admin@griote.org}
+    # Only read while no admin exists; an empty value then stops the startup.
+    bootstrap-password: ${ADMIN_PASSWORD:}
+  site:
+    url: ${FRONTEND_URL}
+  mail:
+    from: ${EMAIL_FROM}
+  cors:
+    allowed-origins: ${CORS_ORIGINS}
+  jwt:
+    secret: ${JWT_SECRET}
+  minio:
+    url: ${MINIO_ENDPOINT}
+    access-key: ${MINIO_ACCESS_KEY}
+    secret-key: ${MINIO_SECRET_KEY}
+    bucket: ${MINIO_BUCKET}
+  seed-demo-users: false
+
+server:
+  compression:
+    enabled: true
+  # Traefik terminates TLS, so Spring must read X-Forwarded-* to build https:// URLs.
+  forward-headers-strategy: native
+
+logging:
+  level:
+    com.grioteproject.platform: INFO
+    org.springframework: WARN
+
+management:
+  server:
+    # Actuator lives on an internal port Traefik never routes: /actuator/prometheus stays
+    # reachable inside griote-internal without carrying API credentials.
+    port: ${MANAGEMENT_PORT:9090}
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: griote-backend
