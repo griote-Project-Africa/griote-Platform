@@ -5,14 +5,17 @@ import com.grioteproject.platform.account.domain.model.OneTimeTokens;
 import com.grioteproject.platform.account.domain.model.RefreshSession;
 import com.grioteproject.platform.account.domain.port.AccessTokens;
 import com.grioteproject.platform.account.domain.port.AccountStore;
+import com.grioteproject.platform.account.domain.port.LoginThrottle;
 import com.grioteproject.platform.account.domain.port.PasswordHasher;
 import com.grioteproject.platform.account.domain.port.RefreshTokenStore;
 import com.grioteproject.platform.shared.exception.BadRequestException;
 import com.grioteproject.platform.shared.exception.EmailNotVerifiedException;
+import com.grioteproject.platform.shared.exception.TooManyRequestsException;
 import com.grioteproject.platform.shared.exception.UnauthenticatedException;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Locale;
 
 public class SignInServiceImpl implements SignInService {
     private final AccountStore accounts;
@@ -20,25 +23,37 @@ public class SignInServiceImpl implements SignInService {
     private final RefreshTokenStore sessions;
     private final OneTimeTokens secrets;
     private final AccessTokens accessTokens;
+    private final LoginThrottle throttle;
     private final Duration refreshTtl;
     private final Clock clock;
 
     public SignInServiceImpl(AccountStore accounts, PasswordHasher passwords, RefreshTokenStore sessions,
-                             OneTimeTokens secrets, AccessTokens accessTokens, Duration refreshTtl, Clock clock) {
+                             OneTimeTokens secrets, AccessTokens accessTokens, LoginThrottle throttle, Duration refreshTtl,
+                             Clock clock) {
         this.accounts = accounts;
         this.passwords = passwords;
         this.sessions = sessions;
         this.secrets = secrets;
         this.accessTokens = accessTokens;
+        this.throttle = throttle;
         this.refreshTtl = refreshTtl;
         this.clock = clock;
     }
 
     @Override
     public Session login(Credentials credentials) {
-        Account account = accounts.findByEmail(credentials.email().trim())
+        String email = credentials.email().trim();
+        String key = email.toLowerCase(Locale.ROOT);
+        if (throttle.blocked(key, clock.instant())) {
+            throw new TooManyRequestsException("Trop de tentatives de connexion : réessayez dans quelques minutes.");
+        }
+        Account account = accounts.findByEmail(email)
                 .filter(candidate -> passwords.matches(credentials.password(), candidate.getPasswordHash()))
-                .orElseThrow(() -> new BadRequestException("Email ou mot de passe incorrect."));
+                .orElseThrow(() -> {
+                    throttle.failed(key, clock.instant());
+                    return new BadRequestException("Email ou mot de passe incorrect.");
+                });
+        throttle.succeeded(key);
         // Only once the password is right, so the message never confirms an address to a stranger.
         if (!account.isEmailVerified()) {
             throw new EmailNotVerifiedException("Votre email n'est pas encore vérifié.");
