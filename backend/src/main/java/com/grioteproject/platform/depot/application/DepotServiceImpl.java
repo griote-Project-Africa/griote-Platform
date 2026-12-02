@@ -56,11 +56,18 @@ public class DepotServiceImpl implements DepotService {
         try {
             Depot depot = depots.save(Depot.builder().ownerId(ownerId).categoryId(draft.categoryId()).title(title)
                     .slug(Slugs.uniqueFrom(title, depots::slugTaken)).description(blankToNull(draft.description()))
-                    .coverImage(coverImage).details(draft.details()).review(new Reviewed(status, null, null))
+                    .coverImage(coverImage).details(draft.details()).review(Reviewed.draft())
                     .tagIds(distinct(draft.tagIds())).build());
             for (Upload upload : uploads) stored.add(depots.addDocument(files.store(depot.getId(), ownerId, upload)));
             stored.forEach(document -> events.uploaded(new DocumentUploaded(depot.getId(), document.getId(), ownerId)));
-            return views.of(lookup.required(depot.getId()));
+            Depot created = lookup.required(depot.getId());
+            if (status == ReviewStatus.PENDING) {
+                // Sent to review at once: the documents just stored count, so it is checked only now.
+                created.requireReadyForReview();
+                created.setReview(created.getReview().submit(ownerId, ownerId));
+                depots.save(created);
+            }
+            return views.of(created);
         } catch (RuntimeException failed) {
             // The database rolls back; the files already in storage would be orphans, so they go too.
             files.discard(stored);

@@ -72,9 +72,12 @@ class DepotServiceTest {
     @Test
     @DisplayName("a member can create a depot already waiting for review, but never a published one")
     void startingStatus() {
-        DepotView pending = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, ReviewStatus.PENDING), null, null);
+        DepotView pending = f.service.create(f.owner.getId(),
+                new DepotDraft("T", "desc", null, null, DepotFixture.details(), ReviewStatus.PENDING), null,
+                List.of(DepotFixture.pdf("t.pdf")));
 
         assertThat(pending.depot().getReview().status()).isEqualTo(ReviewStatus.PENDING);
+        assertThat(f.depots.stored(pending.depot().getId()).getReview().status()).isEqualTo(ReviewStatus.PENDING);
         assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, ReviewStatus.PUBLISHED), null, null))
                 .isInstanceOf(BadRequestException.class);
     }
@@ -94,6 +97,15 @@ class DepotServiceTest {
 
         assertThat(f.storage.count()).isZero();
         assertThat(f.service.list(f.viewer(f.admin), DepotFilter.none())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("sending an incomplete depot to review at once is refused and the files already stored are removed")
+    void incompleteDepotIsNotCreatedForReview() {
+        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, ReviewStatus.PENDING),
+                null, List.of(DepotFixture.pdf("t.pdf")))).isInstanceOf(BadRequestException.class).hasMessageContaining("le niveau");
+
+        assertThat(f.storage.count()).isZero();
     }
 
     @Test
