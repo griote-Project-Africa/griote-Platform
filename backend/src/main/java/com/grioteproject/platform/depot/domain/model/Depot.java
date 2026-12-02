@@ -42,6 +42,9 @@ public class Depot {
     @Builder.Default
     private Reviewed review = Reviewed.draft();
 
+    @Builder.Default
+    private Verification verification = Verification.none();
+
     private long viewCount;
 
     private long downloadCount;
