@@ -1,0 +1,188 @@
+
+name: Tag a version
+run-name: Tag ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to create, e.g. v1.0.0"
+        type: string
+        required: true
+      commit:
+        description: "Exact commit to tag (empty: detect production deployment)"
+        type: string
+        required: false
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: tag-version
+  cancel-in-progress: false
+
+env:
+  BACKEND_IMAGE: brandoniscoding/backend-griote
+  FRONTEND_IMAGE: brandoniscoding/frontend-griote
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  tag:
+    name: Tag ${{ inputs.version }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate version
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if ! [[ "$VERSION" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Invalid version '$VERSION'. Expected vX.Y.Z."
+            exit 1
+          fi
+
+          if git rev-parse --verify --quiet "refs/tags/$VERSION" >/dev/null; then
+            echo "::error::$VERSION already exists."
+            exit 1
+          fi
+
+          last=$(
+            git tag --list |
+              grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' |
+              sort -V |
+              tail -n 1 || true
+          )
+
+          if [[ -n "$last" ]]; then
+            highest=$(printf '%s\n%s\n' "$last" "$VERSION" | sort -V | tail -n 1)
+
+            if [[ "$highest" != "$VERSION" ]]; then
+              echo "::error::$VERSION is not higher than the last version ($last)."
+              exit 1
+            fi
+          fi
+
+          echo "Version $VERSION is valid."
+
+      - name: Find the commit to tag
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.commit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ref="$REQUESTED"
+
+          if [[ -z "$ref" ]]; then
+            run=$(
+              gh run list \
+                --repo "$GITHUB_REPOSITORY" \
+                --workflow deploy.yml \
+                --status success \
+                --limit 1 \
+                --json displayTitle,event,headSha \
+                --jq '.[0] // empty'
+            )
+
+            if [[ -z "$run" ]]; then
+              echo "::error::No successful deployment found. Provide a commit manually."
+              exit 1
+            fi
+
+            event=$(jq -r '.event' <<< "$run")
+            title=$(jq -r '.displayTitle' <<< "$run")
+            head_sha=$(jq -r '.headSha' <<< "$run")
+
+            if [[ "$event" == "push" ]]; then
+              ref="$head_sha"
+            else
+              ref="${title#Deploy }"
+
+              if [[ ! "$ref" =~ ^[0-9a-fA-F]{40}$ ]]; then
+                echo "::error::The last successful deployment was manual and its title does not identify an exact commit."
+                echo "::error::Provide the exact deployed commit in the commit input."
+                exit 1
+              fi
+            fi
+
+            echo "Detected deployment: $title"
+          fi
+
+          commit=$(
+            git rev-parse --verify --quiet "$ref^{commit}" ||
+            git rev-parse --verify --quiet "origin/$ref^{commit}"
+          ) || {
+            echo "::error::'$ref' is not a valid commit, branch or tag."
+            exit 1
+          }
+
+          echo "sha=$commit" >> "$GITHUB_OUTPUT"
+          echo "Selected commit: $commit"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKER_USERNAME || secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN || secrets.DOCKER_PASSWORD || secrets.DOCKERHUB_TOKEN }}
+
+      - name: Verify and tag Docker images
+        env:
+          COMMIT: ${{ steps.commit.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          source_tag="sha-${COMMIT:0:12}"
+
+          for image in "$BACKEND_IMAGE" "$FRONTEND_IMAGE"; do
+            if ! docker manifest inspect "$image:$source_tag" >/dev/null 2>&1; then
+              echo "::error::Required image $image:$source_tag does not exist on Docker Hub."
+              exit 1
+            fi
+          done
+
+          docker buildx imagetools create \
+            --tag "$BACKEND_IMAGE:$VERSION" \
+            "$BACKEND_IMAGE:$source_tag"
+
+          docker buildx imagetools create \
+            --tag "$FRONTEND_IMAGE:$VERSION" \
+            "$FRONTEND_IMAGE:$source_tag"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.commit.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          gh release create "$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$COMMIT" \
+            --title "$VERSION" \
+            --generate-notes
+
+          {
+            echo "### $VERSION"
+            echo ""
+            echo "Commit: \`$COMMIT\`"
+            echo ""
+            echo "Release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$VERSION"
+            echo ""
+            echo "Docker images:"
+            echo "- $BACKEND_IMAGE:$VERSION"
+            echo "- $FRONTEND_IMAGE:$VERSION"
+          } >> "$GITHUB_STEP_SUMMARY"
