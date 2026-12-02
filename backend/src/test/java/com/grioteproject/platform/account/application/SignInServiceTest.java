@@ -5,6 +5,7 @@ import com.grioteproject.platform.account.domain.model.OneTimeTokens;
 import com.grioteproject.platform.account.domain.model.Role;
 import com.grioteproject.platform.shared.exception.BadRequestException;
 import com.grioteproject.platform.shared.exception.EmailNotVerifiedException;
+import com.grioteproject.platform.shared.exception.TooManyRequestsException;
 import com.grioteproject.platform.shared.exception.UnauthenticatedException;
 
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +26,8 @@ class SignInServiceTest {
     private final OneTimeTokens secrets = new OneTimeTokens();
     private final Instant now = Instant.parse("2026-01-01T10:00:00Z");
     private final SignInService signIn = new SignInServiceImpl(accounts, new Fakes.PlainHasher(), sessions, secrets,
-            account -> "access-" + account.getId() + "-" + account.getRole(), Duration.ofDays(7), Clock.fixed(now, ZoneOffset.UTC));
+            account -> "access-" + account.getId() + "-" + account.getRole(), new Fakes.TwoStrikes(), Duration.ofDays(7),
+            Clock.fixed(now, ZoneOffset.UTC));
 
     private Account member(boolean verified) {
         return accounts.save(Account.builder().email("awa@example.com").passwordHash("hashed:Passw0rd!x")
@@ -105,7 +107,7 @@ class SignInServiceTest {
         member(true);
         Session session = signIn.login(new Credentials("awa@example.com", "Passw0rd!x"));
         SignInService later = new SignInServiceImpl(accounts, new Fakes.PlainHasher(), sessions, secrets,
-                account -> "x", Duration.ofDays(7), Clock.fixed(now.plus(Duration.ofDays(8)), ZoneOffset.UTC));
+                account -> "x", new Fakes.TwoStrikes(), Duration.ofDays(7), Clock.fixed(now.plus(Duration.ofDays(8)), ZoneOffset.UTC));
 
         assertThatThrownBy(() -> later.refresh(session.refreshToken())).isInstanceOf(UnauthenticatedException.class);
     }
@@ -121,5 +123,34 @@ class SignInServiceTest {
         signIn.logout("unknown");
 
         assertThat(sessions.size()).isZero();
+    }
+
+    @Test
+    @DisplayName("repeated wrong passwords for an address block it, even for the right password, whatever the case of the address")
+    void throttlesGuessing() {
+        member(true);
+        Credentials wrong = new Credentials("awa@example.com", "wrong");
+
+        assertThatThrownBy(() -> signIn.login(wrong)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> signIn.login(new Credentials("AWA@example.com", "wrong"))).isInstanceOf(BadRequestException.class);
+
+        assertThatThrownBy(() -> signIn.login(new Credentials("awa@example.com", "Passw0rd!x")))
+                .isInstanceOf(TooManyRequestsException.class);
+        assertThat(sessions.size()).isZero();
+    }
+
+    @Test
+    @DisplayName("a right password in between forgives the earlier failures, and unknown addresses are throttled too")
+    void successForgives() {
+        member(true);
+        assertThatThrownBy(() -> signIn.login(new Credentials("awa@example.com", "wrong"))).isInstanceOf(BadRequestException.class);
+        signIn.login(new Credentials("awa@example.com", "Passw0rd!x"));
+        assertThatThrownBy(() -> signIn.login(new Credentials("awa@example.com", "wrong"))).isInstanceOf(BadRequestException.class);
+        signIn.login(new Credentials("awa@example.com", "Passw0rd!x"));
+
+        for (int i = 0; i < 2; i++) {
+            assertThatThrownBy(() -> signIn.login(new Credentials("ghost@example.com", "x"))).isInstanceOf(BadRequestException.class);
+        }
+        assertThatThrownBy(() -> signIn.login(new Credentials("ghost@example.com", "x"))).isInstanceOf(TooManyRequestsException.class);
     }
 }
