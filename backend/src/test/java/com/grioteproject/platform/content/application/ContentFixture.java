@@ -73,7 +73,7 @@ final class ContentFixture {
     }
 
     ArticleView draft(Account by, String title) {
-        return service.create(viewer(by), new ArticleDraft(title, null, "<p>Un texte</p>", null, List.of(), null), null);
+        return service.create(viewer(by), new ArticleDraft(title, null, "<p>Un texte</p>", null, List.of(), null, null), null);
     }
 
     ArticleView published(Account by, String title) {

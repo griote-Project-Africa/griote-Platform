@@ -56,6 +56,7 @@ public class InMemoryArticleStore implements ArticleStore {
                 || article.getAuthorId().equals(search.visibleTo()))
                 && (search.authorId() == null || article.getAuthorId().equals(search.authorId()))
                 && (search.categoryId() == null || search.categoryId().equals(article.getCategoryId()))
+                && (search.kind() == null || search.kind() == article.getKind())
                 && (search.status() == null || article.getReview().status() == search.status());
     }
 

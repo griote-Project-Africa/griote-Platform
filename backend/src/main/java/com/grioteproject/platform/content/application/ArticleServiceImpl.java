@@ -2,6 +2,7 @@ package com.grioteproject.platform.content.application;
 
 import com.grioteproject.platform.account.application.AccountDirectory;
 import com.grioteproject.platform.content.domain.model.Article;
+import com.grioteproject.platform.content.domain.model.ArticleKind;
 import com.grioteproject.platform.content.domain.model.ArticleSearch;
 import com.grioteproject.platform.content.domain.model.ArticleViewed;
 import com.grioteproject.platform.content.domain.port.ArticleStore;
@@ -50,7 +51,7 @@ public class ArticleServiceImpl implements ArticleService {
         checkClassification(draft.categoryId(), draft.tagIds());
         String coverImage = CoverImages.resolveOptional(storage, cover, null, null);
         try {
-            Article article = Article.builder().authorId(author.accountId()).categoryId(draft.categoryId()).title(title)
+            Article article = Article.builder().authorId(author.accountId()).categoryId(draft.categoryId()).kind(draft.kind() == null ? ArticleKind.OTHER : draft.kind()).title(title)
                     .slug(Slugs.uniqueFrom(title, articles::slugTaken)).subtitle(blankToNull(draft.subtitle()))
                     .coverImage(coverImage).review(Reviewed.ofStatus(status)).tagIds(distinct(draft.tagIds())).build();
             article.rewrite(content);
@@ -72,6 +73,7 @@ public class ArticleServiceImpl implements ArticleService {
             checkClassification(changes.categoryId(), changes.tagIds());
         }
         if (changes.categoryId() != null) article.setCategoryId(changes.categoryId());
+        if (changes.kind() != null) article.setKind(changes.kind());
         if (changes.tagIds() != null) article.setTagIds(distinct(changes.tagIds()));
         String previous = article.getCoverImage();
         String coverImage = CoverImages.resolveOptional(storage, cover, null, previous);
@@ -117,13 +119,13 @@ public class ArticleServiceImpl implements ArticleService {
 
     @Override
     public void discardWrittenBy(Long accountId) {
-        for (Article article : articles.search(new ArticleSearch(accountId, null, null, true, accountId))) {
+        for (Article article : articles.search(new ArticleSearch(accountId, null, null, true, accountId, null))) {
             CoverImages.discard(storage, article.getCoverImage());
         }
     }
 
     private static ArticleSearch search(Viewer viewer, ArticleFilter filter) {
-        return new ArticleSearch(filter.authorId(), filter.categoryId(), filter.status(), viewer.admin(), viewer.accountId());
+        return new ArticleSearch(filter.authorId(), filter.categoryId(), filter.status(), viewer.admin(), viewer.accountId(), filter.kind());
     }
 
     private void checkClassification(Long categoryId, List<Long> tagIds) {
