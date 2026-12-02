@@ -78,6 +78,14 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     @Override
+    public MemberView allowContact(Long accountId, boolean allowed) {
+        require(accountId);
+        MemberProfile profile = profiles.find(accountId).orElseGet(() -> MemberProfile.empty(accountId));
+        profile.setContactable(allowed);
+        return view(accountId, profiles.save(profile));
+    }
+
+    @Override
     public void open(Long accountId, ProfileSeed seed) {
         MemberProfile profile = MemberProfile.empty(accountId);
         profile.apply(new ProfileChanges(seed.bio(), seed.dateOfBirth(), seed.linkedinUrl(), seed.githubUrl(),
