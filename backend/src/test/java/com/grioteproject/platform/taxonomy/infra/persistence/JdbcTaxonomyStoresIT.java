@@ -1,0 +1,123 @@
+package com.grioteproject.platform.taxonomy.infra.persistence;
+
+import com.grioteproject.platform.support.PostgresIT;
+import com.grioteproject.platform.taxonomy.domain.model.Category;
+import com.grioteproject.platform.taxonomy.domain.model.Tag;
+import com.grioteproject.platform.taxonomy.domain.port.CategoryStore;
+import com.grioteproject.platform.taxonomy.domain.port.TagStore;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@Transactional
+class JdbcTaxonomyStoresIT extends PostgresIT {
+
+    @Autowired
+    private CategoryStore categories;
+    @Autowired
+    private TagStore tags;
+
+    private Category category(String name, String slug) {
+        return categories.save(Category.builder().name(name).slug(slug).description("d").color("#112233").build());
+    }
+
+    @Test
+    @DisplayName("a category round-trips, updates in place and is found by name (any case) and slug")
+    void categoryRoundTrip() {
+        Category saved = category("Zoologie", "zoologie");
+
+        Category read = categories.findById(saved.getId()).orElseThrow();
+        assertThat(read.getName()).isEqualTo("Zoologie");
+        assertThat(read.getSlug()).isEqualTo("zoologie");
+        assertThat(read.getDescription()).isEqualTo("d");
+        assertThat(read.getColor()).isEqualTo("#112233");
+
+        read.setName("Zoologie 2");
+        read.setColor(null);
+        categories.save(read);
+        assertThat(categories.findById(saved.getId()).orElseThrow().getColor()).isNull();
+
+        assertThat(categories.findByName("zoologie 2")).isPresent();
+        assertThat(categories.findBySlug("zoologie")).isPresent();
+        assertThat(categories.findBySlug("nope")).isEmpty();
+    }
+
+    // A refused statement aborts the transaction, so each rule gets its own test.
+    @Test
+    @DisplayName("a category name is unique, whatever its case")
+    void categoryNameIsUnique() {
+        category("Zoologie", "zoologie");
+
+        assertThatThrownBy(() -> category("ZOOLOGIE", "other")).isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
+    @DisplayName("a category slug is unique")
+    void categorySlugIsUnique() {
+        category("Zoologie", "zoologie");
+
+        assertThatThrownBy(() -> category("Autre", "zoologie")).isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
+    @DisplayName("categories are listed by name and fetched by several ids in one query")
+    void categoryLists() {
+        Category b = category("Bêta", "beta");
+        Category a = category("Alpha", "alpha");
+
+        assertThat(categories.findAll()).extracting(Category::getName).containsSubsequence("Alpha", "Bêta");
+        assertThat(categories.findAllById(List.of(a.getId(), b.getId(), 0L))).hasSize(2);
+        assertThat(categories.findAllById(List.of())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a deleted category is gone")
+    void categoryDelete() {
+        Category saved = category("Zoologie", "zoologie");
+
+        categories.delete(saved.getId());
+
+        assertThat(categories.findById(saved.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a tag name is unique, whatever its case")
+    void tagNameIsUnique() {
+        tags.save(Tag.builder().name("Afrique 2").slug("afrique-2").build());
+
+        assertThatThrownBy(() -> tags.save(Tag.builder().name("afrique 2").slug("x").build())).isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
+    @DisplayName("a tag slug is unique")
+    void tagSlugIsUnique() {
+        tags.save(Tag.builder().name("Afrique 2").slug("afrique-2").build());
+
+        assertThatThrownBy(() -> tags.save(Tag.builder().name("Autre").slug("afrique-2").build())).isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
+    @DisplayName("a tag round-trips, updates in place, and is fetched by ids")
+    void tagStore() {
+        Tag saved = tags.save(Tag.builder().name("Afrique").slug("afrique").build());
+
+        Tag read = tags.findById(saved.getId()).orElseThrow();
+        assertThat(read.getName()).isEqualTo("Afrique");
+        read.setName("Afrique 2");
+        tags.save(read);
+        assertThat(tags.findByName("AFRIQUE 2")).isPresent();
+        assertThat(tags.findBySlug("afrique")).isPresent();
+        assertThat(tags.findAllById(List.of(saved.getId(), 0L))).hasSize(1);
+
+        tags.delete(saved.getId());
+        assertThat(tags.findById(saved.getId())).isEmpty();
+    }
+}
