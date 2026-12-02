@@ -69,8 +69,8 @@ public class SecurityConfig {
 
                 // The public side: reading what has been published is what brings people in.
                 .requestMatchers(HttpMethod.GET, "/api/categories", "/api/tags").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/depots", "/api/depots/*", "/api/depots/*/documents",
-                        "/api/depots/*/documents/*/download").permitAll()
+                // What describes a thesis is public; its full text, the download, asks for a signed-in member.
+                .requestMatchers(HttpMethod.GET, "/api/depots", "/api/depots/*", "/api/depots/*/documents").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/announcements", "/api/announcements/*").permitAll()
                 .requestMatchers("/api/announcements/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/articles/mine").hasRole("ADMIN")

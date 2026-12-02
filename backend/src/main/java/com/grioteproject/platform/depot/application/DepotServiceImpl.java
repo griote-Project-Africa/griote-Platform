@@ -13,6 +13,7 @@ import com.grioteproject.platform.shared.publication.Reviewed;
 import com.grioteproject.platform.shared.publication.Viewer;
 import com.grioteproject.platform.shared.util.Slugs;
 import com.grioteproject.platform.storage.domain.CoverImages;
+import com.grioteproject.platform.storage.domain.PrivateStorage;
 import com.grioteproject.platform.storage.domain.StorageService;
 import com.grioteproject.platform.storage.domain.Upload;
 import com.grioteproject.platform.taxonomy.application.TaxonomyService;
@@ -31,7 +32,7 @@ public class DepotServiceImpl implements DepotService {
     private final DocumentFiles files;
     private final DepotProofService proofs;
 
-    public DepotServiceImpl(DepotStore depots, TaxonomyService taxonomy, StorageService storage, DepotEvents events,
+    public DepotServiceImpl(DepotStore depots, TaxonomyService taxonomy, StorageService storage, PrivateStorage documentStorage, DepotEvents events,
                             DepotProofService proofs) {
         this.depots = depots;
         this.taxonomy = taxonomy;
@@ -39,7 +40,7 @@ public class DepotServiceImpl implements DepotService {
         this.events = events;
         this.lookup = new DepotLookup(depots);
         this.views = new DepotViews(taxonomy);
-        this.files = new DocumentFiles(storage);
+        this.files = new DocumentFiles(documentStorage);
         this.proofs = proofs;
     }
 

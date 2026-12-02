@@ -3,18 +3,22 @@ package com.grioteproject.platform.depot.application;
 import com.grioteproject.platform.depot.domain.model.DepotDocument;
 import com.grioteproject.platform.depot.domain.model.DocumentTypes;
 import com.grioteproject.platform.shared.exception.BadRequestException;
-import com.grioteproject.platform.storage.domain.StorageService;
+import com.grioteproject.platform.storage.domain.PrivateStorage;
 import com.grioteproject.platform.storage.domain.Upload;
 
 import java.util.List;
 import java.util.Objects;
 
-/** Checking uploads before anything is stored, and turning them into documents once they are. */
+/**
+ * Checking uploads before anything is stored, and turning them into documents once they are. The
+ * files go to the private bucket: the full text of a thesis is read through the download route,
+ * by members who are signed in, never by a link that anyone could pass around.
+ */
 final class DocumentFiles {
 
-    private final StorageService storage;
+    private final PrivateStorage storage;
 
-    DocumentFiles(StorageService storage) {
+    DocumentFiles(PrivateStorage storage) {
         this.storage = storage;
     }
 

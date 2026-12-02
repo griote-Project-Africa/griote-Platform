@@ -18,6 +18,9 @@ public interface DepotDocumentService {
     /** Owner or admin; the file leaves storage too. */
     void remove(Viewer viewer, Long depotId, Long documentId);
 
-    /** Only a published depot can be downloaded from; counts one download on the document and the depot. */
-    DocumentDownload download(Long depotId, Long documentId);
+    /**
+     * A signed-in member reads the full text of a published depot; its owner and the admins also read it before
+     * publication. A reader's download counts on the document and the depot, the owner's own does not.
+     */
+    DocumentDownload download(Viewer viewer, Long depotId, Long documentId);
 }

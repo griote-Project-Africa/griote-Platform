@@ -36,9 +36,9 @@ public class DepotServices {
     }
 
     @Bean
-    DepotService depotService(DepotStore depots, TaxonomyService taxonomy, StorageService storage, DepotEvents events,
+    DepotService depotService(DepotStore depots, TaxonomyService taxonomy, StorageService storage, PrivateStorage documentStorage, DepotEvents events,
                               DepotProofService proofs) {
-        return transactional.wrap(DepotService.class, new DepotServiceImpl(depots, taxonomy, storage, events, proofs));
+        return transactional.wrap(DepotService.class, new DepotServiceImpl(depots, taxonomy, storage, documentStorage, events, proofs));
     }
 
     @Bean
@@ -48,7 +48,7 @@ public class DepotServices {
     }
 
     @Bean
-    DepotDocumentService depotDocumentService(DepotStore depots, StorageService storage, DepotEvents events) {
+    DepotDocumentService depotDocumentService(DepotStore depots, PrivateStorage storage, DepotEvents events) {
         return transactional.wrap(DepotDocumentService.class, new DepotDocumentServiceImpl(depots, storage, events));
     }
 

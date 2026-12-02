@@ -174,13 +174,13 @@ public class DepotController {
                                         @RequestPart(name = "document", required = false) MultipartFile document,
                                         Authentication authentication) {
         DepotDocument saved = documents.add(CurrentAccount.viewer(authentication), id, Uploads.of(document));
-        return DocumentResponse.of(saved, false);
+        return DocumentResponse.of(saved);
     }
 
     @GetMapping("/{id}/documents")
     public List<DocumentResponse> listDocuments(@PathVariable Long id, Authentication authentication) {
         DocumentList found = documents.list(CurrentAccount.viewer(authentication), id);
-        return found.documents().stream().map(document -> DocumentResponse.of(document, found.depotPublished())).toList();
+        return found.documents().stream().map(document -> DocumentResponse.of(document)).toList();
     }
 
     @DeleteMapping("/{id}/documents/{documentId}")
@@ -189,12 +189,16 @@ public class DepotController {
         return new MessageResponse("Document supprimé avec succès.");
     }
 
-    /** Public on purpose: a plain link in the page cannot carry a bearer token. Only published depots answer. */
+    /** The full text is for signed-in members: the page fetches it with its token, a bare link does not work. */
     @GetMapping("/{id}/documents/{documentId}/download")
-    public void download(@PathVariable Long id, @PathVariable Long documentId, HttpServletResponse response) throws IOException {
-        DocumentDownload file = documents.download(id, documentId);
+    public void download(@PathVariable Long id, @PathVariable Long documentId, Authentication authentication,
+                         HttpServletResponse response) throws IOException {
+        DocumentDownload file = documents.download(CurrentAccount.viewer(authentication), id, documentId);
         response.setContentType(file.contentType() != null ? file.contentType() : MediaType.APPLICATION_OCTET_STREAM_VALUE);
         response.setContentLengthLong(file.size());
+        // Member-only content must not sit in a shared cache, and a browser must not guess a type for it.
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "private");
+        response.setHeader("X-Content-Type-Options", "nosniff");
         response.setHeader(HttpHeaders.CONTENT_DISPOSITION,
                 ContentDisposition.attachment().filename(file.filename(), StandardCharsets.UTF_8).build().toString());
         try (InputStream in = file.content(); var out = response.getOutputStream()) {
