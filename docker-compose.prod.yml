@@ -147,6 +147,130 @@ services:
       - griote-internal
       - traefik-public
 
+  # ---------------------------------------------------------------------------
+  # Observability - metrics, logs and dashboards (see monitoring/README.md)
+  # ---------------------------------------------------------------------------
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: griote-postgres-exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - griote-internal
+
+  # Host CPU, memory, disk and network of the VPS itself
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: griote-node-exporter
+    restart: unless-stopped
+    command:
+      - '--path.rootfs=/host'
+    volumes:
+      - '/:/host:ro,rslave'
+    networks:
+      - griote-internal
+
+  # Per-container CPU, memory and restart churn
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: griote-cadvisor
+    restart: unless-stopped
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    devices:
+      - /dev/kmsg:/dev/kmsg
+    networks:
+      - griote-internal
+
+  # Probes the public endpoints the way a visitor reaches them
+  blackbox:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: griote-blackbox
+    restart: unless-stopped
+    command: ['--config.file=/etc/blackbox_exporter/config.yml']
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    networks:
+      - griote-internal
+
+  # Metrics storage, reached by Grafana only
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: griote-prometheus
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus-rules.yml:/etc/prometheus/rules.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - griote-internal
+
+  # Dashboards: https://grafana.griote.org
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: griote-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER:     ${GRAFANA_ADMIN_USER:-admin}
+      # Public on the internet: no fallback password.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD must be set in .env}
+      GF_USERS_ALLOW_SIGN_UP:     'false'
+      GF_SERVER_ROOT_URL:         'https://grafana.griote.org'
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    depends_on:
+      - prometheus
+      - loki
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.griote-grafana.rule=Host(`grafana.griote.org`)"
+      - "traefik.http.routers.griote-grafana.entrypoints=websecure"
+      - "traefik.http.routers.griote-grafana.tls.certresolver=le"
+      - "traefik.http.services.griote-grafana.loadbalancer.server.port=3000"
+    networks:
+      - griote-internal
+      - traefik-public
+
+  # Log storage, reached by Grafana only
+  loki:
+    image: grafana/loki:2.9.10
+    container_name: griote-loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./monitoring/loki.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    networks:
+      - griote-internal
+
+  # Ships the backend and frontend container logs to Loki
+  promtail:
+    image: grafana/promtail:2.9.10
+    container_name: griote-promtail
+    restart: unless-stopped
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ./monitoring/promtail.yml:/etc/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    networks:
+      - griote-internal
+
 # =============================================================================
 # Volumes
 # =============================================================================
@@ -155,6 +279,12 @@ volumes:
     name: griote_postgres_data
   minio_data:
     name: griote_minio_data
+  prometheus_data:
+    name: griote_prometheus_data
+  grafana_data:
+    name: griote_grafana_data
+  loki_data:
+    name: griote_loki_data
 
 # =============================================================================
 # Networks
