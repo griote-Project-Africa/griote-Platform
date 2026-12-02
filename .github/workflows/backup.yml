@@ -1,4 +1,4 @@
-# Nightly database dump kept on the server, seven copies deep.
+# Nightly database dump and copy of the object storage (theses, covers, proofs), seven copies deep each.
 name: Backup
 
 on:
@@ -53,3 +53,39 @@ jobs:
 
             ls -t "$BACKUP_DIR"/backup-*.sql.gz | tail -n +8 | xargs -r rm -f
             echo "Backups kept: $(ls "$BACKUP_DIR"/backup-*.sql.gz | wc -l)"
+
+  files:
+    name: Object storage archive
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Archive the MinIO volume and rotate
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.VPS_HOST || secrets.SERVER_HOST }}
+          username: ${{ secrets.VPS_USER || secrets.SERVER_USER }}
+          key: ${{ secrets.VPS_SSH_KEY || secrets.SERVER_SSH_KEY }}
+          fingerprint: ${{ secrets.VPS_HOST_FINGERPRINT }}
+          timeout: 30s
+          command_timeout: 20m
+          script: |
+            set -Eeuo pipefail
+
+            docker volume inspect griote_minio_data >/dev/null || {
+              echo "ERROR: volume griote_minio_data not found, no archive made."
+              exit 1
+            }
+
+            BACKUP_DIR=/root/backups/griote/files
+            mkdir -p "$BACKUP_DIR"
+            chmod 700 "$BACKUP_DIR"
+
+            # Both buckets live in this volume; the private one holds identity papers, hence the mode.
+            FILE="backup-$(date '+%Y%m%d-%H%M%S').tar.gz"
+            docker run --rm -v griote_minio_data:/data:ro -v "$BACKUP_DIR":/backup alpine:3.20 \
+              sh -c "tar czf /backup/$FILE -C /data . && chmod 600 /backup/$FILE"
+
+            echo "Archive written: $BACKUP_DIR/$FILE ($(du -h "$BACKUP_DIR/$FILE" | cut -f1))"
+
+            ls -t "$BACKUP_DIR"/backup-*.tar.gz | tail -n +8 | xargs -r rm -f
+            echo "Archives kept: $(ls "$BACKUP_DIR"/backup-*.tar.gz | wc -l)"
