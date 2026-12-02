@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -68,5 +69,15 @@ class JdbcProofStore implements ProofStore {
     @Override
     public void remove(Long proofId) {
         jdbc.sql("DELETE FROM depot_proofs WHERE id = :id").param("id", proofId).update();
+    }
+
+    @Override
+    public List<Long> findDepotsDecidedBefore(Instant cutoff) {
+        return jdbc.sql("""
+                SELECT DISTINCT p.depot_id
+                FROM depot_proofs p JOIN depots d ON d.id = p.depot_id
+                WHERE d.reviewed_at < :cutoff AND d.status IN ('PUBLISHED', 'REJECTED', 'ARCHIVED')
+                ORDER BY p.depot_id""")
+                .param("cutoff", at(cutoff)).query(Long.class).list();
     }
 }

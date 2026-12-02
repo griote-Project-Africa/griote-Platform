@@ -40,7 +40,7 @@ final class DepotFixture {
 
     final InMemoryDepotStore depots = new InMemoryDepotStore();
     final InMemoryStorage storage = new InMemoryStorage();
-    final InMemoryProofStore proofs = new InMemoryProofStore();
+    final InMemoryProofStore proofs = new InMemoryProofStore(depots);
     final InMemoryStorage privateStorage = new InMemoryStorage();
     final InMemoryAccountStore accounts = new InMemoryAccountStore();
     final AccountDirectory directory = new AccountDirectoryImpl(accounts);

@@ -5,8 +5,11 @@ import com.grioteproject.platform.account.domain.port.AccountStore;
 import com.grioteproject.platform.depot.domain.model.Depot;
 import com.grioteproject.platform.depot.domain.model.DepotProof;
 import com.grioteproject.platform.depot.domain.model.ProofKind;
+import com.grioteproject.platform.depot.domain.model.Verification;
 import com.grioteproject.platform.depot.domain.port.DepotStore;
 import com.grioteproject.platform.depot.domain.port.ProofStore;
+import com.grioteproject.platform.shared.publication.ReviewStatus;
+import com.grioteproject.platform.shared.publication.Reviewed;
 import com.grioteproject.platform.support.PostgresIT;
 
 import org.junit.jupiter.api.DisplayName;
@@ -77,5 +80,32 @@ class JdbcProofStoreIT extends PostgresIT {
         depots.delete(depot);
 
         assertThat(proofs.findByDepot(depot)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("only depots whose review ended before the cutoff are listed: not the pending, the completing nor the recent ones")
+    void findsTheDepotsToPurge() {
+        Instant decided = Instant.parse("2026-01-10T10:00:00Z");
+        Instant cutoff = Instant.parse("2026-02-01T00:00:00Z");
+        Long old = decidedDepot("old@example.com", "Ancien", ReviewStatus.PUBLISHED, decided);
+        Long refused = decidedDepot("refused@example.com", "Refusé", ReviewStatus.REJECTED, decided);
+        Long recent = decidedDepot("recent@example.com", "Récent", ReviewStatus.PUBLISHED, cutoff.plusSeconds(1));
+        Long completing = decidedDepot("completing@example.com", "A compléter", ReviewStatus.CHANGES_REQUESTED, decided);
+        Long pending = decidedDepot("pending@example.com", "En attente", ReviewStatus.PENDING, decided);
+        for (Long id : new Long[]{old, refused, recent, completing, pending}) {
+            proofs.add(proof(id, ProofKind.IDENTITY, "cni.pdf", Instant.now()));
+            proofs.add(proof(id, ProofKind.WORK, "pv.pdf", Instant.now()));
+        }
+
+        assertThat(proofs.findDepotsDecidedBefore(cutoff)).containsExactly(old, refused);
+    }
+
+    private Long decidedDepot(String email, String title, ReviewStatus status, Instant reviewedAt) {
+        Long id = depot(email, title);
+        Depot depot = depots.findById(id).orElseThrow();
+        depot.setReview(new Reviewed(status, null, null));
+        depot.setVerification(new Verification(null, reviewedAt, true, true, true));
+        depots.save(depot);
+        return id;
     }
 }
