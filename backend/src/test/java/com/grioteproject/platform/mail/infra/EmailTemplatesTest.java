@@ -1,0 +1,61 @@
+package com.grioteproject.platform.mail.infra;
+
+import com.grioteproject.platform.mail.domain.Email;
+import com.grioteproject.platform.mail.domain.PasswordResetEmail;
+import com.grioteproject.platform.mail.domain.VerificationEmail;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class EmailTemplatesTest {
+
+    private final EmailLayout layout = new EmailLayout("https://griote.org/");
+    private final EmailTemplates templates = new EmailTemplates(List.of(
+            new VerificationEmailTemplate(layout),
+            new PasswordResetEmailTemplate(layout)));
+
+    @Test
+    @DisplayName("the verification email links to the verification page with its token, and escapes the name")
+    void verificationLink() {
+        RenderedEmail rendered = templates.render(new VerificationEmail("awa@example.com", "<Awa>", "abc"));
+
+        assertThat(rendered.html())
+                .contains("href=\"https://griote.org/verify-email?token=abc\"")
+                .contains("Bonjour &lt;Awa&gt;,");
+    }
+
+    @Test
+    @DisplayName("the text part says the same thing, with the link spelled out and no markup")
+    void textPart() {
+        String text = templates.render(new VerificationEmail("awa@example.com", "Awa", "abc")).text();
+
+        assertThat(text)
+                .startsWith("Confirmez votre adresse email")
+                .contains("Bonjour Awa,")
+                .contains("Confirmer mon adresse : https://griote.org/verify-email?token=abc")
+                .contains("Ce lien expire dans 24 heures.")
+                .contains("\n--\nVous recevez cet email")
+                .doesNotContain("<", "&nbsp;", "\n\n\n");
+    }
+
+    @Test
+    @DisplayName("the reset email links to the reset page with its token")
+    void resetLink() {
+        assertThat(templates.render(new PasswordResetEmail("awa@example.com", "xyz")).html())
+                .contains("href=\"https://griote.org/reset-password?token=xyz\"");
+    }
+
+    @Test
+    @DisplayName("an email kind without a template fails loudly instead of sending nothing")
+    void unknownKind() {
+        record Unknown(String to) implements Email {
+        }
+
+        assertThatThrownBy(() -> templates.render(new Unknown("a@example.com"))).isInstanceOf(IllegalStateException.class);
+    }
+}
