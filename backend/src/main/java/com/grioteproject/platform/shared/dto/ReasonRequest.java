@@ -1,4 +1,4 @@
-package com.grioteproject.platform.depot.api.dto;
+package com.grioteproject.platform.shared.dto;
 
 import jakarta.validation.constraints.Size;
 

@@ -2,7 +2,6 @@ package com.grioteproject.platform.depot.api;
 
 import com.grioteproject.platform.depot.api.dto.DepotResponse;
 import com.grioteproject.platform.depot.api.dto.DocumentResponse;
-import com.grioteproject.platform.depot.api.dto.ReasonRequest;
 import com.grioteproject.platform.depot.application.DepotChanges;
 import com.grioteproject.platform.depot.application.DepotDocumentService;
 import com.grioteproject.platform.depot.application.DepotDraft;
@@ -13,6 +12,7 @@ import com.grioteproject.platform.depot.application.DocumentDownload;
 import com.grioteproject.platform.depot.application.DocumentList;
 import com.grioteproject.platform.depot.domain.model.DepotDocument;
 import com.grioteproject.platform.shared.dto.MessageResponse;
+import com.grioteproject.platform.shared.dto.ReasonRequest;
 import com.grioteproject.platform.shared.publication.Viewer;
 import com.grioteproject.platform.shared.security.CurrentAccount;
 import com.grioteproject.platform.shared.web.FormFields;
