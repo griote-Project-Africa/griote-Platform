@@ -48,6 +48,17 @@ class JdbcAccountStoreIT extends PostgresIT {
     }
 
     @Test
+    @DisplayName("the author role is stored and found by the role filter")
+    void authorRole() {
+        Account author = save("author@example.com", "Awa", "Diop", Role.AUTHOR);
+        save("member@example.com", "Kofi", "Mensah", Role.USER);
+
+        assertThat(accounts.findById(author.getId()).orElseThrow().getRole()).isEqualTo(Role.AUTHOR);
+        Paged<Account> found = accounts.search(new AccountSearch(Role.AUTHOR, null, null), new PageQuery(0, 10));
+        assertThat(found.items()).extracting(Account::getEmail).containsExactly("author@example.com");
+    }
+
+    @Test
     @DisplayName("saving an account that has an id updates it in place")
     void update() {
         Account saved = save("awa@example.com", "Awa", "D", Role.USER);
