@@ -43,7 +43,7 @@ final class ContentFixture {
     final ArticleReviewService review = new ArticleReviewServiceImpl(articles, taxonomy, directory, mail, clock);
     final AnnouncementService announcementService = new AnnouncementServiceImpl(announcements, directory, storage, clock);
 
-    final Account author = account("author@example.com", Role.USER);
+    final Account author = account("author@example.com", Role.ADMIN);
     final Account other = account("other@example.com", Role.USER);
     final Account admin = account("admin@example.com", Role.ADMIN);
 
@@ -69,7 +69,7 @@ final class ContentFixture {
     }
 
     ArticleView draft(Account by, String title) {
-        return service.create(by.getId(), new ArticleDraft(title, null, "<p>Un texte</p>", null, List.of(), null), null);
+        return service.create(viewer(by), new ArticleDraft(title, null, "<p>Un texte</p>", null, List.of(), null), null);
     }
 
     ArticleView published(Account by, String title) {

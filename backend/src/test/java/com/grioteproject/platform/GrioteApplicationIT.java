@@ -75,16 +75,21 @@ class GrioteApplicationIT extends PostgresIT {
     }
 
     @Test
-    @DisplayName("a member writes an article, an admin publishes it, a visitor reads it, and the dashboards show it all")
+    @DisplayName("the team writes an article, a colleague publishes it, a visitor reads it, and the dashboards show it all")
     void articleThroughTheWholeStack() throws Exception {
         account("member@example.com", Role.USER);
+        account("writer@example.com", Role.ADMIN);
         account("admin@example.com", Role.ADMIN);
         String member = "Bearer " + login("member@example.com");
+        String writer = "Bearer " + login("writer@example.com");
         String admin = "Bearer " + login("admin@example.com");
+
+        mvc.perform(multipart("/api/articles").param("title", "Mon premier article").param("content", "<p>x</p>")
+                .header("Authorization", member)).andExpect(status().isForbidden());
 
         String created = mvc.perform(multipart("/api/articles").param("title", "Mon premier article")
                         .param("content", "<p>Bonjour tout le monde</p>").param("status", "PENDING")
-                        .header("Authorization", member))
+                        .header("Authorization", writer))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.author.first_name").value("Awa"))
@@ -98,14 +103,14 @@ class GrioteApplicationIT extends PostgresIT {
 
         mvc.perform(get("/api/articles/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.view_count").value(1));
         mvc.perform(get("/api/articles/count")).andExpect(jsonPath("$.count").value(1));
-        mvc.perform(get("/api/articles/mine").header("Authorization", member)).andExpect(jsonPath("$[0].article_id").value(id));
+        mvc.perform(get("/api/articles/mine").header("Authorization", writer)).andExpect(jsonPath("$[0].article_id").value(id));
 
         // Requests are recorded after the response, on another thread.
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-            assertThat(events("event_type = 'login'")).isEqualTo(2);
+            assertThat(events("event_type = 'login'")).isEqualTo(3);
             assertThat(events("event_type = 'view' AND entity_type = 'article' AND entity_id = " + id)).isEqualTo(1);
             assertThat(events("event_type = 'api_request' AND (metadata->>'status_code')::int = 404")).isEqualTo(1);
-            assertThat(events("event_type = 'api_request' AND (metadata->>'status_code')::int = 403")).isEqualTo(1);
+            assertThat(events("event_type = 'api_request' AND (metadata->>'status_code')::int = 403")).isEqualTo(2);
         });
 
         mvc.perform(get("/api/analytics/overview").header("Authorization", admin))
@@ -118,8 +123,8 @@ class GrioteApplicationIT extends PostgresIT {
         mvc.perform(get("/api/analytics/errors/recent").header("Authorization", admin))
                 .andExpect(jsonPath("$[?(@.status_code=='404')].path").isNotEmpty());
         mvc.perform(get("/api/stats/dashboard").header("Authorization", admin))
-                .andExpect(jsonPath("$.totalUsers").value(2))
-                .andExpect(jsonPath("$.verifiedUsers").value(2))
+                .andExpect(jsonPath("$.totalUsers").value(3))
+                .andExpect(jsonPath("$.verifiedUsers").value(3))
                 .andExpect(jsonPath("$.roles.length()").value(2));
     }
 

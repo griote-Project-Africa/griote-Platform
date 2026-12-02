@@ -28,7 +28,12 @@ final class ArticleLookup {
 
     Article editableBy(Viewer viewer, Long id) {
         Article article = visibleTo(viewer, id);
-        if (!viewer.canEdit(article.getAuthorId())) throw new ForbiddenException("Vous ne pouvez pas modifier cet article.");
+        requireTeam(viewer);
         return article;
+    }
+
+    /** The blog is written by the foundation's team, which means admins: no member authors an article. */
+    static void requireTeam(Viewer viewer) {
+        if (!viewer.admin()) throw new ForbiddenException("Seule l'équipe de la fondation peut écrire sur le blog.");
     }
 }
