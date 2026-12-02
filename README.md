@@ -1,0 +1,90 @@
+# Griote Platform
+
+The platform of the Griote Foundation: members share documents in deposits, publish articles
+and read announcements; admins review what is submitted and follow the activity of the
+platform from a back office.
+
+| | |
+| --- | --- |
+| `backend/` | REST API: Spring Boot 3, Java 21, PostgreSQL, MinIO |
+| `frontend/` | Web app: React, TypeScript, Vite, Tailwind |
+| `monitoring/` | Prometheus, Loki and Grafana configuration, see [monitoring/README.md](monitoring/README.md) |
+
+## Run it locally
+
+Requirements: Git, Docker, JDK 21, Node 22 and pnpm. No configuration file is needed.
+
+1. Start PostgreSQL, MinIO and Mailpit:
+
+   ```bash
+   docker compose -f docker-compose.dev.yml up -d
+   ```
+
+2. Start the API from `backend/`. The web app still calls it on port 3000:
+
+   ```bash
+   cd backend
+   SERVER_PORT=3000 ./mvnw spring-boot:run
+   ```
+
+3. Start the web app from `frontend/`:
+
+   ```bash
+   cd frontend
+   pnpm install
+   pnpm dev
+   ```
+
+| What | Where |
+| --- | --- |
+| Web app | http://localhost:5173 |
+| API | http://localhost:3000/api |
+| API documentation (development only) | http://localhost:3000/swagger-ui.html |
+| Emails sent by the platform | http://localhost:8025 |
+| MinIO console | http://localhost:9001 (`minioadmin` / `minioadmin`) |
+
+The `dev` profile creates an administrator (`admin@griote.org` / `Admin2024!`) and two
+verified members (`user1@griote.com`, `user2@griote.com`, password `Griote2024!`).
+
+To run the API in a container instead of from the IDE:
+
+```bash
+docker compose -f docker-compose.dev.yml --profile app up -d --build
+```
+
+## Checks
+
+| Where | Command | What |
+| --- | --- | --- |
+| `backend/` | `./mvnw test` | unit tests and `@WebMvcTest` slices, no Docker |
+| `backend/` | `./mvnw verify` | also the `*IT` suite on PostgreSQL through Testcontainers (Docker) |
+| `frontend/` | `pnpm typecheck && pnpm lint` | what CI runs before a build |
+
+## Architecture
+
+The backend is a modular monolith: one package per business capability (`account`, `member`,
+`taxonomy`, `depot`, `content`, `analytics`, plus `mail` and `storage`), each split into
+`api`, `application`, `domain` and `infra`, with plain SQL and no ORM. The rules, and the test
+that enforces them, are in the `design-patterns` skill under `.claude/skills/`.
+
+The frontend still speaks the previous API contract: the backend keeps its routes and JSON
+field names until the frontend is migrated.
+
+## Production
+
+Pushing to `main` runs `.github/workflows/deploy.yml`: it builds the missing images
+(`brandoniscoding/backend-griote`, `brandoniscoding/frontend-griote`, tagged `sha-<commit>`),
+backs the database up, then starts the stack of `docker-compose.prod.yml` behind Traefik.
+A rollback is a manual run of the workflow with an earlier commit.
+
+On the server, next to the compose file, a `.env` copied from `.env.example` holds every
+secret. Nothing in it has a default in production: the backend refuses to start without them.
+
+The GitHub secrets the workflows read are `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`,
+`VPS_HOST_FINGERPRINT`, `DOCKER_USERNAME`, `DOCKER_TOKEN` and, to deploy somewhere other than
+`/root/griote`, `DEPLOY_PATH`. The `Credentials check` workflow verifies them.
+
+## Contributing
+
+Branch off `develop`, commit in small atomic steps and open a pull request against `develop`.
+The full policy is in [CONTRIBUTING.md](CONTRIBUTING.md).

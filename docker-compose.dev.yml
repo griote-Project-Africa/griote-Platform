@@ -1,0 +1,115 @@
+# =============================================================================
+# Griote Platform - Local development stack
+# =============================================================================
+#
+# Production lives in docker-compose.prod.yml (deployed by CI).
+# This file is for local development only.
+#
+# Dependencies only (backend run from the IDE / ./mvnw spring-boot:run):
+#   docker compose -f docker-compose.dev.yml up -d
+#
+# Full stack (backend in a container, API on localhost:3000 like the frontend expects):
+#   docker compose -f docker-compose.dev.yml --profile app up -d --build
+#
+# No .env is required: every variable below has a development default.
+# A .env at the repo root, if present, overrides them.
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL - localhost:5432
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: griote-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${DB_USERNAME:-griote}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-griote}
+      POSTGRES_DB:       ${DB_NAME:-griote}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:         ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-griote} -d ${DB_NAME:-griote}"]
+      interval:     10s
+      timeout:      5s
+      retries:      5
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # MinIO - API localhost:9000, console localhost:9001 (minioadmin/minioadmin)
+  # ---------------------------------------------------------------------------
+  minio:
+    image: minio/minio:RELEASE.2024-10-13T13-34-11Z
+    container_name: griote-minio-dev
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER:     ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test:         ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval:     30s
+      timeout:      10s
+      retries:      3
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # Mailpit - catches every email: SMTP localhost:1025, inbox http://localhost:8025
+  # ---------------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: griote-mailpit-dev
+    restart: unless-stopped
+    ports:
+      - "${MAIL_PORT:-1025}:1025"
+      - "${MAIL_UI_PORT:-8025}:8025"
+
+  # ---------------------------------------------------------------------------
+  # Spring Boot backend - compose profile "app" only
+  # Listens on 3000, the address the frontend still calls.
+  # ---------------------------------------------------------------------------
+  backend:
+    profiles: ["app"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: dev
+    container_name: griote-backend-dev
+    restart: unless-stopped
+    ports:
+      - "${SERVER_PORT:-3000}:3000"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_PORT:    3000
+      DB_HOST:        postgres
+      DB_PORT:        5432
+      DB_NAME:        ${DB_NAME:-griote}
+      DB_USERNAME:    ${DB_USERNAME:-griote}
+      DB_PASSWORD:    ${DB_PASSWORD:-griote}
+      MINIO_HOST:     minio
+      MINIO_PORT:     9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_BUCKET:   ${MINIO_BUCKET:-griote}
+      MAIL_HOST:      mailpit
+      MAIL_PORT:      1025
+      FRONTEND_URL:   ${FRONTEND_URL:-http://localhost:5173}
+      CORS_ORIGINS:   ${CORS_ORIGINS:-http://localhost:5173}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  minio_data:
