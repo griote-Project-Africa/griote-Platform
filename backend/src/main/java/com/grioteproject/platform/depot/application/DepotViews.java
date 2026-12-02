@@ -1,0 +1,36 @@
+package com.grioteproject.platform.depot.application;
+
+import com.grioteproject.platform.depot.domain.model.Depot;
+import com.grioteproject.platform.taxonomy.application.TaxonomyService;
+import com.grioteproject.platform.taxonomy.domain.model.Category;
+import com.grioteproject.platform.taxonomy.domain.model.Tag;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** Resolves the category and tags of depots: one query for each, whatever the number of depots. */
+final class DepotViews {
+
+    private final TaxonomyService taxonomy;
+
+    DepotViews(TaxonomyService taxonomy) {
+        this.taxonomy = taxonomy;
+    }
+
+    DepotView of(Depot depot) {
+        return ofAll(List.of(depot)).get(0);
+    }
+
+    List<DepotView> ofAll(List<Depot> depots) {
+        Set<Long> categoryIds = depots.stream().map(Depot::getCategoryId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> tagIds = depots.stream().flatMap(depot -> depot.getTagIds().stream()).collect(Collectors.toSet());
+        Map<Long, Category> categories = taxonomy.findCategories(categoryIds);
+        Map<Long, Tag> tags = taxonomy.findTags(tagIds);
+        return depots.stream().map(depot -> new DepotView(depot,
+                depot.getCategoryId() == null ? null : categories.get(depot.getCategoryId()),
+                depot.getTagIds().stream().map(tags::get).filter(Objects::nonNull).toList())).toList();
+    }
+}
