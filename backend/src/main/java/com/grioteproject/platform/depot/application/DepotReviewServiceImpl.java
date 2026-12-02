@@ -33,7 +33,11 @@ public class DepotReviewServiceImpl implements DepotReviewService {
     @Override
     public DepotView submit(Long requesterId, Long id) {
         Depot depot = lookup.required(id);
-        return move(depot, review -> review.submit(depot.getOwnerId(), requesterId));
+        return move(depot, review -> {
+            Reviewed submitted = review.submit(depot.getOwnerId(), requesterId);
+            depot.requireReadyForReview();
+            return submitted;
+        });
     }
 
     @Override

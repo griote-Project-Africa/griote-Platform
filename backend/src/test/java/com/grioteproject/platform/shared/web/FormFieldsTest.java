@@ -35,6 +35,16 @@ class FormFieldsTest {
     }
 
     @Test
+    @DisplayName("a choice is read case-insensitively from any enum, absent is not given, an unknown one names its field")
+    void choice() {
+        assertThat(FormFields.choice(null, ReviewStatus.class, "x")).isNull();
+        assertThat(FormFields.choice(" ", ReviewStatus.class, "x")).isNull();
+        assertThat(FormFields.choice(" published ", ReviewStatus.class, "x")).isEqualTo(ReviewStatus.PUBLISHED);
+        assertThatThrownBy(() -> FormFields.choice("done", ReviewStatus.class, "level"))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("level");
+    }
+
+    @Test
     @DisplayName("a status is read case-insensitively, an unknown one is refused")
     void status() {
         assertThat(FormFields.status(null)).isNull();

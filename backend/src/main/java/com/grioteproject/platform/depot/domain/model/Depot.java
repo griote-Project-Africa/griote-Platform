@@ -1,5 +1,6 @@
 package com.grioteproject.platform.depot.domain.model;
 
+import com.grioteproject.platform.shared.exception.BadRequestException;
 import com.grioteproject.platform.shared.publication.Reviewed;
 
 import lombok.AllArgsConstructor;
@@ -37,6 +38,9 @@ public class Depot {
     private String coverImage;
 
     @Builder.Default
+    private AcademicDetails details = AcademicDetails.none();
+
+    @Builder.Default
     private Reviewed review = Reviewed.draft();
 
     private long viewCount;
@@ -61,5 +65,25 @@ public class Depot {
 
     public long totalSize() {
         return documents.stream().map(DepotDocument::getFileSize).filter(size -> size != null).mapToLong(Long::longValue).sum();
+    }
+
+    /** A thesis is read as a PDF: any other file is only an appendix. */
+    public boolean hasFullText() {
+        return documents.stream().anyMatch(document -> "pdf".equals(document.fileExtension()));
+    }
+
+    /** What a reviewer needs and the member has not given yet, in French, in the order of the form. */
+    public List<String> missingForReview() {
+        List<String> missing = new ArrayList<>(details.missing());
+        if (description == null) missing.add("le résumé");
+        if (!hasFullText()) missing.add("le mémoire au format PDF");
+        return missing;
+    }
+
+    public void requireReadyForReview() {
+        List<String> missing = missingForReview();
+        if (!missing.isEmpty()) {
+            throw new BadRequestException("Pour soumettre ce mémoire, il manque : " + String.join(", ", missing) + ".");
+        }
     }
 }

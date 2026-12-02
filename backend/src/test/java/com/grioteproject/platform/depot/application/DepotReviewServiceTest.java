@@ -21,7 +21,7 @@ class DepotReviewServiceTest {
     @Test
     @DisplayName("only the author sends a draft to review")
     void submit() {
-        Long id = f.draft(f.owner, "T").depot().getId();
+        Long id = f.ready(f.owner, "T").depot().getId();
 
         assertThatThrownBy(() -> f.review.submit(f.other.getId(), id)).isInstanceOf(ForbiddenException.class);
         assertThat(f.review.submit(f.owner.getId(), id).depot().getReview().status()).isEqualTo(ReviewStatus.PENDING);
@@ -30,9 +30,31 @@ class DepotReviewServiceTest {
     }
 
     @Test
+    @DisplayName("a draft missing details, summary or the PDF cannot be sent to review, and the message lists what is missing")
+    void submitNeedsACompleteThesis() {
+        Long id = f.draft(f.owner, "T").depot().getId();
+        f.depots.save(f.depots.stored(id).toBuilder().description(null).build());
+
+        assertThatThrownBy(() -> f.review.submit(f.owner.getId(), id)).isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("le niveau").hasMessageContaining("l'année de soutenance")
+                .hasMessageContaining("le résumé").hasMessageContaining("le mémoire au format PDF");
+        assertThat(f.depots.stored(id).getReview().status()).isEqualTo(ReviewStatus.DRAFT);
+    }
+
+    @Test
+    @DisplayName("an appendix is not the thesis: without a PDF the depot is still refused")
+    void anAppendixIsNotTheThesis() {
+        DepotView created = f.service.create(f.owner.getId(), new DepotDraft("T", "desc", null, null, DepotFixture.details(), null), null,
+                java.util.List.of(new com.grioteproject.platform.storage.domain.Upload("annexe.png", "image/png", new byte[]{1})));
+
+        assertThatThrownBy(() -> f.review.submit(f.owner.getId(), created.depot().getId()))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("le mémoire au format PDF");
+    }
+
+    @Test
     @DisplayName("approving publishes the depot, stamps the date and tells its author")
     void approve() {
-        Long id = f.draft(f.owner, "Mon dépôt").depot().getId();
+        Long id = f.ready(f.owner, "Mon dépôt").depot().getId();
         f.review.submit(f.owner.getId(), id);
 
         DepotView approved = f.review.approve(id);
@@ -50,7 +72,7 @@ class DepotReviewServiceTest {
     @Test
     @DisplayName("rejecting keeps the reason, tells the author, and lets them submit again")
     void reject() {
-        Long id = f.draft(f.owner, "T").depot().getId();
+        Long id = f.ready(f.owner, "T").depot().getId();
         f.review.submit(f.owner.getId(), id);
 
         DepotView rejected = f.review.reject(id, "  Document illisible ");

@@ -74,4 +74,14 @@ public final class FormFields {
             throw new BadRequestException("Statut invalide : " + raw);
         }
     }
+
+    /** A value of {@code type}, in any case; absent or empty means "not given". */
+    public static <E extends Enum<E>> E choice(String raw, Class<E> type, String field) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return Enum.valueOf(type, raw.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException unknown) {
+            throw new BadRequestException("Valeur invalide pour " + field + " : " + raw);
+        }
+    }
 }

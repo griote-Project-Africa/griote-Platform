@@ -1,5 +1,8 @@
 package com.grioteproject.platform.depot.application;
 
+import com.grioteproject.platform.depot.domain.model.AcademicDetails;
+import com.grioteproject.platform.depot.domain.model.AcademicLevel;
+import com.grioteproject.platform.depot.domain.model.InstitutionType;
 import com.grioteproject.platform.shared.exception.BadRequestException;
 import com.grioteproject.platform.shared.exception.ForbiddenException;
 import com.grioteproject.platform.shared.exception.NotFoundException;
@@ -26,7 +29,7 @@ class DepotServiceTest {
         Long tag = f.tag("Afrique");
 
         DepotView view = f.service.create(f.owner.getId(),
-                new DepotDraft(" Mon dépôt ", "desc", category, List.of(tag, tag), null), null,
+                new DepotDraft(" Mon dépôt ", "desc", category, List.of(tag, tag), null, null), null,
                 List.of(DepotFixture.pdf("a.pdf"), DepotFixture.pdf("b.pdf")));
 
         assertThat(view.depot().getOwnerId()).isEqualTo(f.owner.getId());
@@ -41,6 +44,24 @@ class DepotServiceTest {
     }
 
     @Test
+    @DisplayName("the academic details given at creation are stored, and an update changes only the fields it gives")
+    void academicDetails() {
+        AcademicDetails details = new AcademicDetails(AcademicLevel.MASTER, InstitutionType.PUBLIC, "Université de Douala",
+                "Droit", 2023, "Français", null);
+
+        DepotView created = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, details, null), null, null);
+        assertThat(f.depots.stored(created.depot().getId()).getDetails()).isEqualTo(details);
+
+        DepotView updated = f.service.update(f.viewer(f.owner), created.depot().getId(), new DepotChanges(null, null, null, null,
+                new AcademicDetails(null, null, null, "Droit privé", null, null, "Pr. Essomba")), null, null);
+
+        assertThat(updated.depot().getDetails().discipline()).isEqualTo("Droit privé");
+        assertThat(updated.depot().getDetails().supervisor()).isEqualTo("Pr. Essomba");
+        assertThat(updated.depot().getDetails().institution()).isEqualTo("Université de Douala");
+        assertThat(f.depots.stored(created.depot().getId()).getDetails().level()).isEqualTo(AcademicLevel.MASTER);
+    }
+
+    @Test
     @DisplayName("two depots with the same title get different slugs")
     void slugsAreUnique() {
         f.draft(f.owner, "Même titre");
@@ -51,23 +72,26 @@ class DepotServiceTest {
     @Test
     @DisplayName("a member can create a depot already waiting for review, but never a published one")
     void startingStatus() {
-        DepotView pending = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, ReviewStatus.PENDING), null, null);
+        DepotView pending = f.service.create(f.owner.getId(),
+                new DepotDraft("T", "desc", null, null, DepotFixture.details(), ReviewStatus.PENDING), null,
+                List.of(DepotFixture.pdf("t.pdf")));
 
         assertThat(pending.depot().getReview().status()).isEqualTo(ReviewStatus.PENDING);
-        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, ReviewStatus.PUBLISHED), null, null))
+        assertThat(f.depots.stored(pending.depot().getId()).getReview().status()).isEqualTo(ReviewStatus.PENDING);
+        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, ReviewStatus.PUBLISHED), null, null))
                 .isInstanceOf(BadRequestException.class);
     }
 
     @Test
     @DisplayName("a missing title, an unknown category or tag, or a forbidden file type creates and stores nothing")
     void refusesBadInput() {
-        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft(" ", null, null, null, null), null, null))
+        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft(" ", null, null, null, null, null), null, null))
                 .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, 99L, null, null), null, null))
+        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, 99L, null, null, null), null, null))
                 .isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, List.of(99L), null), null, null))
+        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, List.of(99L), null, null), null, null))
                 .isInstanceOf(BadRequestException.class);
-        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null), null,
+        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, null), null,
                 List.of(new Upload("a.exe", "application/x-msdownload", new byte[]{1}))))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("interdit");
 
@@ -76,20 +100,45 @@ class DepotServiceTest {
     }
 
     @Test
+    @DisplayName("sending an incomplete depot to review at once is refused and the files already stored are removed")
+    void incompleteDepotIsNotCreatedForReview() {
+        assertThatThrownBy(() -> f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, ReviewStatus.PENDING),
+                null, List.of(DepotFixture.pdf("t.pdf")))).isInstanceOf(BadRequestException.class).hasMessageContaining("le niveau");
+
+        assertThat(f.storage.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("the list can be narrowed to master's theses or to doctoral dissertations")
+    void listsByLevel() {
+        Long master = f.published(f.owner, "Mémoire").depot().getId();
+        DepotView doctorate = f.service.create(f.owner.getId(), new DepotDraft("Thèse", "desc", null, null,
+                new AcademicDetails(AcademicLevel.DOCTORATE, InstitutionType.PUBLIC, "UY1", "Droit", 2020, "Français", null), null),
+                null, List.of(DepotFixture.pdf("these.pdf")));
+        f.review.submit(f.owner.getId(), doctorate.depot().getId());
+        f.review.approve(doctorate.depot().getId());
+
+        assertThat(ids(f.service.list(f.viewer(f.other), new DepotFilter(null, null, null, AcademicLevel.MASTER)))).containsExactly(master);
+        assertThat(ids(f.service.list(f.viewer(f.other), new DepotFilter(null, null, null, AcademicLevel.DOCTORATE))))
+                .containsExactly(doctorate.depot().getId());
+        assertThat(f.service.list(f.viewer(f.other), DepotFilter.none())).hasSize(2);
+    }
+
+    @Test
     @DisplayName("a preview image replaces the previous one in storage, and only an image is accepted")
     void coverImage() {
-        DepotView created = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null),
+        DepotView created = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, null),
                 new Upload("c.png", "image/png", new byte[]{1}), null);
         String first = created.depot().getCoverImage();
         assertThat(first).startsWith("/api/files/");
 
         DepotView updated = f.service.update(f.viewer(f.owner), created.depot().getId(),
-                new DepotChanges(null, null, null, null), new Upload("d.png", "image/png", new byte[]{2}), null);
+                new DepotChanges(null, null, null, null, null), new Upload("d.png", "image/png", new byte[]{2}), null);
 
         assertThat(updated.depot().getCoverImage()).isNotEqualTo(first);
         assertThat(f.storage.count()).isEqualTo(1);
         assertThatThrownBy(() -> f.service.update(f.viewer(f.owner), created.depot().getId(),
-                new DepotChanges(null, null, null, null), new Upload("x.pdf", "application/pdf", new byte[]{1}), null))
+                new DepotChanges(null, null, null, null, null), new Upload("x.pdf", "application/pdf", new byte[]{1}), null))
                 .isInstanceOf(BadRequestException.class);
     }
 
@@ -100,10 +149,10 @@ class DepotServiceTest {
         Long id = created.depot().getId();
         Long tag = f.tag("Culture");
 
-        assertThatThrownBy(() -> f.service.update(f.viewer(f.other), id, new DepotChanges("Piraté", null, null, null), null, null))
+        assertThatThrownBy(() -> f.service.update(f.viewer(f.other), id, new DepotChanges("Piraté", null, null, null, null), null, null))
                 .isInstanceOf(NotFoundException.class);
 
-        DepotView updated = f.service.update(f.viewer(f.owner), id, new DepotChanges("Nouveau titre", null, null, List.of(tag)),
+        DepotView updated = f.service.update(f.viewer(f.owner), id, new DepotChanges("Nouveau titre", null, null, List.of(tag), null),
                 null, List.of(DepotFixture.pdf("n.pdf")));
 
         assertThat(updated.depot().getTitle()).isEqualTo("Nouveau titre");
@@ -111,7 +160,7 @@ class DepotServiceTest {
         assertThat(updated.depot().getSlug()).isEqualTo("titre");
         assertThat(updated.tags()).extracting("name").containsExactly("Culture");
         assertThat(updated.depot().getDocuments()).hasSize(1);
-        assertThat(f.service.update(f.viewer(f.admin), id, new DepotChanges("Par l'admin", null, null, null), null, null)
+        assertThat(f.service.update(f.viewer(f.admin), id, new DepotChanges("Par l'admin", null, null, null, null), null, null)
                 .depot().getTitle()).isEqualTo("Par l'admin");
     }
 
@@ -120,7 +169,7 @@ class DepotServiceTest {
     void visibleButNotEditable() {
         Long id = f.published(f.owner, "Public").depot().getId();
 
-        assertThatThrownBy(() -> f.service.update(f.viewer(f.other), id, new DepotChanges("Piraté", null, null, null), null, null))
+        assertThatThrownBy(() -> f.service.update(f.viewer(f.other), id, new DepotChanges("Piraté", null, null, null, null), null, null))
                 .isInstanceOf(ForbiddenException.class);
         assertThatThrownBy(() -> f.service.delete(f.viewer(f.other), id)).isInstanceOf(ForbiddenException.class);
         assertThat(f.depots.stored(id).getTitle()).isEqualTo("Public");
@@ -129,7 +178,7 @@ class DepotServiceTest {
     @Test
     @DisplayName("deleting a depot removes it and every file it held")
     void deletes() {
-        DepotView created = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null),
+        DepotView created = f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, null),
                 new Upload("c.png", "image/png", new byte[]{1}), List.of(DepotFixture.pdf("a.pdf")));
         assertThat(f.storage.count()).isEqualTo(2);
 
@@ -175,16 +224,16 @@ class DepotServiceTest {
         assertThat(ids(f.service.list(Viewer.anonymous(), DepotFilter.none()))).containsExactly(published);
         assertThat(ids(f.service.list(f.viewer(f.owner), DepotFilter.none()))).containsExactly(published, ownerDraft);
         assertThat(ids(f.service.list(f.viewer(f.admin), DepotFilter.none()))).containsExactly(published, otherDraft, ownerDraft);
-        assertThat(ids(f.service.list(f.viewer(f.owner), new DepotFilter(ReviewStatus.DRAFT, null, null)))).containsExactly(ownerDraft);
-        assertThat(ids(f.service.list(f.viewer(f.owner), new DepotFilter(null, f.other.getId(), null)))).containsExactly(published);
+        assertThat(ids(f.service.list(f.viewer(f.owner), new DepotFilter(ReviewStatus.DRAFT, null, null, null)))).containsExactly(ownerDraft);
+        assertThat(ids(f.service.list(f.viewer(f.owner), new DepotFilter(null, f.other.getId(), null, null)))).containsExactly(published);
     }
 
     @Test
     @DisplayName("an account going away takes its depots' files with it")
     void discardsFiles() {
-        f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null),
+        f.service.create(f.owner.getId(), new DepotDraft("T", null, null, null, null, null),
                 new Upload("c.png", "image/png", new byte[]{1}), List.of(DepotFixture.pdf("a.pdf")));
-        f.service.create(f.other.getId(), new DepotDraft("U", null, null, null, null), null, List.of(DepotFixture.pdf("b.pdf")));
+        f.service.create(f.other.getId(), new DepotDraft("U", null, null, null, null, null), null, List.of(DepotFixture.pdf("b.pdf")));
 
         f.service.discardOwnedBy(f.owner.getId());
 

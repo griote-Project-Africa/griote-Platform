@@ -43,7 +43,7 @@ class DepotDocumentServiceTest {
         assertThatThrownBy(() -> f.documents.add(f.viewer(f.owner), id, null)).isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> f.documents.add(f.viewer(f.owner), id, new Upload("a.exe", "application/x-msdownload", new byte[]{1})))
                 .isInstanceOf(BadRequestException.class);
-        assertThat(f.storage.count()).isEqualTo(1);
+        assertThat(f.storage.count()).isEqualTo(2);
     }
 
     @Test

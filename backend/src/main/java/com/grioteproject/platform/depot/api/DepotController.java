@@ -1,5 +1,6 @@
 package com.grioteproject.platform.depot.api;
 
+import com.grioteproject.platform.depot.api.dto.DepotDetailsRequest;
 import com.grioteproject.platform.depot.api.dto.DepotResponse;
 import com.grioteproject.platform.depot.api.dto.DocumentResponse;
 import com.grioteproject.platform.depot.application.DepotChanges;
@@ -10,6 +11,7 @@ import com.grioteproject.platform.depot.application.DepotReviewService;
 import com.grioteproject.platform.depot.application.DepotService;
 import com.grioteproject.platform.depot.application.DocumentDownload;
 import com.grioteproject.platform.depot.application.DocumentList;
+import com.grioteproject.platform.depot.domain.model.AcademicLevel;
 import com.grioteproject.platform.depot.domain.model.DepotDocument;
 import com.grioteproject.platform.shared.dto.MessageResponse;
 import com.grioteproject.platform.shared.dto.ReasonRequest;
@@ -28,6 +30,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -67,11 +70,12 @@ public class DepotController {
                                 @RequestParam(name = "category_id", required = false) String categoryId,
                                 @RequestParam(name = "tag_ids", required = false) String tagIds,
                                 @RequestParam(required = false) String status,
+                                @ModelAttribute DepotDetailsRequest details,
                                 @RequestPart(name = "preview_image", required = false) MultipartFile previewImage,
                                 @RequestPart(name = "documents", required = false) List<MultipartFile> files,
                                 Authentication authentication) {
         DepotDraft draft = new DepotDraft(title, description, FormFields.id(categoryId, "category_id"),
-                FormFields.ids(tagIds), FormFields.status(status));
+                FormFields.ids(tagIds), details.toDetails(), FormFields.status(status));
         return DepotResponse.of(depots.create(CurrentAccount.id(authentication), draft, Uploads.of(previewImage), uploads(files)));
     }
 
@@ -79,10 +83,12 @@ public class DepotController {
     public List<DepotResponse> list(@RequestParam(required = false) String status,
                                     @RequestParam(name = "owner_id", required = false) String ownerId,
                                     @RequestParam(name = "category_id", required = false) String categoryId,
+                                    @RequestParam(required = false) String level,
                                     Authentication authentication) {
         Viewer viewer = CurrentAccount.viewer(authentication);
         Long owner = "me".equals(ownerId) ? viewer.accountId() : FormFields.id(ownerId, "owner_id");
-        DepotFilter filter = new DepotFilter(FormFields.status(status), owner, FormFields.id(categoryId, "category_id"));
+        DepotFilter filter = new DepotFilter(FormFields.status(status), owner, FormFields.id(categoryId, "category_id"),
+                FormFields.choice(level, AcademicLevel.class, "level"));
         return depots.list(viewer, filter).stream().map(DepotResponse::of).toList();
     }
 
@@ -97,10 +103,12 @@ public class DepotController {
                                 @RequestParam(required = false) String description,
                                 @RequestParam(name = "category_id", required = false) String categoryId,
                                 @RequestParam(name = "tag_ids", required = false) String tagIds,
+                                @ModelAttribute DepotDetailsRequest details,
                                 @RequestPart(name = "preview_image", required = false) MultipartFile previewImage,
                                 @RequestPart(name = "documents", required = false) List<MultipartFile> files,
                                 Authentication authentication) {
-        DepotChanges changes = new DepotChanges(title, description, FormFields.id(categoryId, "category_id"), FormFields.ids(tagIds));
+        DepotChanges changes = new DepotChanges(title, description, FormFields.id(categoryId, "category_id"),
+                FormFields.ids(tagIds), details.toDetails());
         return DepotResponse.of(depots.update(CurrentAccount.viewer(authentication), id, changes,
                 Uploads.of(previewImage), uploads(files)));
     }

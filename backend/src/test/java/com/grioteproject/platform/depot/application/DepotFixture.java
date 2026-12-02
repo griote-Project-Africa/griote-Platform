@@ -5,9 +5,12 @@ import com.grioteproject.platform.account.application.AccountDirectoryImpl;
 import com.grioteproject.platform.account.application.InMemoryAccountStore;
 import com.grioteproject.platform.account.domain.model.Account;
 import com.grioteproject.platform.account.domain.model.Role;
+import com.grioteproject.platform.depot.domain.model.AcademicDetails;
+import com.grioteproject.platform.depot.domain.model.AcademicLevel;
 import com.grioteproject.platform.depot.domain.model.DepotViewed;
 import com.grioteproject.platform.depot.domain.model.DocumentDownloaded;
 import com.grioteproject.platform.depot.domain.model.DocumentUploaded;
+import com.grioteproject.platform.depot.domain.model.InstitutionType;
 import com.grioteproject.platform.depot.domain.port.DepotEvents;
 import com.grioteproject.platform.mail.domain.Mailer;
 import com.grioteproject.platform.shared.publication.Viewer;
@@ -69,11 +72,22 @@ final class DepotFixture {
     }
 
     DepotView draft(Account by, String title) {
-        return service.create(by.getId(), new DepotDraft(title, "desc", null, List.of(), null), null, List.of());
+        return service.create(by.getId(), new DepotDraft(title, "desc", null, List.of(), null, null), null, List.of());
+    }
+
+    static AcademicDetails details() {
+        return new AcademicDetails(AcademicLevel.MASTER, InstitutionType.PUBLIC, "Université de Yaoundé I",
+                "Sciences de l'éducation", 2024, "Français", null);
+    }
+
+    /** A draft with everything a review asks for: the details, the summary and the PDF. */
+    DepotView ready(Account by, String title) {
+        return service.create(by.getId(), new DepotDraft(title, "desc", null, List.of(), details(), null), null,
+                List.of(pdf(title + ".pdf")));
     }
 
     DepotView published(Account by, String title) {
-        DepotView created = draft(by, title);
+        DepotView created = ready(by, title);
         review.submit(by.getId(), created.depot().getId());
         return review.approve(created.depot().getId());
     }

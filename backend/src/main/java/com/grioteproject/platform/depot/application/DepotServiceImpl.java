@@ -56,11 +56,18 @@ public class DepotServiceImpl implements DepotService {
         try {
             Depot depot = depots.save(Depot.builder().ownerId(ownerId).categoryId(draft.categoryId()).title(title)
                     .slug(Slugs.uniqueFrom(title, depots::slugTaken)).description(blankToNull(draft.description()))
-                    .coverImage(coverImage).review(new Reviewed(status, null, null))
+                    .coverImage(coverImage).details(draft.details()).review(Reviewed.draft())
                     .tagIds(distinct(draft.tagIds())).build());
             for (Upload upload : uploads) stored.add(depots.addDocument(files.store(depot.getId(), ownerId, upload)));
             stored.forEach(document -> events.uploaded(new DocumentUploaded(depot.getId(), document.getId(), ownerId)));
-            return views.of(lookup.required(depot.getId()));
+            Depot created = lookup.required(depot.getId());
+            if (status == ReviewStatus.PENDING) {
+                // Sent to review at once: the documents just stored count, so it is checked only now.
+                created.requireReadyForReview();
+                created.setReview(created.getReview().submit(ownerId, ownerId));
+                depots.save(created);
+            }
+            return views.of(created);
         } catch (RuntimeException failed) {
             // The database rolls back; the files already in storage would be orphans, so they go too.
             files.discard(stored);
@@ -79,6 +86,7 @@ public class DepotServiceImpl implements DepotService {
         }
         if (changes.categoryId() != null) depot.setCategoryId(changes.categoryId());
         if (changes.tagIds() != null) depot.setTagIds(distinct(changes.tagIds()));
+        depot.setDetails(depot.getDetails().overriddenBy(changes.details()));
         List<Upload> uploads = files.checked(documents);
         String previous = depot.getCoverImage();
         String coverImage = CoverImages.resolveOptional(storage, cover, null, previous);
@@ -121,12 +129,12 @@ public class DepotServiceImpl implements DepotService {
     @Override
     public List<DepotView> list(Viewer viewer, DepotFilter filter) {
         return views.ofAll(depots.search(new DepotSearch(filter.ownerId(), filter.categoryId(), filter.status(),
-                viewer.admin(), viewer.accountId())));
+                filter.level(), viewer.admin(), viewer.accountId())));
     }
 
     @Override
     public void discardOwnedBy(Long accountId) {
-        for (Depot depot : depots.search(new DepotSearch(accountId, null, null, true, accountId))) {
+        for (Depot depot : depots.search(new DepotSearch(accountId, null, null, null, true, accountId))) {
             files.discard(depot.getDocuments());
             CoverImages.discard(storage, depot.getCoverImage());
         }
