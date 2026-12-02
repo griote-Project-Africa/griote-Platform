@@ -36,4 +36,10 @@ public final class JdbcValues {
         long value = row.getLong(column);
         return row.wasNull() ? null : value;
     }
+
+    /** An integer column that may be NULL, which getInt would turn into 0. */
+    public static Integer intOrNull(ResultSet row, String column) throws SQLException {
+        int value = row.getInt(column);
+        return row.wasNull() ? null : value;
+    }
 }
