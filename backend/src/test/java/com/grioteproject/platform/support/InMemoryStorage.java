@@ -1,5 +1,6 @@
 package com.grioteproject.platform.support;
 
+import com.grioteproject.platform.storage.domain.PrivateStorage;
 import com.grioteproject.platform.storage.domain.StorageService;
 
 import java.io.ByteArrayInputStream;
@@ -9,7 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** Object storage in a map, for tests that only care whether a file was kept or removed. */
-public class InMemoryStorage implements StorageService {
+public class InMemoryStorage implements StorageService, PrivateStorage {
 
     private final Map<String, byte[]> files = new LinkedHashMap<>();
 

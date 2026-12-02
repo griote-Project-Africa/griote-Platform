@@ -39,6 +39,7 @@ final class DepotFixture {
     final InMemoryDepotStore depots = new InMemoryDepotStore();
     final InMemoryStorage storage = new InMemoryStorage();
     final InMemoryProofStore proofs = new InMemoryProofStore();
+    final InMemoryStorage privateStorage = new InMemoryStorage();
     final InMemoryAccountStore accounts = new InMemoryAccountStore();
     final AccountDirectory directory = new AccountDirectoryImpl(accounts);
     final TaxonomyService taxonomy = new TaxonomyServiceImpl(new InMemoryCategoryStore(), new InMemoryTagStore());
@@ -49,6 +50,7 @@ final class DepotFixture {
     final DepotService service = new DepotServiceImpl(depots, taxonomy, storage, events);
     final DepotReviewService review = new DepotReviewServiceImpl(depots, taxonomy, directory, new AuthorRecognitionImpl(accounts), proofs, mail, clock);
     final DepotDocumentService documents = new DepotDocumentServiceImpl(depots, storage, events);
+    final DepotProofService proofService = new DepotProofServiceImpl(depots, proofs, privateStorage);
 
     final Account owner = account("owner@example.com", Role.USER);
     final Account other = account("other@example.com", Role.USER);
