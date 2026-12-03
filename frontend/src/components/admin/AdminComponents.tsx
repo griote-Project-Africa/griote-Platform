@@ -1,8 +1,9 @@
 import type { ReactNode } from "react"
+import { Link } from "react-router-dom"
 import { motion } from "motion/react"
 
 import { StatusBadge } from "@/components/brand/StatusBadge"
-import { Search, TrendingDown, TrendingUp } from "@/components/icons"
+import { ArrowLeft, Search, TrendingDown, TrendingUp } from "@/components/icons"
 import { Photo } from "@/components/media/Photo"
 import { EASE } from "@/components/motion/primitives"
 import { initials } from "@/lib/assets"
@@ -16,11 +17,13 @@ interface AdminPageHeaderProps {
   action?: ReactNode
   /** A slot of assets/photos for the band behind the title. */
   photo?: string
+  /** A link to the list this screen belongs to, shown above the title. */
+  back?: { to: string; label: string }
   className?: string
 }
 
 /** A low photographic band: the title and its main action share one line so the data starts right under it. */
-export function AdminPageHeader({ title, description, action, photo = "campus", className }: AdminPageHeaderProps) {
+export function AdminPageHeader({ title, description, action, photo = "campus", back, className }: AdminPageHeaderProps) {
   return (
     <motion.header
       initial={{ opacity: 0, y: 10 }}
@@ -32,7 +35,12 @@ export function AdminPageHeader({ title, description, action, photo = "campus", 
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink/95 via-ink/70 to-ink/30" />
       <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-5">
         <div className="min-w-0">
-          <h1 className="text-[1.45rem] leading-tight text-white sm:text-[1.7rem]">{title}</h1>
+          {back && (
+            <Link to={back.to} className="mb-1 inline-flex items-center gap-1 text-sm text-white/70 transition-colors hover:text-white">
+              <ArrowLeft className="size-3.5" /> {back.label}
+            </Link>
+          )}
+          <h1 className="line-clamp-2 text-[1.45rem] leading-tight text-white sm:text-[1.7rem]">{title}</h1>
           {description && <p className="mt-0.5 line-clamp-1 text-sm text-white/70">{description}</p>}
         </div>
         {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}

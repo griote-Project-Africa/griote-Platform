@@ -329,8 +329,20 @@ export async function deleteDepot(depotId: string): Promise<void> {
   await api.delete(`/depots/${depotId}`);
 }
 
-export async function approveDepot(depotId: string): Promise<Depot> {
-  const res = await api.patch<Depot>(`/depots/${depotId}/approve`);
+/** What the reviewer confirmed before publishing; the backend refuses an approval with a check missing. */
+export interface ReviewChecks {
+  identity_checked: boolean;
+  proofs_checked: boolean;
+  originality_checked: boolean;
+}
+
+export async function approveDepot(depotId: string, checks: ReviewChecks): Promise<Depot> {
+  const res = await api.patch<Depot>(`/depots/${depotId}/approve`, checks);
+  return res.data;
+}
+
+export async function requestDepotChanges(depotId: string, reason: string): Promise<Depot> {
+  const res = await api.patch<Depot>(`/depots/${depotId}/request-changes`, { reason });
   return res.data;
 }
 

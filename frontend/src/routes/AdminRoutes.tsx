@@ -12,6 +12,7 @@ import AdminUsers from "../pages/admin/users/AdminUsers";
 import AdminCategories from "../pages/admin/categories/AdminCategories";
 import AdminTags from "../pages/admin/tags/AdminTags";
 import AdminDepots from "../pages/admin/AdminDepots";
+import AdminDepotReview from "../pages/admin/AdminDepotReview";
 import AdminArticles from "../pages/admin/articles/AdminArticles";
 
 export default function AdminRoutes() {
@@ -30,6 +31,7 @@ export default function AdminRoutes() {
           <Route path="categories" element={<AdminCategories />} />
           <Route path="tags" element={<AdminTags />} />
           <Route path="depots" element={<AdminDepots />} />
+          <Route path="depots/:id" element={<AdminDepotReview />} />
           <Route path="articles" element={<AdminArticles />} />
         </Route>
       </Routes>

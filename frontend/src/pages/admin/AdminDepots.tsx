@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -14,13 +15,13 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  getDepots, deleteDepot, approveDepot, rejectDepot, archiveDepot, unarchiveDepot,
+  getDepots, deleteDepot, archiveDepot, unarchiveDepot,
 } from '@/services/admin.service';
 import { createDepot } from '@/services/depot.service';
 import { getCategories } from '@/services/category.service';
 import type { Depot } from '@/services/admin.service';
 import {
-  Package, Eye, Trash2, FileText, CheckCircle, XCircle,
+  Package, Eye, Trash2, FileText, CheckCircle,
   Archive, RotateCcw, Plus, Loader2,
 } from "@/components/icons";
 import { toast } from 'sonner';
@@ -39,7 +40,7 @@ function formatSize(bytes: number) {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${s[i]}`;
 }
 
-type ConfirmType = 'delete' | 'approve' | 'archive' | 'unarchive' | 'reject';
+type ConfirmType = 'delete' | 'archive' | 'unarchive';
 interface ConfirmState { type: ConfirmType; depotId: string; title: string }
 
 const STATUS_TABS = [
@@ -54,16 +55,14 @@ const STATUS_TABS = [
 export default function AdminDepots() {
   const [search, setSearch]         = useState('');
   const [statusTab, setStatusTab]   = useState<string>('all');
-  const [selectedDepot, setSelectedDepot] = useState<Depot | null>(null);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen]   = useState(false);
   const [confirmState, setConfirmState]   = useState<ConfirmState | null>(null);
-  const [rejectReason, setRejectReason]   = useState('');
   const [newTitle, setNewTitle]           = useState('');
   const [newDesc, setNewDesc]             = useState('');
   const [newCat, setNewCat]               = useState('');
 
   const qc = useQueryClient();
+  const navigate = useNavigate();
 
   const { data: depots = [], isLoading } = useQuery<Depot[]>({
     queryKey: ['depots'], queryFn: getDepots,
@@ -75,8 +74,6 @@ export default function AdminDepots() {
   const invalidate = () => qc.invalidateQueries({ queryKey: ['depots'] });
 
   const deleteMut    = useMutation({ mutationFn: deleteDepot,    onSuccess: () => { invalidate(); toast.success('Dépôt supprimé');    setConfirmState(null); }, onError: () => toast.error('Erreur') });
-  const approveMut   = useMutation({ mutationFn: approveDepot,   onSuccess: () => { invalidate(); toast.success('Dépôt publié');      setConfirmState(null); }, onError: () => toast.error('Erreur') });
-  const rejectMut    = useMutation({ mutationFn: ({ depotId, reason }: { depotId: string; reason: string }) => rejectDepot(depotId, reason), onSuccess: () => { invalidate(); toast.success('Dépôt rejeté'); setConfirmState(null); setRejectReason(''); }, onError: () => toast.error('Erreur') });
   const archiveMut   = useMutation({ mutationFn: archiveDepot,   onSuccess: () => { invalidate(); toast.success('Dépôt archivé');     setConfirmState(null); }, onError: () => toast.error('Erreur') });
   const unarchiveMut = useMutation({ mutationFn: unarchiveDepot, onSuccess: () => { invalidate(); toast.success('Dépôt désarchivé'); setConfirmState(null); }, onError: () => toast.error('Erreur') });
   const createMut    = useMutation({
@@ -89,17 +86,14 @@ export default function AdminDepots() {
     onError: () => toast.error('Erreur lors de la création'),
   });
 
-  const isPending = deleteMut.isPending || approveMut.isPending || rejectMut.isPending ||
-                    archiveMut.isPending || unarchiveMut.isPending;
+  const isPending = deleteMut.isPending || archiveMut.isPending || unarchiveMut.isPending;
 
   const handleConfirm = () => {
     if (!confirmState) return;
     const { type, depotId } = confirmState;
     if (type === 'delete')     deleteMut.mutate(depotId);
-    if (type === 'approve')    approveMut.mutate(depotId);
     if (type === 'archive')    archiveMut.mutate(depotId);
     if (type === 'unarchive')  unarchiveMut.mutate(depotId);
-    if (type === 'reject')     rejectMut.mutate({ depotId, reason: rejectReason });
   };
 
   const filtered = depots.filter(d => {
@@ -175,10 +169,10 @@ export default function AdminDepots() {
                         </div>
                       )}
                       <div>
-                        <p className="font-medium text-sm text-foreground leading-tight">{depot.title}</p>
+                        <Link to={`/admin/depots/${depot.depot_id}`} className="text-sm leading-tight font-medium text-foreground transition-colors hover:text-accent">{depot.title}</Link>
                         <span className="mt-1.5 inline-block sm:hidden"><StatusBadge status={depot.status} /></span>
                         {depot.description && (
-                          <p className="hidden text-xs text-muted-foreground line-clamp-1 max-w-[16rem] sm:block">{depot.description}</p>
+                          <p className="max-sm:hidden text-xs text-muted-foreground line-clamp-1 max-w-[16rem]">{depot.description}</p>
                         )}
                       </div>
                     </div>
@@ -202,15 +196,11 @@ export default function AdminDepots() {
                   </AdminTableCell>
                   <AdminTableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
-                      {depot.status === 'PENDING' && <>
-                        <ActionButton icon={<CheckCircle className="h-3.5 w-3.5" />} title="Publier"  onClick={() => setConfirmState({ type: 'approve',  depotId: depot.depot_id, title: depot.title })} variant="success" />
-                        <ActionButton icon={<XCircle    className="h-3.5 w-3.5" />} title="Rejeter"  onClick={() => setConfirmState({ type: 'reject',   depotId: depot.depot_id, title: depot.title })} variant="danger" />
-                      </>}
                       {depot.status === 'PUBLISHED' &&
                         <ActionButton icon={<Archive    className="h-3.5 w-3.5" />} title="Archiver"    onClick={() => setConfirmState({ type: 'archive',   depotId: depot.depot_id, title: depot.title })} variant="warning" />}
                       {depot.status === 'ARCHIVED' &&
                         <ActionButton icon={<RotateCcw  className="h-3.5 w-3.5" />} title="Désarchiver" onClick={() => setConfirmState({ type: 'unarchive', depotId: depot.depot_id, title: depot.title })} variant="info" />}
-                      <ActionButton icon={<Eye     className="h-3.5 w-3.5" />} title="Détails"    onClick={() => { setSelectedDepot(depot); setIsDetailsOpen(true); }} />
+                      <ActionButton icon={<Eye     className="h-3.5 w-3.5" />} title="Examiner"   onClick={() => navigate(`/admin/depots/${depot.depot_id}`)} />
                       <ActionButton icon={<Trash2  className="h-3.5 w-3.5" />} title="Supprimer"  onClick={() => setConfirmState({ type: 'delete', depotId: depot.depot_id, title: depot.title })} variant="danger" />
                     </div>
                   </AdminTableCell>
@@ -220,66 +210,6 @@ export default function AdminDepots() {
           </AdminTable>
         )}
       </div>
-
-      {/* ── Details dialog ── */}
-      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Détails du dépôt</DialogTitle>
-            <DialogDescription>Informations complètes</DialogDescription>
-          </DialogHeader>
-          {selectedDepot && (
-            <div className="space-y-4">
-              {selectedDepot.preview_image && (
-                <img src={selectedDepot.preview_image} alt="Preview"
-                  className="w-full h-44 object-cover rounded-lg border border-border" />
-              )}
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                {[
-                  ['Titre',          selectedDepot.title],
-                  ['Statut',         null],
-                  ['Catégorie',      selectedDepot.category?.name ?? '—'],
-                  ['Documents',      String(selectedDepot.documents?.length ?? 0)],
-                  ['Taille totale',  formatSize(selectedDepot.total_size ?? 0)],
-                  ['Vues / DL',      `${selectedDepot.view_count ?? 0} / ${selectedDepot.download_count ?? 0}`],
-                ].map(([k, v], i) => (
-                  <div key={i}>
-                    <p className="text-xs text-muted-foreground mb-0.5">{k}</p>
-                    {k === 'Statut'
-                      ? <StatusBadge status={selectedDepot.status} />
-                      : <p className="font-medium text-foreground">{v}</p>}
-                  </div>
-                ))}
-              </div>
-              {selectedDepot.description && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Description</p>
-                  <p className="text-sm text-foreground">{selectedDepot.description}</p>
-                </div>
-              )}
-              {selectedDepot.documents && selectedDepot.documents.length > 0 && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-2">Fichiers ({selectedDepot.documents.length})</p>
-                  <div className="space-y-1.5 max-h-48 overflow-y-auto">
-                    {selectedDepot.documents.map((doc, i) => (
-                      <div key={i} className="flex items-center justify-between px-3 py-2 bg-muted/30 rounded-lg text-sm border border-border">
-                        <div className="flex items-center gap-2">
-                          <FileText className="w-3.5 h-3.5 text-muted-foreground" />
-                          <span className="text-foreground">{doc.filename}</span>
-                          <span className="text-muted-foreground text-xs">({formatSize(doc.file_size ?? 0)})</span>
-                        </div>
-                        {doc.download_count !== undefined && (
-                          <span className="text-xs text-muted-foreground">{doc.download_count} dl</span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* ── Create dialog ── */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
@@ -324,16 +254,16 @@ export default function AdminDepots() {
       </Dialog>
 
       {/* ── Confirm dialog (non-destructive) ── */}
-      {confirmState && confirmState.type !== 'delete' && confirmState.type !== 'reject' && (
+      {confirmState && confirmState.type !== 'delete' && (
         <AlertDialog open onOpenChange={open => !open && setConfirmState(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {{ approve: 'Publier', archive: 'Archiver', unarchive: 'Désarchiver' }[confirmState.type]}
+                {{ archive: 'Archiver', unarchive: 'Désarchiver' }[confirmState.type]}
                 {' «'}{confirmState.title}{'» ?'}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {{ approve: 'Le dépôt sera visible publiquement.', archive: 'Le dépôt ne sera plus visible publiquement.', unarchive: 'Le dépôt sera remis en statut publié.' }[confirmState.type]}
+                {{ archive: 'Le dépôt ne sera plus visible publiquement.', unarchive: 'Le dépôt sera remis en statut publié.' }[confirmState.type]}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -344,32 +274,6 @@ export default function AdminDepots() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      )}
-
-      {/* ── Reject dialog ── */}
-      {confirmState?.type === 'reject' && (
-        <Dialog open onOpenChange={open => !open && setConfirmState(null)}>
-          <DialogContent className="max-w-sm">
-            <DialogHeader>
-              <DialogTitle>Rejeter «{confirmState.title}» ?</DialogTitle>
-              <DialogDescription>Le dépôt sera retourné à l'auteur avec une raison.</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-1.5">
-              <Label>Raison du rejet <span className="text-muted-foreground font-normal">(optionnel)</span></Label>
-              <Textarea value={rejectReason} onChange={e => setRejectReason(e.target.value)} placeholder="Expliquez pourquoi…" rows={3} />
-            </div>
-            <DialogFooter>
-              <button onClick={() => { setConfirmState(null); setRejectReason(''); }}
-                className="px-4 py-2 text-sm rounded-lg border border-border hover:bg-muted/40 transition">
-                Annuler
-              </button>
-              <button onClick={handleConfirm} disabled={rejectMut.isPending}
-                className="px-4 py-2 text-sm rounded-lg bg-destructive hover:bg-destructive/90 text-white font-medium transition disabled:opacity-50">
-                {rejectMut.isPending ? 'En cours…' : 'Rejeter'}
-              </button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
       )}
 
       {/* ── Delete confirm ── */}
