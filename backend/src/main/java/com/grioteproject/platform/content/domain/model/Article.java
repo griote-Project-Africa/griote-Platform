@@ -1,5 +1,7 @@
 package com.grioteproject.platform.content.domain.model;
 
+import com.grioteproject.platform.shared.exception.BadRequestException;
+import com.grioteproject.platform.shared.publication.ReviewStatus;
 import com.grioteproject.platform.shared.publication.Reviewed;
 
 import lombok.AllArgsConstructor;
@@ -45,6 +47,9 @@ public class Article {
     @Builder.Default
     private Reviewed review = Reviewed.draft();
 
+    /** When it goes online by itself, or null. Only something not yet published can have one. */
+    private Instant scheduledAt;
+
     /** Derived from the content every time it changes, never given by a client. */
     @Builder.Default
     private int readTimeMinutes = 1;
@@ -62,6 +67,28 @@ public class Article {
 
     public boolean isPublished() {
         return review.isPublished();
+    }
+
+    /** A decision taken by hand replaces the schedule; sending it to review does not. */
+    public void moveTo(Reviewed next) {
+        review = next;
+        if (!isSchedulable(next.status())) scheduledAt = null;
+    }
+
+    public void schedule(Instant at, Instant now) {
+        if (!isSchedulable(review.status())) {
+            throw new BadRequestException("Seul un article qui n'a pas encore été mis en ligne peut être programmé.");
+        }
+        scheduledAt = PublicationDate.ahead(at, now);
+    }
+
+    public void unschedule() {
+        if (scheduledAt == null) throw new BadRequestException("Cet article n'est pas programmé.");
+        scheduledAt = null;
+    }
+
+    private static boolean isSchedulable(ReviewStatus status) {
+        return status == ReviewStatus.DRAFT || status == ReviewStatus.PENDING;
     }
 
     public void rewrite(String newContent) {
