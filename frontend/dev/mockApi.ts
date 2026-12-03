@@ -105,6 +105,11 @@ const articles: Row[] = articleSeeds.map(([title, subtitle, kind, category, read
   tags: [{ tag_id: 3, name: "Éducation" }],
 }))
 
+articles.push({
+  ...articles[0], article_id: 5, title: "Préparer sa soutenance à distance", slug: "preparer-sa-soutenance-a-distance",
+  subtitle: "Matériel, rythme et questions du jury.", status: "DRAFT", view_count: 0, published_at: null, scheduled_at: iso(-4), created_at: iso(1), updated_at: iso(1),
+})
+
 const comments: Row[] = [
   { comment_id: 1, article_id: 1, content: "Très utile, merci. La règle des 250 mots m'a sauvé.", created_at: iso(5), author: { user_id: 2, first_name: "Kwame", last_name: "Mensah" }, reported: false },
   { comment_id: 2, article_id: 1, content: "Pourriez-vous faire le même article pour les thèses en arabe ?", created_at: iso(3), author: { user_id: 8, first_name: "Nadia", last_name: "Benali" }, reported: false },
@@ -120,6 +125,34 @@ const announcements: Row[] = [
   published_at: status === "PUBLISHED" ? iso(12 - i * 3) : null, archived_at: null, created_at: iso(14 - i * 3), updated_at: iso(12 - i * 3),
   author: { user_id: 6, first_name: "Brandon", last_name: "Kamga" },
 }))
+announcements.push({
+  announcement_id: 5, author_id: 6, title: "Résultats de la session de décembre", content: "<p>La liste des mémoires publiés sera annoncée ici.</p>",
+  cover_image_url: null, status: "DRAFT", is_featured: false, priority: 0, published_at: null, scheduled_at: iso(-12), archived_at: null,
+  created_at: iso(2), updated_at: iso(2), author: { user_id: 6, first_name: "Brandon", last_name: "Kamga" },
+})
+
+/** What the backend's job does every minute. */
+function publishDue() {
+  for (const item of [...articles, ...announcements]) {
+    if (item.scheduled_at && new Date(item.scheduled_at).getTime() <= Date.now()) {
+      Object.assign(item, { status: "PUBLISHED", published_at: new Date().toISOString(), scheduled_at: null })
+    }
+  }
+}
+
+function schedule(item: Row, at: unknown): [number, unknown] {
+  const when = new Date(String(at)).getTime()
+  if (Number.isNaN(when) || when <= Date.now()) return [400, { message: "La date de publication doit être dans le futur." }]
+  item.scheduled_at = at
+  return [200, item]
+}
+
+/** The text fields of a form; the mock keeps neither files nor the tag ids it would have to resolve. */
+function fields(body: Row): Row {
+  const rest: Row = Object.fromEntries(Object.entries(body).filter(([key]) => key !== "tags" && key !== "cover"))
+  if ("is_featured" in rest) rest.is_featured = String(rest.is_featured) === "true"
+  return rest
+}
 
 const series = (days: number, base: number, spread: number) =>
   Array.from({ length: days }, (_, i) => ({ day: new Date(now - (days - 1 - i) * day).toISOString().slice(0, 10), count: Math.round(base + Math.sin(i / 2.2) * spread + ((i * 7) % 5)) }))
@@ -233,11 +266,13 @@ function route(method: string, path: string, query: URLSearchParams, body: Row, 
     return ok(depot)
   }
 
+  if (root === "articles" || root === "announcements") publishDue()
+
   if (root === "articles") {
     if (a === "count") return ok({ count: articles.filter((x) => x.status === (query.get("status") ?? x.status)).length })
     if (a === "mine") return ok(articles.filter((x) => x.author_id === Number(user?.user_id ?? 6)))
     if (!a) {
-      if (method === "POST") { const row = { article_id: Date.now(), author_id: Number(user?.user_id ?? 6), status: "DRAFT", view_count: 0, created_at: iso(0), updated_at: iso(0), tags: [], ...body }; articles.unshift(row); return ok(row) }
+      if (method === "POST") { const row = { article_id: Date.now(), author_id: Number(user?.user_id ?? 6), status: "DRAFT", view_count: 0, created_at: iso(0), updated_at: iso(0), tags: [], ...fields(body) }; articles.unshift(row); return ok(row) }
       const status = query.get("status")
       return ok(articles.filter((x) => !status || x.status === status))
     }
@@ -248,27 +283,31 @@ function route(method: string, path: string, query: URLSearchParams, body: Row, 
       if (method === "POST") { const row = { comment_id: Date.now(), article_id: article.article_id, content: body.content, created_at: iso(0), author: user ? { user_id: user.user_id, first_name: user.first_name, last_name: user.last_name } : null, reported: false }; comments.push(row); return [201, row] }
       return ok(list)
     }
-    if (b === "approve") { article.status = "PUBLISHED"; article.published_at = iso(0) }
-    else if (b === "reject") article.status = "REJECTED"
+    if (b === "schedule") return schedule(article, body.scheduled_at)
+    if (b === "unschedule") article.scheduled_at = null
+    else if (b === "approve") { article.status = "PUBLISHED"; article.published_at = iso(0); article.scheduled_at = null }
+    else if (b === "reject") { article.status = "REJECTED"; article.scheduled_at = null }
     else if (b === "archive") article.status = "ARCHIVED"
     else if (b === "submit") article.status = "PENDING"
     else if (method === "DELETE") { articles.splice(articles.indexOf(article), 1); return ok({}) }
-    else if (method === "PATCH") Object.assign(article, body)
+    else if (method === "PATCH") Object.assign(article, fields(body))
     return ok(article)
   }
 
   if (root === "announcements") {
     if (a === "admin") return ok(announcements)
     if (!a) {
-      if (method === "POST") { const row = { announcement_id: Date.now(), author_id: 6, status: "DRAFT", priority: 0, created_at: iso(0), updated_at: iso(0), published_at: null, archived_at: null, cover_image_url: null, ...body }; announcements.unshift(row); return ok(row) }
+      if (method === "POST") { const row = { announcement_id: Date.now(), author_id: 6, status: "DRAFT", priority: 0, created_at: iso(0), updated_at: iso(0), published_at: null, archived_at: null, cover_image_url: null, ...fields(body) }; announcements.unshift(row); return ok(row) }
       return ok(announcements.filter((x) => x.status === "PUBLISHED"))
     }
     const item = find(announcements, "announcement_id", a)
     if (!item) return [404, { message: "Annonce introuvable" }]
-    if (b === "publish") { item.status = "PUBLISHED"; item.published_at = iso(0) }
-    else if (b === "archive") item.status = "ARCHIVED"
+    if (b === "schedule") return schedule(item, body.scheduled_at)
+    if (b === "unschedule") item.scheduled_at = null
+    else if (b === "publish") { item.status = "PUBLISHED"; item.published_at = iso(0); item.scheduled_at = null }
+    else if (b === "archive") { item.status = "ARCHIVED"; item.scheduled_at = null }
     else if (method === "DELETE") { announcements.splice(announcements.indexOf(item), 1); return ok({}) }
-    else if (method === "PATCH") Object.assign(item, body)
+    else if (method === "PATCH") Object.assign(item, fields(body))
     return ok(item)
   }
 
