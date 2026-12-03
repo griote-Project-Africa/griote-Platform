@@ -1,0 +1,23 @@
+import { Bank, Home, Journal, Megaphone, Notes, User } from "@/components/icons"
+
+export interface NavItem {
+  to: string
+  label: string
+  icon: typeof Home
+  /** Exact match: the home page must not stay lit on every other page. */
+  end?: boolean
+}
+
+export const publicNav: NavItem[] = [
+  { to: "/", label: "Accueil", icon: Home, end: true },
+  { to: "/depots", label: "Mémoires", icon: Journal },
+  { to: "/articles", label: "Blog", icon: Notes },
+  { to: "/annonces", label: "Annonces", icon: Megaphone },
+  { to: "/a-propos", label: "La Fondation", icon: Bank },
+]
+
+export const accountTab: NavItem = { to: "/mon-compte", label: "Mon espace", icon: User }
+export const loginTab: NavItem = { to: "/connexion", label: "Connexion", icon: User }
+
+/** Pages that open on a dark photographic band under the menu: the menu is white until it floats. */
+export const hasDarkTop = (pathname: string) => pathname === "/" || /^\/(depots|articles|annonces|a-propos)(\/|$)/.test(pathname) || /^\/mon-compte\/?$/.test(pathname)
