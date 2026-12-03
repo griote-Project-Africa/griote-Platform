@@ -3,6 +3,7 @@ package com.grioteproject.platform.content.application;
 import com.grioteproject.platform.shared.publication.Viewer;
 import com.grioteproject.platform.storage.domain.Upload;
 
+import java.time.Instant;
 import java.util.List;
 
 public interface AnnouncementService {
@@ -15,6 +16,11 @@ public interface AnnouncementService {
     AnnouncementView publish(Long id);
 
     AnnouncementView archive(Long id);
+
+    /** A draft goes online by itself at that time, which must be ahead. */
+    AnnouncementView schedule(Long id, Instant at);
+
+    AnnouncementView unschedule(Long id);
 
     void delete(Long id);
 

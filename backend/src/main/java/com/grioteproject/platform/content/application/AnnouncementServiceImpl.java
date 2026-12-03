@@ -72,16 +72,28 @@ public class AnnouncementServiceImpl implements AnnouncementService {
     public AnnouncementView publish(Long id) {
         Announcement announcement = required(id);
         announcement.publish(clock.instant());
-        announcement.setUpdatedAt(Instant.now());
-        return view(announcements.save(announcement));
+        return saved(announcement);
     }
 
     @Override
     public AnnouncementView archive(Long id) {
         Announcement announcement = required(id);
         announcement.archive(clock.instant());
-        announcement.setUpdatedAt(Instant.now());
-        return view(announcements.save(announcement));
+        return saved(announcement);
+    }
+
+    @Override
+    public AnnouncementView schedule(Long id, Instant at) {
+        Announcement announcement = required(id);
+        announcement.schedule(at, clock.instant());
+        return saved(announcement);
+    }
+
+    @Override
+    public AnnouncementView unschedule(Long id) {
+        Announcement announcement = required(id);
+        announcement.unschedule();
+        return saved(announcement);
     }
 
     @Override
@@ -106,6 +118,11 @@ public class AnnouncementServiceImpl implements AnnouncementService {
     @Override
     public List<AnnouncementView> listAll() {
         return views(announcements.findAll());
+    }
+
+    private AnnouncementView saved(Announcement announcement) {
+        announcement.setUpdatedAt(Instant.now());
+        return view(announcements.save(announcement));
     }
 
     private Announcement required(Long id) {

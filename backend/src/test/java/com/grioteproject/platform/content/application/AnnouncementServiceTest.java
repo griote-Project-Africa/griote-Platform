@@ -8,6 +8,8 @@ import com.grioteproject.platform.shared.publication.Viewer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -107,5 +109,21 @@ class AnnouncementServiceTest {
         assertThat(f.announcements.contains(id)).isFalse();
         assertThat(f.storage.count()).isZero();
         assertThatThrownBy(() -> f.announcementService.delete(id)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("scheduling stores the date and keeps the announcement hidden; unscheduling removes it")
+    void schedule() {
+        Long id = draft("Titre").announcement().getId();
+        Instant later = f.clock.instant().plusSeconds(3600);
+
+        f.announcementService.schedule(id, later);
+
+        assertThat(f.announcements.stored(id).getScheduledAt()).isEqualTo(later);
+        assertThat(f.announcementService.listPublished()).isEmpty();
+        assertThatThrownBy(() -> f.announcementService.schedule(id, f.clock.instant())).isInstanceOf(BadRequestException.class);
+        f.announcementService.unschedule(id);
+        assertThat(f.announcements.stored(id).getScheduledAt()).isNull();
+        assertThatThrownBy(() -> f.announcementService.schedule(99L, later)).isInstanceOf(NotFoundException.class);
     }
 }
