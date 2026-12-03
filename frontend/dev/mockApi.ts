@@ -43,6 +43,24 @@ const depotSeeds: Array<[string, number, string, string, string, string, number,
   ["Microcrédit communautaire et résilience des petits commerces", 5, "MASTER", "Université Catholique d'Afrique centrale", "Gestion", "5", 2023, "Dr. Paul Nkoulou", ["5"]],
 ]
 
+/** A small but valid PDF, so the reviewer's viewer has something real to open. */
+function pdf(title: string, lines: string[]): string {
+  const text = [title, ...lines].map((line, i) => `BT /F1 ${i === 0 ? 20 : 12} Tf 56 ${760 - i * 26} Td (${line.normalize("NFD").replace(/[^\x20-\x7E]/g, "").replace(/[()\\]/g, "")}) Tj ET`).join("\n")
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ]
+  let out = "%PDF-1.4\n"
+  const offsets: number[] = []
+  objects.forEach((body, i) => { offsets.push(out.length); out += `${i + 1} 0 obj\n${body}\nendobj\n` })
+  const xref = out.length
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`
+  return `${out}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`
+}
+
 const proofs: Record<string, Row[]> = {}
 const depots: Row[] = depotSeeds.map(([title, owner, level, institution, discipline, category, year, supervisor, tagIds], i) => {
   const o = people[owner - 1]
@@ -59,6 +77,18 @@ const depots: Row[] = depotSeeds.map(([title, owner, level, institution, discipl
     verification: i === 8 ? { identity: true, enrolment: false, authenticity: false } : null,
   }
 })
+for (const depot of depots) {
+  const base = { depot_id: depot.depot_id, owner_id: depot.owner_id, url: "", file_type: "application/pdf", file_extension: "pdf", created_at: depot.created_at, updated_at: depot.created_at }
+  depot.documents.push(
+    { ...base, document_id: `${depot.documents[0].document_id}-a`, filename: "Annexes et questionnaires.pdf", file_size: 640_000 },
+    { ...base, document_id: `${depot.documents[0].document_id}-b`, filename: "Resume long.pdf", file_size: 180_000 },
+  )
+}
+proofs["9"] = [
+  { proof_id: 901, kind: "IDENTITY", filename: "carte-identite.pdf", file_type: "application/pdf", file_size: 310_000, created_at: iso(3) },
+  { proof_id: 902, kind: "ENROLMENT", filename: "certificat-inscription.pdf", file_type: "application/pdf", file_size: 220_000, created_at: iso(3) },
+  { proof_id: 903, kind: "WORK", filename: "attestation-soutenance.pdf", file_type: "application/pdf", file_size: 190_000, created_at: iso(3) },
+]
 
 const articleSeeds: Array<[string, string, string, string, number]> = [
   ["Comment rédiger un résumé de thèse qui donne envie d'être lu", "Cinq gestes simples pour passer de 300 pages à 250 mots.", "education", "1", 6],
@@ -173,6 +203,10 @@ function route(method: string, path: string, query: URLSearchParams, body: Row, 
       for (const [kind, label] of [["IDENTITY", "une pièce d'identité"], ["ENROLMENT", "une preuve d'inscription"], ["WORK", "une preuve du travail"]]) if (!kinds.includes(kind)) missing.push(`Ajoutez ${label}.`)
       return ok({ ready: missing.length === 0, missing })
     }
+    if (b === "proofs" && seg[4] === "download") {
+      const proof = (proofs[depot.depot_id] ?? []).find((x) => String(x.proof_id) === seg[3])
+      return [200, pdf(String(proof?.filename ?? "Justificatif"), ["Justificatif de démonstration.", `Déposant : ${depot.owner?.first_name} ${depot.owner?.last_name}`])]
+    }
     if (b === "proofs") {
       const list = (proofs[depot.depot_id] ??= [])
       if (method === "POST") { const row = { proof_id: Date.now(), kind: body.kind, file_type: "application/pdf", file_size: 120_000, created_at: iso(0) }; list.push(row); return [201, row] }
@@ -181,9 +215,16 @@ function route(method: string, path: string, query: URLSearchParams, body: Row, 
     }
     if (b === "documents" && method === "POST") { depot.documents.push({ document_id: `d${Date.now()}`, depot_id: depot.depot_id, filename: "memoire.pdf", file_type: "application/pdf", file_size: 2_100_000, file_extension: "pdf", created_at: iso(0) }); return [201, depot] }
     if (b === "documents" && method === "DELETE") { depot.documents = depot.documents.filter((x: Row) => x.document_id !== seg[3]); return ok({ message: "ok" }) }
-    if (b === "documents" && seg[4] === "download") return [200, "Texte intégral (exemple)"]
+    if (b === "documents" && seg[4] === "download") {
+      const doc = depot.documents.find((x: Row) => x.document_id === seg[3])
+      return [200, pdf(String(doc?.filename ?? "Document"), [String(depot.title), "", "Extrait de démonstration du document déposé.", "Introduction, problématique, méthode, résultats et conclusion."])]
+    }
     if (b === "submit") depot.status = "PENDING"
-    else if (b === "approve") depot.status = "PUBLISHED"
+    else if (b === "approve") {
+      if (!(body.identity_checked && body.proofs_checked && body.originality_checked)) return [400, { message: "Les trois vérifications doivent être cochées avant de publier." }]
+      depot.status = "PUBLISHED"
+      depot.published_at = iso(0)
+    } else if (b === "request-changes") { depot.status = "CHANGES_REQUESTED"; depot.rejection_reason = body.reason }
     else if (b === "reject") { depot.status = "REJECTED"; depot.rejection_reason = body.reason }
     else if (b === "archive") depot.status = "ARCHIVED"
     else if (b === "unarchive") depot.status = "PUBLISHED"
