@@ -3,6 +3,7 @@ package com.grioteproject.platform.content.domain.port;
 import com.grioteproject.platform.content.domain.model.Article;
 import com.grioteproject.platform.content.domain.model.ArticleSearch;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,9 @@ public interface ArticleStore {
     Article save(Article article);
 
     void delete(Long id);
+
+    /** Puts online, in one statement, every article whose publication date has come. Returns how many. */
+    int publishDue(Instant now);
 
     /** Atomic: no read-modify-write, so two readers never lose a count. */
     void incrementViews(Long articleId);

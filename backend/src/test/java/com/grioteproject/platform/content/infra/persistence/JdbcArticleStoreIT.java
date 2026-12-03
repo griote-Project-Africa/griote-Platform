@@ -243,4 +243,37 @@ class JdbcArticleStoreIT extends PostgresIT {
         articles.save(training);
         assertThat(articles.findById(training.getId()).orElseThrow().getKind()).isEqualTo(ArticleKind.INFORMATION);
     }
+
+    @Test
+    @DisplayName("the publication date round-trips, and only the drafts and pending pieces that are due go online")
+    void publishDue() {
+        Long author = account("awa@example.com");
+        Instant now = Instant.parse("2026-06-01T10:00:00Z");
+        Long due = scheduled(author, "Due", ReviewStatus.DRAFT, now);
+        Long pending = scheduled(author, "Pending", ReviewStatus.PENDING, now.minusSeconds(60));
+        Long later = scheduled(author, "Later", ReviewStatus.DRAFT, now.plusSeconds(60));
+        Long refused = scheduled(author, "Refused", ReviewStatus.REJECTED, now.minusSeconds(60));
+        Long unscheduled = article(author, "Unscheduled", ReviewStatus.DRAFT).getId();
+        assertThat(articles.findById(later).orElseThrow().getScheduledAt()).isEqualTo(now.plusSeconds(60));
+
+        assertThat(articles.publishDue(now)).isEqualTo(2);
+
+        for (Long id : List.of(due, pending)) {
+            Article published = articles.findById(id).orElseThrow();
+            assertThat(published.getReview().status()).isEqualTo(ReviewStatus.PUBLISHED);
+            assertThat(published.getReview().publishedAt()).isEqualTo(now);
+            assertThat(published.getUpdatedAt()).isEqualTo(now);
+            assertThat(published.getScheduledAt()).isNull();
+        }
+        assertThat(articles.findById(later).orElseThrow().getReview().status()).isEqualTo(ReviewStatus.DRAFT);
+        assertThat(articles.findById(refused).orElseThrow().getReview().status()).isEqualTo(ReviewStatus.REJECTED);
+        assertThat(articles.findById(unscheduled).orElseThrow().getReview().status()).isEqualTo(ReviewStatus.DRAFT);
+        assertThat(articles.publishDue(now)).isZero();
+    }
+
+    private Long scheduled(Long author, String title, ReviewStatus status, Instant at) {
+        Article article = article(author, title, status);
+        article.setScheduledAt(at);
+        return articles.save(article).getId();
+    }
 }
