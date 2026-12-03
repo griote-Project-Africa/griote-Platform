@@ -5,9 +5,7 @@ import {
 } from '../../../services/announcement.service';
 import type { Announcement } from '../../../types/announcement';
 import type { AnnouncementFormData } from './types';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '../../../components/ui/select';
+import type { ApiError } from '@/types/api';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from '../../../components/ui/dialog';
@@ -18,7 +16,7 @@ import AnnouncementsTable from './AnnouncementsTable';
 import AnnouncementForm from './AnnouncementForm';
 import type { AnnouncementStatus } from '../../../types/announcement';
 import {
-  AdminPageHeader, AdminStatsCard, GoldButton, SearchInput,
+  AdminPageHeader, AdminStatsCard, AdminTabs, GoldButton, SearchInput,
 } from '@/components/admin';
 
 export default function AdminAnnouncements() {
@@ -40,13 +38,13 @@ export default function AdminAnnouncements() {
   const createMut = useMutation({
     mutationFn: (fd: AnnouncementFormData) => createAnnouncement(fd),
     onSuccess: () => { toast.success('Annonce créée'); invalidate(); setOpenCreate(false); },
-    onError: (e: any) => toast.error(e?.response?.data?.error ?? 'Erreur lors de la création'),
+    onError: (e: ApiError) => toast.error(e.response?.data?.error ?? 'Erreur lors de la création'),
   });
 
   const updateMut = useMutation({
     mutationFn: (p: { id: number } & AnnouncementFormData) => updateAnnouncement(p.id, p),
     onSuccess: () => { toast.success('Annonce mise à jour'); invalidate(); setOpenEdit(false); },
-    onError: (e: any) => toast.error(e?.response?.data?.error ?? 'Erreur lors de la mise à jour'),
+    onError: (e: ApiError) => toast.error(e.response?.data?.error ?? 'Erreur lors de la mise à jour'),
   });
 
   const publishMut = useMutation({ mutationFn: publishAnnouncement,  onSuccess: invalidate });
@@ -64,9 +62,10 @@ export default function AdminAnnouncements() {
   const count = (s: string) => (data ?? []).filter(a => a.status === s).length;
 
   return (
-    <div className="space-y-6">
+    <div>
       <AdminPageHeader
         title="Annonces"
+        photo="discussion"
         description="Communiqués et informations à destination des utilisateurs"
         action={
           <Dialog open={openCreate} onOpenChange={setOpenCreate}>
@@ -84,47 +83,35 @@ export default function AdminAnnouncements() {
         }
       />
 
-      {/* KPI mini-cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <AdminStatsCard title="Publiées"   value={count('PUBLISHED')}
-          icon={<Megaphone className="h-4 w-4" />} iconColor="hsl(142 71% 45%)" accentColor="hsl(142 71% 45%)" />
-        <AdminStatsCard title="Brouillons" value={count('DRAFT')}
-          icon={<Megaphone className="h-4 w-4" />} iconColor="hsl(43 96% 56%)"  accentColor="hsl(43 96% 56%)" />
-        <AdminStatsCard title="Archivées"  value={count('ARCHIVED')}
-          icon={<Megaphone className="h-4 w-4" />} iconColor="hsl(215 20% 60%)" accentColor="hsl(215 20% 60%)" />
+      <div className="grid grid-cols-3 gap-3">
+        <AdminStatsCard title="Publiées" value={count('PUBLISHED')} icon={<Megaphone />} onClick={() => setStatusFilter('PUBLISHED')} active={statusFilter === 'PUBLISHED'} />
+        <AdminStatsCard title="Brouillons" value={count('DRAFT')} icon={<Megaphone />} onClick={() => setStatusFilter('DRAFT')} active={statusFilter === 'DRAFT'} />
+        <AdminStatsCard title="Archivées" value={count('ARCHIVED')} icon={<Megaphone />} onClick={() => setStatusFilter('ARCHIVED')} active={statusFilter === 'ARCHIVED'} />
       </div>
 
-      {/* List card */}
-      <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-3 px-5 py-4 border-b border-border">
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder="Rechercher une annonce…"
-            className="flex-1 min-w-48"
+      <div className="mt-3 overflow-hidden rounded-2xl bg-card">
+        <div className="flex flex-col gap-2 border-b border-border px-2 sm:px-4 lg:flex-row lg:items-center lg:justify-between">
+          <AdminTabs
+            id="announcements"
+            value={statusFilter}
+            onChange={key => setStatusFilter(key as 'all' | AnnouncementStatus)}
+            tabs={[
+              { key: 'all', label: 'Toutes', count: (data ?? []).length },
+              { key: 'PUBLISHED', label: 'Publiées', count: count('PUBLISHED') },
+              { key: 'DRAFT', label: 'Brouillons', count: count('DRAFT') },
+              { key: 'ARCHIVED', label: 'Archivées', count: count('ARCHIVED') },
+            ]}
           />
-          <Select value={statusFilter} onValueChange={v => setStatusFilter(v as 'all' | AnnouncementStatus)}>
-            <SelectTrigger className="w-36 h-9 text-sm bg-background border-border">
-              <SelectValue placeholder="Statut" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tous les statuts</SelectItem>
-              <SelectItem value="DRAFT">Brouillons</SelectItem>
-              <SelectItem value="PUBLISHED">Publiées</SelectItem>
-              <SelectItem value="ARCHIVED">Archivées</SelectItem>
-            </SelectContent>
-          </Select>
-          <span className="text-xs text-muted-foreground shrink-0">
-            {announcements.length} résultat{announcements.length !== 1 ? 's' : ''}
-          </span>
+          <div className="px-2 pb-3 lg:w-80 lg:p-0">
+            <SearchInput value={search} onChange={setSearch} placeholder="Rechercher une annonce" />
+          </div>
         </div>
 
         {/* Content */}
         <div className="px-5 py-2">
           {isLoading ? (
             <div className="flex justify-center items-center h-32">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              <Loader2 className="h-6 w-6 animate-spin text-accent" />
             </div>
           ) : (
             <AnnouncementsTable

@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Button } from '../../../components/ui/button';
 import { Badge } from '../../../components/ui/badge';
 import { Label } from '../../../components/ui/label';
+import type { ApiError } from '@/types/api';
 import { Separator } from '../../../components/ui/separator';
 import {
   X, Upload, ImageIcon, Tag as TagIcon, FolderOpen, Clock, FileText,
@@ -130,8 +131,8 @@ const ArticleForm: React.FC<ArticleFormProps> = ({ article, onSuccess, onCancel,
         toast.success('Article créé');
       }
       onSuccess();
-    } catch (err: any) {
-      const msg = err?.response?.data?.error || "Impossible de sauvegarder l'article";
+    } catch (err) {
+      const msg = (err as ApiError).response?.data?.error || "Impossible de sauvegarder l'article";
       toast.error(msg);
 
 

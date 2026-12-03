@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Plus, Search, Edit, Trash2, CheckCircle, XCircle, Archive, FileText, Loader2 } from "@/components/icons";
-import { Input } from '../../../components/ui/input';
+import { Plus, Edit, Trash2, CheckCircle, XCircle, Archive, FileText, Loader2 } from "@/components/icons";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '../../../components/ui/dialog';
@@ -14,13 +13,14 @@ import {
 } from '../../../services/article.service';
 import type { Article, ArticleStatus } from '../../../types/article';
 import {
-  AdminPageHeader, AdminEmptyState, StatusBadge,
+  AdminPageHeader, AdminEmptyState, AdminTabs, SearchInput, StatusBadge,
   ActionButton, GoldButton,
   AdminTable, AdminTableHeader, AdminTableBody, AdminTableRow,
   AdminTableHead, AdminTableCell,
 } from '@/components/admin';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { editorialPhoto } from '@/lib/photos';
 
 type StatusFilter = 'all' | ArticleStatus;
 
@@ -87,13 +87,14 @@ export default function AdminArticles() {
   const count = (s: string) => s === 'all' ? articles.length : articles.filter(a => a.status === s).length;
 
   return (
-    <div className="space-y-6">
+    <div>
       <AdminPageHeader
         title="Articles"
-        description="Modération et publication du contenu éditorial"
+        description="Rédaction et publication du blog de la Fondation"
+        photo="writing"
         action={
           <GoldButton
-            icon={<Plus className="h-4 w-4" />}
+            icon={<Plus />}
             onClick={() => { setSelectedArticle(undefined); setIsFormOpen(true); }}
           >
             Rédiger un article
@@ -101,45 +102,18 @@ export default function AdminArticles() {
         }
       />
 
-      {/* Table block */}
-      <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
-        {/* Status tab bar */}
-        <div className="flex items-center gap-1 px-4 pt-4 pb-0 border-b border-border overflow-x-auto scrollbar-none">
-          {STATUS_TABS.map(t => (
-            <button
-              key={t.key}
-              onClick={() => setStatusFilter(t.key as StatusFilter)}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-medium whitespace-nowrap border-b-2 -mb-px transition-colors"
-              style={{
-                borderColor: statusFilter === t.key ? 'hsl(43 96% 56%)' : 'transparent',
-                color: statusFilter === t.key ? 'hsl(43 96% 56%)' : 'hsl(var(--muted-foreground))',
-              }}
-            >
-              {t.label}
-              <span className="px-1.5 py-0.5 rounded-full bg-muted/50 text-muted-foreground text-[10px]">
-                {count(t.key)}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {/* Search bar */}
-        <div className="px-4 py-3 border-b border-border">
-          <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              placeholder="Titre, auteur, catégorie…"
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              className="pl-9 h-9 text-sm"
-            />
+      <div className="overflow-hidden rounded-2xl bg-card">
+        <div className="flex flex-col gap-2 border-b border-border px-2 sm:px-4 lg:flex-row lg:items-center lg:justify-between">
+          <AdminTabs id="articles" value={statusFilter} onChange={key => setStatusFilter(key as StatusFilter)} tabs={STATUS_TABS.map(t => ({ key: t.key, label: t.label, count: count(t.key) }))} />
+          <div className="px-2 pb-3 lg:w-80 lg:p-0">
+            <SearchInput value={searchTerm} onChange={setSearchTerm} placeholder="Titre, auteur, catégorie" />
           </div>
         </div>
 
         {/* Table */}
         {isLoading ? (
           <div className="flex justify-center items-center h-48">
-            <Loader2 className="h-7 w-7 animate-spin text-primary" />
+            <Loader2 className="size-7 animate-spin text-accent" />
           </div>
         ) : !filtered.length ? (
           <AdminEmptyState
@@ -154,7 +128,7 @@ export default function AdminArticles() {
                 <AdminTableHead>Article</AdminTableHead>
                 <AdminTableHead className="hidden md:table-cell">Auteur</AdminTableHead>
                 <AdminTableHead className="hidden lg:table-cell">Catégorie</AdminTableHead>
-                <AdminTableHead>Statut</AdminTableHead>
+                <AdminTableHead className="hidden sm:table-cell">Statut</AdminTableHead>
                 <AdminTableHead className="hidden sm:table-cell">Date</AdminTableHead>
                 <AdminTableHead className="text-right">Actions</AdminTableHead>
               </tr>
@@ -164,21 +138,16 @@ export default function AdminArticles() {
                 <AdminTableRow key={article.article_id}>
                   <AdminTableCell>
                     <div className="flex items-center gap-3">
-                      {(article as any).cover_image_url ? (
-                        <img
-                          src={(article as any).cover_image_url}
-                          alt=""
-                          className="w-10 h-7 rounded border border-border object-cover shrink-0"
-                        />
+                      {article.cover_image_url ? (
+                        <img src={article.cover_image_url} alt="" className="hidden h-10 w-14 shrink-0 rounded-lg object-cover sm:block" />
                       ) : (
-                        <div className="w-10 h-7 rounded border border-border bg-muted/30 flex items-center justify-center shrink-0">
-                          <FileText className="h-3 w-3 text-muted-foreground" />
-                        </div>
+                        <img src={editorialPhoto(String(article.article_id))} alt="" className="hidden h-10 w-14 shrink-0 rounded-lg bg-secondary object-cover sm:block" />
                       )}
                       <div>
                         <p className="font-medium text-sm text-foreground leading-tight">{article.title}</p>
+                        <span className="mt-1.5 inline-block sm:hidden"><StatusBadge status={article.status} /></span>
                         {article.subtitle && (
-                          <p className="text-xs text-muted-foreground line-clamp-1 max-w-[200px]">{article.subtitle}</p>
+                          <p className="text-xs text-muted-foreground line-clamp-1 max-w-[18rem]">{article.subtitle}</p>
                         )}
                       </div>
                     </div>
@@ -191,7 +160,7 @@ export default function AdminArticles() {
                   <AdminTableCell className="hidden lg:table-cell">
                     <span className="text-xs text-muted-foreground">{article.category?.name ?? '—'}</span>
                   </AdminTableCell>
-                  <AdminTableCell><StatusBadge status={article.status} /></AdminTableCell>
+                  <AdminTableCell className="hidden sm:table-cell"><StatusBadge status={article.status} /></AdminTableCell>
                   <AdminTableCell className="hidden sm:table-cell">
                     <span className="text-xs text-muted-foreground">
                       {new Date(article.created_at).toLocaleDateString('fr-FR')}
@@ -254,7 +223,7 @@ export default function AdminArticles() {
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-destructive hover:bg-destructive/90"
               onClick={() => deleteTarget && deleteMut.mutate(deleteTarget.article_id)}
             >
               Supprimer

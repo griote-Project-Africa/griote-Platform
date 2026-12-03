@@ -3,6 +3,8 @@ export {
   AdminCard,
   AdminStatsCard,
   AdminEmptyState,
+  AdminTabs,
+  Segmented,
   AdminTable, AdminTableHeader, AdminTableBody, AdminTableRow, AdminTableHead, AdminTableCell,
   ActionButton,
   GoldButton,

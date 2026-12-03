@@ -4,6 +4,7 @@ import { MotionConfig, motion } from "motion/react"
 
 import { useAuth } from "@/auth/useAuth"
 import { Logo } from "@/components/brand/Logo"
+import { Photo } from "@/components/media/Photo"
 import {
   Bank,
   Dashboard,
@@ -41,7 +42,7 @@ const groups: { label: string; items: AdminItem[] }[] = [
   {
     label: "Gestion",
     items: [
-      { to: "/admin/users", label: "Utilisateurs", icon: Group },
+      { to: "/admin/users", label: "Membres", icon: Group },
       { to: "/admin/categories", label: "Domaines", icon: Folder },
       { to: "/admin/tags", label: "Mots-clés", icon: Hashtag },
     ],
@@ -55,14 +56,16 @@ function Sidebar() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-ink text-sidebar-foreground lg:flex">
-      <div className="flex h-20 items-center px-6">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-hidden bg-ink text-sidebar-foreground lg:flex">
+      <Photo slot="dakar" dark className="absolute inset-x-0 bottom-0 h-56 opacity-30" />
+      <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-ink via-ink/70 to-ink" />
+      <div className="relative flex h-[4.5rem] items-center px-5">
         <Logo inverse />
       </div>
-      <nav aria-label="Administration" className="flex-1 overflow-y-auto px-3 pb-4">
+      <nav aria-label="Administration" className="relative flex-1 overflow-y-auto px-3 pb-4">
         {groups.map((group) => (
-          <div key={group.label} className="mb-6">
-            <p className="px-3 pb-2 text-[0.7rem] font-semibold tracking-[0.18em] text-white/40 uppercase">{group.label}</p>
+          <div key={group.label} className="mb-4">
+            <p className="px-3 pb-1.5 text-xs font-medium text-white/40">{group.label}</p>
             <ul className="flex flex-col gap-0.5">
               {group.items.map((item) => (
                 <li key={item.to}>
@@ -88,7 +91,7 @@ function Sidebar() {
           </div>
         ))}
       </nav>
-      <div className="border-t border-white/10 p-4">
+      <div className="relative border-t border-white/10 p-4">
         <div className="flex items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-accent text-sm font-semibold text-ink">
             {user?.profile_picture ? <img src={assetUrl(user.profile_picture)} alt="" className="size-full object-cover" /> : initials(user?.first_name, user?.last_name)}
@@ -119,18 +122,18 @@ function MobileBar() {
   const navigate = useNavigate()
   return (
     <>
-      <nav aria-label="Administration" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-safe lg:hidden">
+      <nav aria-label="Administration" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white pb-safe lg:hidden">
         <ul className="mx-auto grid max-w-md grid-cols-5 px-2">
           {primaryTabs.map((tab) => (
             <li key={tab.to}>
               <NavLink to={tab.to} end={tab.end} className="relative flex h-16 flex-col items-center justify-center gap-1">
                 {({ isActive }) => (
                   <>
-                    {isActive && <motion.span layoutId="admin-tab" className="absolute top-1.5 h-8 w-14 rounded-full bg-blue-soft" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
+                    {isActive && <motion.span layoutId="admin-tab" className="absolute top-1.5 h-8 w-14 rounded-full bg-gold-soft" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
                     <motion.span whileTap={{ scale: 0.82 }} className="relative">
-                      <tab.icon className={cn("size-6", isActive ? "text-primary" : "text-muted-foreground")} />
+                      <tab.icon className={cn("size-6", isActive ? "text-accent" : "text-muted-foreground")} />
                     </motion.span>
-                    <span className={cn("relative text-[0.66rem] font-semibold", isActive ? "text-primary" : "text-muted-foreground")}>{tab.label}</span>
+                    <span className={cn("relative text-[0.66rem] font-semibold", isActive ? "text-accent" : "text-muted-foreground")}>{tab.label}</span>
                   </>
                 )}
               </NavLink>
@@ -153,13 +156,13 @@ function MobileBar() {
             {moreItems.map((item) => (
               <li key={item.to}>
                 <Link to={item.to} onClick={() => setOpen(false)} className="flex h-14 items-center gap-4 rounded-xl px-3 text-base font-medium active:bg-secondary">
-                  <item.icon className="size-6 text-primary" /> {item.label}
+                  <item.icon className="size-6 text-accent" /> {item.label}
                 </Link>
               </li>
             ))}
             <li>
               <Link to="/" onClick={() => setOpen(false)} className="flex h-14 items-center gap-4 rounded-xl px-3 text-base font-medium active:bg-secondary">
-                <Bank className="size-6 text-primary" /> Voir le site
+                <Bank className="size-6 text-accent" /> Voir le site
               </Link>
             </li>
             <li>
@@ -184,14 +187,14 @@ function MobileBar() {
 export default function AdminLayout() {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-dvh">
+      <div className="min-h-dvh bg-secondary">
         <Sidebar />
-        <div className="lg:pl-64">
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background px-5 pt-safe lg:hidden">
+        <div className="lg:pl-60">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-secondary px-4 pt-safe lg:hidden">
             <Logo compact />
             <Link to="/" className="text-sm font-medium text-muted-foreground">Voir le site</Link>
           </header>
-          <main className="mx-auto max-w-6xl px-5 py-6 pb-28 sm:px-8 sm:py-10 lg:pb-12">
+          <main className="mx-auto max-w-[90rem] px-3 pt-1 pb-28 sm:px-5 lg:px-6 lg:pt-5 lg:pb-8">
             <PageTransition />
           </main>
         </div>

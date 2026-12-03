@@ -56,22 +56,22 @@ export default function AdminCategories() {
   );
 
   return (
-    <div className="space-y-6">
+    <div>
       <AdminPageHeader
-        title="Catégories"
-        description="Organiser les contenus par catégorie"
+        title="Domaines"
+        description="Les thèmes qui classent mémoires et articles"
+        photo="campus"
         action={
-          <GoldButton icon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
-            Nouvelle catégorie
+          <GoldButton icon={<Plus />} onClick={() => setCreateOpen(true)}>
+            Nouveau domaine
           </GoldButton>
         }
       />
 
-      {/* Search + count */}
-      <div className="flex items-center gap-4">
-        <SearchInput value={search} onChange={setSearch} placeholder="Rechercher une catégorie…" className="max-w-sm" />
-        <span className="text-xs text-muted-foreground shrink-0">
-          {filtered.length} / {categories.length} catégorie{categories.length !== 1 ? 's' : ''}
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <SearchInput value={search} onChange={setSearch} placeholder="Rechercher un domaine" className="sm:w-96" />
+        <span className="px-2 text-sm text-muted-foreground">
+          {filtered.length} sur {categories.length} domaine{categories.length !== 1 ? 's' : ''}
         </span>
       </div>
 
@@ -79,17 +79,17 @@ export default function AdminCategories() {
       {isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-14 rounded-xl bg-muted/20 animate-pulse" />
+            <div key={i} className="h-14 animate-pulse rounded-2xl bg-card" />
           ))}
         </div>
       ) : !filtered.length ? (
         <AdminEmptyState
-          title="Aucune catégorie"
-          description="Créez votre première catégorie pour organiser les contenus."
+          title="Aucun domaine"
+          description="Créez un premier domaine pour classer les contenus."
           icon={<FolderOpen className="h-6 w-6" />}
           action={
-            <GoldButton icon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
-              Créer une catégorie
+            <GoldButton icon={<Plus />} onClick={() => setCreateOpen(true)}>
+              Créer un domaine
             </GoldButton>
           }
         />
@@ -97,31 +97,23 @@ export default function AdminCategories() {
         <AdminTable>
           <AdminTableHeader>
             <tr>
-              <AdminTableHead>#</AdminTableHead>
               <AdminTableHead>Nom</AdminTableHead>
               <AdminTableHead className="hidden sm:table-cell">Créée le</AdminTableHead>
               <AdminTableHead className="text-right">Actions</AdminTableHead>
             </tr>
           </AdminTableHeader>
           <AdminTableBody>
-            {filtered.map((cat, i) => (
+            {filtered.map(cat => (
               <AdminTableRow key={cat.category_id}>
-                <AdminTableCell className="w-12">
-                  <div className="h-7 w-7 rounded-lg bg-amber-500/15 border border-amber-500/20 flex items-center justify-center">
-                    <Hash className="h-3.5 w-3.5 text-amber-400" />
-                  </div>
-                </AdminTableCell>
                 <AdminTableCell>
                   <div className="flex items-center gap-3">
+                    <span className="grid size-9 place-items-center rounded-full bg-gold-soft text-accent"><Hash className="size-4" /></span>
                     <span className="font-medium text-foreground">{cat.name}</span>
-                    <span className="text-[10px] text-muted-foreground bg-muted/40 px-2 py-0.5 rounded-full">
-                      #{String(i + 1).padStart(2, '0')}
-                    </span>
                   </div>
                 </AdminTableCell>
                 <AdminTableCell className="hidden sm:table-cell">
                   <span className="text-xs text-muted-foreground">
-                    {new Date((cat as any).created_at ?? Date.now()).toLocaleDateString('fr-FR')}
+                    {cat.created_at ? new Date(cat.created_at).toLocaleDateString('fr-FR') : '—'}
                   </span>
                 </AdminTableCell>
                 <AdminTableCell className="text-right">
@@ -149,7 +141,7 @@ export default function AdminCategories() {
       <Dialog open={isCreateOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Créer une catégorie</DialogTitle>
+            <DialogTitle>Créer un domaine</DialogTitle>
             <DialogDescription>Donnez un nom unique à cette catégorie.</DialogDescription>
           </DialogHeader>
           <CategoryForm loading={createMut.isPending} onSubmit={name => createMut.mutate(name)} />
@@ -179,13 +171,13 @@ export default function AdminCategories() {
           <AlertDialogHeader>
             <AlertDialogTitle>Supprimer «{deleteTarget?.name}» ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Cette catégorie sera supprimée définitivement. Les contenus associés ne seront pas supprimés.
+              Ce domaine sera supprimé définitivement. Les contenus associés ne seront pas supprimés.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-destructive hover:bg-destructive/90"
               onClick={() => deleteTarget && deleteMut.mutate(deleteTarget.category_id)}
             >
               Supprimer

@@ -78,64 +78,51 @@ export default function AdminUsers() {
     ? Math.round((totals.verified / totals.total) * 100)
     : 0;
 
-  const adminCount = usersData?.users?.filter((u: any) => u.role === 'ADMIN').length ?? 0;
+  const adminCount = usersData?.users?.filter(u => u.role === 'ADMIN').length ?? 0;
 
   return (
-    <div className="space-y-6">
+    <div>
       <AdminPageHeader
-        title="Utilisateurs"
-        description="Gestion des comptes et des rôles"
+        title="Membres"
+        photo="researcher"
+        description="Comptes, rôles et vérifications"
         action={
           <GoldButton icon={<Plus className="h-4 w-4" />} onClick={() => setIsCreateOpen(true)}>
-            Nouveau admin
+            Nouvel admin
           </GoldButton>
         }
       />
 
       {/* KPI cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <AdminStatsCard
           title="Total inscrits"
           value={totals?.total ?? '—'}
           icon={<Users className="h-4 w-4" />}
-          iconColor="hsl(217 91% 60%)"
-          accentColor="hsl(217 91% 60%)"
         />
         <AdminStatsCard
           title="Comptes vérifiés"
           value={totals?.verified ?? '—'}
           description={`${verifyRate}% de vérification`}
           icon={<UserCheck className="h-4 w-4" />}
-          iconColor="hsl(142 71% 45%)"
-          accentColor="hsl(142 71% 45%)"
         />
         <AdminStatsCard
           title="Administrateurs"
           value={adminCount}
           description="Comptes admin actifs"
           icon={<ShieldCheck className="h-4 w-4" />}
-          iconColor="hsl(43 96% 56%)"
-          accentColor="hsl(43 96% 56%)"
         />
         <AdminStatsCard
           title="Filtrés"
           value={usersData?.totalUsers ?? '—'}
           description="Résultats actuels"
           icon={<Users className="h-4 w-4" />}
-          iconColor="hsl(258 90% 66%)"
-          accentColor="hsl(258 90% 66%)"
         />
       </div>
 
       {/* Table block */}
-      <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-border">
-          <p className="text-sm font-semibold text-foreground">Liste des utilisateurs</p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {usersData?.totalUsers ?? 0} compte{usersData?.totalUsers !== 1 ? 's' : ''}
-          </p>
-        </div>
-        <div className="p-6">
+      <div className="mt-3 overflow-hidden rounded-2xl bg-card">
+        <div className="p-3 sm:p-5">
           <UsersTable
             data={usersData}
             isLoading={isLoading}

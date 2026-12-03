@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Shield, ShieldCheck, Trash2 } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
 import type { UsersListResponse } from '../../../services/admin.service';
 import {
   AdminTable, AdminTableHeader, AdminTableBody, AdminTableRow, AdminTableHead, AdminTableCell,
@@ -49,21 +50,21 @@ export default function UsersTable({
   return (
     <div className="space-y-4">
       {/* Filtres */}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <SearchInput
           value={emailFilter}
           onChange={onEmailFilterChange}
-          placeholder="Filtrer par email…"
+          placeholder="Filtrer par email"
           className="flex-1 min-w-48"
         />
         <SearchInput
           value={nameFilter}
           onChange={onNameFilterChange}
-          placeholder="Filtrer par nom…"
+          placeholder="Filtrer par nom"
           className="flex-1 min-w-48"
         />
         <Select value={roleFilter} onValueChange={v => onRoleFilterChange(v as 'USER' | 'ADMIN' | 'all')}>
-          <SelectTrigger className="w-36 text-sm h-9 bg-background border-border">
+          <SelectTrigger className="h-11 w-full rounded-full border-transparent bg-secondary px-4 text-sm sm:w-44">
             <SelectValue placeholder="Rôle" />
           </SelectTrigger>
           <SelectContent>
@@ -78,10 +79,10 @@ export default function UsersTable({
       <AdminTable>
         <AdminTableHeader>
           <tr>
-            <AdminTableHead>Utilisateur</AdminTableHead>
+            <AdminTableHead>Membre</AdminTableHead>
             <AdminTableHead className="hidden md:table-cell">Email</AdminTableHead>
             <AdminTableHead>Rôle</AdminTableHead>
-            <AdminTableHead className="hidden sm:table-cell">Email vérifié</AdminTableHead>
+            <AdminTableHead className="hidden sm:table-cell">Email</AdminTableHead>
             <AdminTableHead className="hidden lg:table-cell">Inscription</AdminTableHead>
             <AdminTableHead className="text-right">Actions</AdminTableHead>
           </tr>
@@ -96,7 +97,7 @@ export default function UsersTable({
           ) : !users?.length ? (
             <tr>
               <td colSpan={6}>
-                <AdminEmptyState title="Aucun utilisateur trouvé" description="Essayez d'ajuster vos filtres." />
+                <AdminEmptyState title="Aucun membre trouvé" description="Essayez d'ajuster vos filtres." />
               </td>
             </tr>
           ) : (
@@ -105,7 +106,7 @@ export default function UsersTable({
                 {/* Name + avatar */}
                 <AdminTableCell>
                   <div className="flex items-center gap-3">
-                    <UserAvatar firstName={user.first_name} lastName={user.last_name} size={8} />
+                    <UserAvatar firstName={user.first_name} lastName={user.last_name} size="sm" />
                     <div>
                       <p className="font-medium text-foreground text-sm leading-tight">
                         {user.first_name} {user.last_name}
@@ -117,32 +118,28 @@ export default function UsersTable({
 
                 {/* Email */}
                 <AdminTableCell className="hidden md:table-cell">
-                  <span className="text-sm text-muted-foreground font-mono">{user.email}</span>
+                  <span className="text-sm text-muted-foreground">{user.email}</span>
                 </AdminTableCell>
 
                 {/* Role badge */}
                 <AdminTableCell>
                   {user.role === 'ADMIN' ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/25">
-                      <ShieldCheck className="h-3 w-3" /> Admin
-                    </span>
+                    <Badge variant="gold"><ShieldCheck className="size-3.5" /> Admin</Badge>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/25">
-                      <Shield className="h-3 w-3" /> Utilisateur
-                    </span>
+                    <Badge variant="secondary"><Shield className="size-3.5" /> Membre</Badge>
                   )}
                 </AdminTableCell>
 
                 {/* Verified */}
                 <AdminTableCell className="hidden sm:table-cell">
                   {user.email_verified ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 inline-block" />
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success">
+                      <span className="inline-block size-1.5 rounded-full bg-success" />
                       Vérifié
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
-                      <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground inline-block" />
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                      <span className="inline-block size-1.5 rounded-full bg-muted-foreground" />
                       Non vérifié
                     </span>
                   )}
@@ -191,22 +188,22 @@ export default function UsersTable({
       {totalPages > 1 && (
         <div className="flex items-center justify-between pt-1">
           <p className="text-xs text-muted-foreground">
-            Page {page} / {totalPages} · {data?.totalUsers ?? 0} utilisateurs
+            Page {page} / {totalPages} · {data?.totalUsers ?? 0} membres
           </p>
           <div className="flex gap-2">
             <button
               onClick={() => onPageChange(page - 1)}
               disabled={page === 1}
-              className="px-3 py-1.5 text-xs rounded-lg border border-border text-muted-foreground hover:bg-muted/40 disabled:opacity-40 disabled:cursor-not-allowed transition"
+              className="h-9 rounded-full bg-secondary px-4 text-sm font-medium transition-colors hover:bg-gold-soft disabled:cursor-not-allowed disabled:opacity-40"
             >
-              ← Précédent
+              Précédent
             </button>
             <button
               onClick={() => onPageChange(page + 1)}
               disabled={page === totalPages}
-              className="px-3 py-1.5 text-xs rounded-lg border border-border text-muted-foreground hover:bg-muted/40 disabled:opacity-40 disabled:cursor-not-allowed transition"
+              className="h-9 rounded-full bg-secondary px-4 text-sm font-medium transition-colors hover:bg-gold-soft disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Suivant →
+              Suivant
             </button>
           </div>
         </div>
@@ -216,7 +213,7 @@ export default function UsersTable({
       <AlertDialog open={!!deleteTarget} onOpenChange={open => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer l'utilisateur ?</AlertDialogTitle>
+            <AlertDialogTitle>Supprimer ce compte ?</AlertDialogTitle>
             <AlertDialogDescription>
               Cette action est irréversible. Le compte de{' '}
               <strong>{deleteTarget?.first_name} {deleteTarget?.last_name}</strong> sera définitivement supprimé.
@@ -225,7 +222,7 @@ export default function UsersTable({
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-destructive hover:bg-destructive/90"
               onClick={() => { if (deleteTarget) { onDelete(String(deleteTarget.user_id)); setDeleteTarget(null); } }}
             >
               Supprimer

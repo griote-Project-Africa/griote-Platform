@@ -25,7 +25,7 @@ import {
 } from "@/components/icons";
 import { toast } from 'sonner';
 import {
-  AdminPageHeader, AdminStatsCard, AdminEmptyState, StatusBadge,
+  AdminPageHeader, AdminStatsCard, AdminEmptyState, AdminTabs, StatusBadge,
   ActionButton, GoldButton, SearchInput,
   AdminTable, AdminTableHeader, AdminTableBody, AdminTableRow,
   AdminTableHead, AdminTableCell,
@@ -80,7 +80,7 @@ export default function AdminDepots() {
   const archiveMut   = useMutation({ mutationFn: archiveDepot,   onSuccess: () => { invalidate(); toast.success('Dépôt archivé');     setConfirmState(null); }, onError: () => toast.error('Erreur') });
   const unarchiveMut = useMutation({ mutationFn: unarchiveDepot, onSuccess: () => { invalidate(); toast.success('Dépôt désarchivé'); setConfirmState(null); }, onError: () => toast.error('Erreur') });
   const createMut    = useMutation({
-    mutationFn: ({ title, description, category_id }: any) =>
+    mutationFn: ({ title, description, category_id }: { title: string; description: string; category_id: string }) =>
       createDepot({ title, description, category_id, status: 'PUBLISHED' }),
     onSuccess: () => {
       invalidate(); toast.success('Dépôt créé');
@@ -111,61 +111,37 @@ export default function AdminDepots() {
   const count = (s: string) => s === 'all' ? depots.length : depots.filter(d => d.status === s).length;
 
   return (
-    <div className="space-y-6">
+    <div>
       <AdminPageHeader
-        title="Dépôts"
-        description="Modération et gestion des dépôts de ressources"
+        title="Mémoires"
+        description="Relecture, publication et archivage des dépôts"
+        photo="library"
         action={
-          <GoldButton icon={<Plus className="h-4 w-4" />} onClick={() => setIsCreateOpen(true)}>
+          <GoldButton icon={<Plus />} onClick={() => setIsCreateOpen(true)}>
             Créer un dépôt
           </GoldButton>
         }
       />
 
-      {/* KPI cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <AdminStatsCard title="Total dépôts"   value={depots.length}
-          icon={<Package className="h-4 w-4" />}  iconColor="hsl(217 91% 60%)" accentColor="hsl(217 91% 60%)" />
-        <AdminStatsCard title="Publiés"        value={count('PUBLISHED')}
-          icon={<CheckCircle className="h-4 w-4" />} iconColor="hsl(142 71% 45%)" accentColor="hsl(142 71% 45%)" />
-        <AdminStatsCard title="En attente"     value={count('PENDING')}
-          icon={<FileText className="h-4 w-4" />}   iconColor="hsl(43 96% 56%)"  accentColor="hsl(43 96% 56%)" />
-        <AdminStatsCard title="Total documents"
-          value={depots.reduce((t, d) => t + (d.documents?.length || 0), 0)}
-          icon={<FileText className="h-4 w-4" />}   iconColor="hsl(258 90% 66%)" accentColor="hsl(258 90% 66%)" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <AdminStatsCard title="Dépôts" value={depots.length} icon={<Package />} onClick={() => setStatusTab('all')} active={statusTab === 'all'} />
+        <AdminStatsCard title="Publiés" value={count('PUBLISHED')} icon={<CheckCircle />} onClick={() => setStatusTab('PUBLISHED')} active={statusTab === 'PUBLISHED'} />
+        <AdminStatsCard title="En relecture" value={count('PENDING')} icon={<FileText />} onClick={() => setStatusTab('PENDING')} active={statusTab === 'PENDING'} />
+        <AdminStatsCard title="Documents" value={depots.reduce((t, d) => t + (d.documents?.length || 0), 0)} icon={<FileText />} />
       </div>
 
-      {/* Status tabs + search */}
-      <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
-        {/* Status tab bar */}
-        <div className="flex items-center gap-1 px-4 pt-4 pb-0 border-b border-border overflow-x-auto scrollbar-none">
-          {STATUS_TABS.map(t => (
-            <button
-              key={t.key}
-              onClick={() => setStatusTab(t.key)}
-              className="flex items-center gap-2 px-3 py-2 text-xs font-medium whitespace-nowrap border-b-2 -mb-px transition-colors"
-              style={{
-                borderColor: statusTab === t.key ? 'hsl(43 96% 56%)' : 'transparent',
-                color: statusTab === t.key ? 'hsl(43 96% 56%)' : 'hsl(var(--muted-foreground))',
-              }}
-            >
-              {t.label}
-              <span className="px-1.5 py-0.5 rounded-full bg-muted/50 text-muted-foreground text-[10px]">
-                {count(t.key)}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {/* Search bar */}
-        <div className="px-4 py-3 border-b border-border">
-          <SearchInput value={search} onChange={setSearch} placeholder="Rechercher un dépôt…" className="max-w-sm" />
+      <div className="mt-3 overflow-hidden rounded-2xl bg-card">
+        <div className="flex flex-col gap-2 border-b border-border px-2 sm:px-4 lg:flex-row lg:items-center lg:justify-between">
+          <AdminTabs id="depots" value={statusTab} onChange={setStatusTab} tabs={STATUS_TABS.map(t => ({ key: t.key, label: t.label, count: count(t.key) }))} />
+          <div className="px-2 pb-3 lg:w-80 lg:p-0">
+            <SearchInput value={search} onChange={setSearch} placeholder="Rechercher un dépôt" />
+          </div>
         </div>
 
         {/* Table */}
         {isLoading ? (
           <div className="flex justify-center items-center h-48">
-            <Loader2 className="h-7 w-7 animate-spin text-primary" />
+            <Loader2 className="size-7 animate-spin text-accent" />
           </div>
         ) : !filtered.length ? (
           <AdminEmptyState
@@ -179,7 +155,7 @@ export default function AdminDepots() {
               <tr>
                 <AdminTableHead>Dépôt</AdminTableHead>
                 <AdminTableHead className="hidden md:table-cell">Catégorie</AdminTableHead>
-                <AdminTableHead>Statut</AdminTableHead>
+                <AdminTableHead className="hidden sm:table-cell">Statut</AdminTableHead>
                 <AdminTableHead className="hidden sm:table-cell">Docs</AdminTableHead>
                 <AdminTableHead className="hidden lg:table-cell">Taille</AdminTableHead>
                 <AdminTableHead className="hidden md:table-cell">Date</AdminTableHead>
@@ -192,16 +168,17 @@ export default function AdminDepots() {
                   <AdminTableCell>
                     <div className="flex items-center gap-3">
                       {depot.preview_image ? (
-                        <img src={depot.preview_image} alt="" className="w-10 h-7 object-cover rounded border border-border shrink-0" />
+                        <img src={depot.preview_image} alt="" className="hidden h-10 w-14 shrink-0 rounded-lg object-cover sm:block" />
                       ) : (
-                        <div className="w-10 h-7 rounded border border-border bg-muted/30 shrink-0 flex items-center justify-center">
-                          <Package className="h-3 w-3 text-muted-foreground" />
+                        <div className="hidden h-10 w-14 shrink-0 place-items-center rounded-lg bg-gold-soft sm:grid text-accent">
+                          <Package className="size-4" />
                         </div>
                       )}
                       <div>
                         <p className="font-medium text-sm text-foreground leading-tight">{depot.title}</p>
+                        <span className="mt-1.5 inline-block sm:hidden"><StatusBadge status={depot.status} /></span>
                         {depot.description && (
-                          <p className="text-xs text-muted-foreground line-clamp-1 max-w-[180px]">{depot.description}</p>
+                          <p className="hidden text-xs text-muted-foreground line-clamp-1 max-w-[16rem] sm:block">{depot.description}</p>
                         )}
                       </div>
                     </div>
@@ -209,14 +186,14 @@ export default function AdminDepots() {
                   <AdminTableCell className="hidden md:table-cell">
                     <span className="text-xs text-muted-foreground">{depot.category?.name ?? '—'}</span>
                   </AdminTableCell>
-                  <AdminTableCell><StatusBadge status={depot.status} /></AdminTableCell>
+                  <AdminTableCell className="hidden sm:table-cell"><StatusBadge status={depot.status} /></AdminTableCell>
                   <AdminTableCell className="hidden sm:table-cell">
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
                       <FileText className="h-3 w-3" /> {depot.documents?.length ?? 0}
                     </span>
                   </AdminTableCell>
                   <AdminTableCell className="hidden lg:table-cell">
-                    <span className="text-xs text-muted-foreground">{formatSize(depot.total_size ?? 0)}</span>
+                    <span className="text-xs whitespace-nowrap text-muted-foreground">{formatSize(depot.total_size ?? 0)}</span>
                   </AdminTableCell>
                   <AdminTableCell className="hidden md:table-cell">
                     <span className="text-xs text-muted-foreground">
@@ -284,7 +261,7 @@ export default function AdminDepots() {
                 <div>
                   <p className="text-xs text-muted-foreground mb-2">Fichiers ({selectedDepot.documents.length})</p>
                   <div className="space-y-1.5 max-h-48 overflow-y-auto">
-                    {selectedDepot.documents.map((doc: any, i: number) => (
+                    {selectedDepot.documents.map((doc, i) => (
                       <div key={i} className="flex items-center justify-between px-3 py-2 bg-muted/30 rounded-lg text-sm border border-border">
                         <div className="flex items-center gap-2">
                           <FileText className="w-3.5 h-3.5 text-muted-foreground" />
@@ -325,7 +302,7 @@ export default function AdminDepots() {
               <Select value={newCat} onValueChange={setNewCat}>
                 <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
                 <SelectContent>
-                  {(categories as any[]).map(c => (
+                  {categories.map(c => (
                     <SelectItem key={c.category_id} value={String(c.category_id)}>{c.name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -387,7 +364,7 @@ export default function AdminDepots() {
                 Annuler
               </button>
               <button onClick={handleConfirm} disabled={rejectMut.isPending}
-                className="px-4 py-2 text-sm rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium transition disabled:opacity-50">
+                className="px-4 py-2 text-sm rounded-lg bg-destructive hover:bg-destructive/90 text-white font-medium transition disabled:opacity-50">
                 {rejectMut.isPending ? 'En cours…' : 'Rejeter'}
               </button>
             </DialogFooter>
@@ -407,7 +384,7 @@ export default function AdminDepots() {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Annuler</AlertDialogCancel>
-              <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={handleConfirm} disabled={isPending}>
+              <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={handleConfirm} disabled={isPending}>
                 {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Supprimer'}
               </AlertDialogAction>
             </AlertDialogFooter>
