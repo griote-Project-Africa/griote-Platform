@@ -1,7 +1,7 @@
 // src/routes/UserRoutes.tsx
 import { Routes, Route } from "react-router-dom";
 import ProtectedRoute from "@/auth/ProtectedRoute";
-import MainLayout from "@/components/Layout/MainLayout";
+import MainLayout from "@/components/layout/PublicLayout";
 
 import { Account } from "@/pages/account";
 import { DepotCreation } from "@/pages/depots";
