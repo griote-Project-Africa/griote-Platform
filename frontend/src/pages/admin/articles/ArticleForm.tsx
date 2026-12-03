@@ -6,14 +6,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Button } from '../../../components/ui/button';
 import { Badge } from '../../../components/ui/badge';
 import { Label } from '../../../components/ui/label';
-import type { ApiError } from '@/types/api';
+import { PublicationPicker, type PublicationMode, type PublicationOption } from '@/components/admin/PublicationPicker';
+import { apiMessage } from '@/lib/errors';
+import { scheduleError, schedulePresets, toInputValue, toInstant } from '@/lib/schedule';
 import { Separator } from '../../../components/ui/separator';
 import {
   X, Upload, ImageIcon, Tag as TagIcon, FolderOpen, Clock, FileText,
-  BookOpen, Send, Save,
 } from "@/components/icons";
 import { toast } from 'sonner';
-import { createArticle, updateArticle } from '../../../services/article.service';
+import {
+  approveArticle, createArticle, scheduleArticle, submitArticle, unscheduleArticle, updateArticle,
+} from '../../../services/article.service';
 import { getCategories } from '../../../services/category.service';
 import { getTags } from '../../../services/tag.service';
 import type { Article, CreateArticleData, UpdateArticleData } from '../../../types/article';
@@ -25,7 +28,6 @@ interface ArticleFormProps {
   article?: Article;
   onSuccess: () => void;
   onCancel: () => void;
-  canPublish?: boolean;
 }
 
 type FormFields = {
@@ -35,6 +37,33 @@ type FormFields = {
   category_id: string;
 };
 
+const NOW: PublicationOption = { value: 'now', label: 'Publier maintenant', hint: 'Visible par tous dès l’enregistrement.' };
+const SCHEDULE: PublicationOption = { value: 'schedule', label: 'Programmer', hint: 'Mise en ligne automatique à la date choisie.' };
+const REVIEW: PublicationOption = { value: 'review', label: 'Soumettre à relecture', hint: 'Un autre membre de l’équipe valide.' };
+
+/** What can be decided from the form; nothing once the article has been online. */
+function publicationOptions(article?: Article): PublicationOption[] {
+  const keep = (label: string, hint: string): PublicationOption => ({ value: 'keep', label, hint });
+  switch (article?.status ?? 'DRAFT') {
+    case 'DRAFT':
+      return [keep('Garder en brouillon', 'Visible par l’équipe seulement.'), REVIEW, NOW, SCHEDULE];
+    case 'PENDING':
+      return [keep('Laisser en relecture', 'Enregistre sans publier.'), NOW, SCHEDULE];
+    case 'REJECTED':
+      return [keep('Enregistrer sans publier', 'L’article reste refusé.'), REVIEW, NOW];
+    default:
+      return [];
+  }
+}
+
+const actionLabels: Record<PublicationMode, string> = {
+  keep: 'Enregistrer', review: 'Soumettre', now: 'Publier', schedule: 'Programmer',
+};
+
+const successMessages: Record<PublicationMode, string> = {
+  keep: 'Article enregistré', review: 'Article soumis à relecture', now: 'Article publié', schedule: 'Publication programmée',
+};
+
 // Estimate reading time (200 wpm avg)
 function estimateReadTime(html: string): number {
   const text = html.replace(/<[^>]+>/g, ' ');
@@ -42,7 +71,11 @@ function estimateReadTime(html: string): number {
   return Math.max(1, Math.ceil(words / 200));
 }
 
-const ArticleForm: React.FC<ArticleFormProps> = ({ article, onSuccess, onCancel, canPublish = true }) => {
+const ArticleForm: React.FC<ArticleFormProps> = ({ article, onSuccess, onCancel }) => {
+  const options = publicationOptions(article);
+  const [mode, setMode] = useState<PublicationMode>(article?.scheduled_at ? 'schedule' : 'keep');
+  const [date, setDate] = useState(() =>
+    article?.scheduled_at ? toInputValue(new Date(article.scheduled_at)) : schedulePresets()[0].value);
   const [categories, setCategories] = useState<Category[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -107,37 +140,51 @@ const ArticleForm: React.FC<ArticleFormProps> = ({ article, onSuccess, onCancel,
 
   // ── Submit ────────────────────────────────────────────────────────────────
 
-  const onSubmit = async (values: FormFields, status?: 'DRAFT' | 'PENDING' | 'PUBLISHED') => {
+  const publish = async (id: number) => {
+    if (mode === 'now') await approveArticle(id);
+    if (mode === 'schedule') await scheduleArticle(id, toInstant(date));
+    // A new article takes its review state at creation; an existing one has to be moved.
+    if (mode === 'review' && article) await submitArticle(id);
+    if (mode === 'keep' && article?.scheduled_at) await unscheduleArticle(id);
+  };
+
+  const onSubmit = async (values: FormFields) => {
     if (!values.title?.trim()) { toast.error('Le titre est requis'); return; }
     const textContent = (values.content ?? '').replace(/<[^>]+>/g, '').trim();
     if (!textContent) { toast.error('Le contenu est requis'); return; }
+    const invalidDate = mode === 'schedule' ? scheduleError(date) : null;
+    if (invalidDate) { toast.error(invalidDate); return; }
 
     setIsSubmitting(true);
+    const base = {
+      title: values.title.trim(),
+      subtitle: values.subtitle?.trim() || undefined,
+      content: values.content ?? '',
+      category_id: values.category_id && values.category_id !== '__none__' ? values.category_id : undefined,
+      tags: selectedTags,
+      cover: cover ?? undefined,
+    };
+
+    let saved: Article;
     try {
-      const base = {
-        title: values.title.trim(),
-        subtitle: values.subtitle?.trim() || undefined,
-        content: values.content ?? '',
-        category_id: values.category_id && values.category_id !== '__none__' ? values.category_id : undefined,
-        tags: selectedTags,
-        cover: cover ?? undefined,
-      };
-
-      if (article) {
-        await updateArticle(article.article_id, base as UpdateArticleData);
-        toast.success('Article mis à jour');
-      } else {
-        await createArticle({ ...base, status: status || 'DRAFT' } as CreateArticleData);
-        toast.success('Article créé');
-      }
-      onSuccess();
+      saved = article
+        ? await updateArticle(article.article_id, base as UpdateArticleData)
+        : await createArticle({ ...base, status: mode === 'review' ? 'PENDING' : 'DRAFT' } as CreateArticleData);
     } catch (err) {
-      const msg = (err as ApiError).response?.data?.error || "Impossible de sauvegarder l'article";
-      toast.error(msg);
+      toast.error(apiMessage(err, "Impossible de sauvegarder l'article"));
+      setIsSubmitting(false);
+      return;
+    }
 
-
+    try {
+      await publish(saved.article_id);
+      toast.success(successMessages[mode]);
+    } catch (err) {
+      // The text is saved: closing the form avoids creating it a second time.
+      toast.error(`Article enregistré, mais pas la publication : ${apiMessage(err, 'réessayez depuis la liste.')}`);
     } finally {
       setIsSubmitting(false);
+      onSuccess();
     }
   };
 
@@ -150,57 +197,11 @@ const ArticleForm: React.FC<ArticleFormProps> = ({ article, onSuccess, onCancel,
   return (
     <div className="flex flex-col">
 
-      {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b mb-4">
-        <div className="flex items-center gap-3">
-          <BookOpen className="h-5 w-5 text-primary" />
-          <h2 className="text-lg font-semibold">
-            {article ? "Modifier l'article" : 'Rédiger un article'}
-          </h2>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-            Annuler
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onSubmit(form.getValues(), 'DRAFT')}
-            disabled={isSubmitting}
-          >
-            <Save className="h-3.5 w-3.5 mr-1.5" />
-            Brouillon
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => onSubmit(form.getValues(), 'PENDING')}
-            disabled={isSubmitting}
-            className="bg-primary"
-          >
-            <Send className="h-3.5 w-3.5 mr-1.5" />
-            Soumettre
-          </Button>
-          {article && canPublish && (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => onSubmit(form.getValues(), 'PUBLISHED')}
-              disabled={isSubmitting}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
-            >
-              Publier
-            </Button>
-          )}
-        </div>
-      </div>
-
       {/* Body */}
-      <div className="flex gap-6 items-start">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
 
         {/* ── Main content area (2/3) ──────────────────────────────────────── */}
-        <div className="flex-1 space-y-5">
+        <div className="w-full min-w-0 flex-1 space-y-5">
 
           {/* Title */}
           <div>
@@ -238,8 +239,15 @@ const ArticleForm: React.FC<ArticleFormProps> = ({ article, onSuccess, onCancel,
         </div>
 
         {/* ── Metadata sidebar (1/3) ───────────────────────────────────────── */}
-        <aside className="w-64 shrink-0 border rounded-lg bg-muted/20">
-          <div className="p-5 space-y-6">
+        <aside className="w-full shrink-0 rounded-2xl bg-secondary/60 lg:w-72">
+          <div className="space-y-6 p-4 sm:p-5">
+
+            {options.length > 0 && (
+              <>
+                <PublicationPicker options={options} value={mode} onChange={setMode} date={date} onDateChange={setDate} />
+                <Separator />
+              </>
+            )}
 
             {/* Read time estimate */}
             <div className="flex items-center gap-2 text-sm text-muted-foreground bg-background rounded-lg px-3 py-2 border">
@@ -390,6 +398,20 @@ const ArticleForm: React.FC<ArticleFormProps> = ({ article, onSuccess, onCancel,
 
           </div>
         </aside>
+      </div>
+
+      <div className="sticky -bottom-6 -mx-6 -mb-6 mt-6 flex items-center justify-end gap-2 border-t bg-background px-6 py-4">
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Annuler
+        </Button>
+        <Button
+          type="button"
+          onClick={() => onSubmit(form.getValues())}
+          disabled={isSubmitting || (mode === 'schedule' && scheduleError(date) !== null)}
+          className="min-w-32"
+        >
+          {isSubmitting ? 'En cours…' : actionLabels[mode]}
+        </Button>
       </div>
     </div>
   );
