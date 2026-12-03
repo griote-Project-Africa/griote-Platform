@@ -8,10 +8,27 @@ import { X, Upload, ImageIcon, Star, Save } from "@/components/icons";
 import { toast } from "sonner";
 import type { AnnouncementFormData } from "./types";
 import RichTextEditor from "../../../components/editor/RichTextEditor";
+import { PublicationPicker, type PublicationMode, type PublicationOption } from "@/components/admin/PublicationPicker";
+import { scheduleError, schedulePresets, toInputValue, toInstant } from "@/lib/schedule";
+import type { AnnouncementStatus } from "../../../types/announcement";
 
 type FormFields = { title: string; content: string };
 
 const MAX_CHARS = 1500;
+
+const NOW: PublicationOption = { value: "now", label: "Publier maintenant", hint: "Visible par tous dès l’enregistrement." };
+const SCHEDULE: PublicationOption = { value: "schedule", label: "Programmer", hint: "Mise en ligne automatique à la date choisie." };
+
+/** What can be decided from the form; nothing while the announcement is online. */
+function publicationOptions(status: AnnouncementStatus): PublicationOption[] {
+  if (status === "DRAFT") return [{ value: "keep", label: "Garder en brouillon", hint: "Visible par l’équipe seulement." }, NOW, SCHEDULE];
+  if (status === "ARCHIVED") return [{ value: "keep", label: "Laisser archivée", hint: "Enregistre sans la remettre en ligne." }, NOW];
+  return [];
+}
+
+const actionLabels: Record<PublicationMode, string> = {
+  keep: "Enregistrer", review: "Enregistrer", now: "Publier", schedule: "Programmer",
+};
 
 interface Props {
   initialValues?: {
@@ -19,6 +36,8 @@ interface Props {
     content: string;
     cover_image_url?: string | null;
     is_featured?: boolean;
+    status?: AnnouncementStatus;
+    scheduled_at?: string | null;
   };
   loading?: boolean;
   onSubmit: (data: AnnouncementFormData) => void;
@@ -30,6 +49,11 @@ export default function AnnouncementForm({ initialValues, loading, onSubmit, onC
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isFeatured, setIsFeatured] = useState(initialValues?.is_featured ?? false);
+
+  const options = publicationOptions(initialValues?.status ?? "DRAFT");
+  const [mode, setMode] = useState<PublicationMode>(initialValues?.scheduled_at ? "schedule" : "keep");
+  const [date, setDate] = useState(() =>
+    initialValues?.scheduled_at ? toInputValue(new Date(initialValues.scheduled_at)) : schedulePresets()[0].value);
 
   const form = useForm<FormFields>({
     defaultValues: {
@@ -68,7 +92,12 @@ export default function AnnouncementForm({ initialValues, loading, onSubmit, onC
     if (!data.title?.trim()) { toast.error("Le titre est requis"); return; }
     const textContent = (data.content ?? "").replace(/<[^>]+>/g, '').trim();
     if (!textContent) { toast.error("Le contenu est requis"); return; }
-    onSubmit({ title: data.title.trim(), content: data.content ?? "", cover, is_featured: isFeatured });
+    const invalidDate = mode === "schedule" ? scheduleError(date) : null;
+    if (invalidDate) { toast.error(invalidDate); return; }
+    onSubmit({
+      title: data.title.trim(), content: data.content ?? "", cover, is_featured: isFeatured,
+      publication: { mode, at: mode === "schedule" ? toInstant(date) : undefined },
+    });
   };
 
   const contentValue = form.watch("content");
@@ -188,6 +217,10 @@ export default function AnnouncementForm({ initialValues, loading, onSubmit, onC
         />
       </div>
 
+      {options.length > 0 && (
+        <PublicationPicker options={options} value={mode} onChange={setMode} date={date} onDateChange={setDate} />
+      )}
+
       {/* Actions */}
       <div className="flex justify-between pt-2 border-t">
         <Button type="button" variant="ghost" onClick={onCancel}>
@@ -196,11 +229,11 @@ export default function AnnouncementForm({ initialValues, loading, onSubmit, onC
         <Button
           type="button"
           onClick={form.handleSubmit(handleSubmit)}
-          disabled={loading}
+          disabled={loading || (mode === "schedule" && scheduleError(date) !== null)}
           className="min-w-28"
         >
           <Save className="h-4 w-4 mr-2" />
-          {loading ? "En cours…" : "Enregistrer"}
+          {loading ? "En cours…" : actionLabels[mode]}
         </Button>
       </div>
     </div>

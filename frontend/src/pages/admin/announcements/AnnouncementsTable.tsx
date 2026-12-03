@@ -1,6 +1,8 @@
 import type { Announcement } from '../../../types/announcement';
-import { Edit, Trash2, RefreshCw, CheckCircle, Archive, Image as ImageIcon } from "@/components/icons";
+import { Edit, Trash2, RefreshCw, CheckCircle, Archive, Calendar, Image as ImageIcon } from "@/components/icons";
 import { StatusBadge, ActionButton } from '@/components/admin';
+import { formatSchedule } from '@/lib/schedule';
+import { stateOf } from './state';
 
 interface Props {
   data: Announcement[];
@@ -8,10 +10,11 @@ interface Props {
   onPublish: (id: number) => void;
   onArchive: (id: number) => void;
   onEdit: (a: Announcement) => void;
+  onSchedule: (a: Announcement) => void;
   onDelete: (id: number) => void;
 }
 
-export default function AnnouncementsTable({ data, onPublish, onArchive, onEdit, onDelete }: Props) {
+export default function AnnouncementsTable({ data, onPublish, onArchive, onEdit, onSchedule, onDelete }: Props) {
   if (!data.length) return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <div className="h-12 w-12 rounded-full bg-muted/30 border border-border flex items-center justify-center mb-4 text-muted-foreground">
@@ -49,7 +52,10 @@ export default function AnnouncementsTable({ data, onPublish, onArchive, onEdit,
                 )}
               </div>
               <div className="flex items-center gap-3 mt-1 flex-wrap">
-                <StatusBadge status={a.status} />
+                <StatusBadge status={stateOf(a)} />
+                {a.scheduled_at && (
+                  <span className="text-[11px] font-medium text-gold-deep">{formatSchedule(a.scheduled_at)}</span>
+                )}
                 <span className="text-[11px] text-muted-foreground">
                   Créée {new Date(a.created_at).toLocaleDateString('fr-FR')}
                 </span>
@@ -66,6 +72,8 @@ export default function AnnouncementsTable({ data, onPublish, onArchive, onEdit,
           <div className="flex items-center gap-1 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 sm:transition-opacity">
             {a.status === 'DRAFT' &&
               <ActionButton icon={<CheckCircle className="h-3.5 w-3.5" />} title="Publier"    onClick={() => onPublish(a.announcement_id)} variant="success" />}
+            {a.status === 'DRAFT' &&
+              <ActionButton icon={<Calendar className="h-3.5 w-3.5" />} title={a.scheduled_at ? 'Modifier la programmation' : 'Programmer'} onClick={() => onSchedule(a)} variant="info" />}
             {a.status === 'PUBLISHED' &&
               <ActionButton icon={<Archive     className="h-3.5 w-3.5" />} title="Archiver"   onClick={() => onArchive(a.announcement_id)} variant="warning" />}
             {a.status === 'ARCHIVED' &&
