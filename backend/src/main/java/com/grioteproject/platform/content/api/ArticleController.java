@@ -2,6 +2,7 @@ package com.grioteproject.platform.content.api;
 
 import com.grioteproject.platform.content.api.dto.ArticleResponse;
 import com.grioteproject.platform.content.api.dto.CountResponse;
+import com.grioteproject.platform.content.api.dto.ScheduleRequest;
 import com.grioteproject.platform.content.application.ArticleChanges;
 import com.grioteproject.platform.content.application.ArticleDraft;
 import com.grioteproject.platform.content.application.ArticleFilter;
@@ -14,6 +15,8 @@ import com.grioteproject.platform.shared.publication.Viewer;
 import com.grioteproject.platform.shared.security.CurrentAccount;
 import com.grioteproject.platform.shared.web.FormFields;
 import com.grioteproject.platform.storage.api.Uploads;
+
+import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -147,6 +150,18 @@ public class ArticleController {
     @PreAuthorize("hasRole('ADMIN')")
     public ArticleResponse unarchive(@PathVariable Long id) {
         return ArticleResponse.of(reviews.unarchive(id));
+    }
+
+    @PatchMapping("/{id}/schedule")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ArticleResponse schedule(@PathVariable Long id, @Valid @RequestBody ScheduleRequest request) {
+        return ArticleResponse.of(reviews.schedule(id, request.scheduledAt()));
+    }
+
+    @PatchMapping("/{id}/unschedule")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ArticleResponse unschedule(@PathVariable Long id) {
+        return ArticleResponse.of(reviews.unschedule(id));
     }
 
     private static ArticleFilter filter(Viewer viewer, String status, String kind, String categoryId, String authorId) {

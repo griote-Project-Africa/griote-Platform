@@ -1,6 +1,7 @@
 package com.grioteproject.platform.content.api;
 
 import com.grioteproject.platform.content.api.dto.AnnouncementResponse;
+import com.grioteproject.platform.content.api.dto.ScheduleRequest;
 import com.grioteproject.platform.content.application.AnnouncementChanges;
 import com.grioteproject.platform.content.application.AnnouncementDraft;
 import com.grioteproject.platform.content.application.AnnouncementService;
@@ -8,6 +9,8 @@ import com.grioteproject.platform.shared.dto.MessageResponse;
 import com.grioteproject.platform.shared.security.CurrentAccount;
 import com.grioteproject.platform.shared.web.FormFields;
 import com.grioteproject.platform.storage.api.Uploads;
+
+import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -91,6 +95,18 @@ public class AnnouncementController {
     @PreAuthorize("hasRole('ADMIN')")
     public AnnouncementResponse archive(@PathVariable Long id) {
         return AnnouncementResponse.of(announcements.archive(id));
+    }
+
+    @PatchMapping("/{id}/schedule")
+    @PreAuthorize("hasRole('ADMIN')")
+    public AnnouncementResponse schedule(@PathVariable Long id, @Valid @RequestBody ScheduleRequest request) {
+        return AnnouncementResponse.of(announcements.schedule(id, request.scheduledAt()));
+    }
+
+    @PatchMapping("/{id}/unschedule")
+    @PreAuthorize("hasRole('ADMIN')")
+    public AnnouncementResponse unschedule(@PathVariable Long id) {
+        return AnnouncementResponse.of(announcements.unschedule(id));
     }
 
     @DeleteMapping("/{id}")
