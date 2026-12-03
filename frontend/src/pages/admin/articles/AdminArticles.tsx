@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Plus, Edit, Trash2, CheckCircle, XCircle, Archive, FileText, Loader2 } from "@/components/icons";
+import { Plus, Edit, Trash2, CheckCircle, XCircle, Archive, Calendar, FileText, Loader2 } from "@/components/icons";
+import { ScheduleDialog } from '@/components/admin/ScheduleDialog';
+import { apiMessage } from '@/lib/errors';
+import { formatSchedule } from '@/lib/schedule';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '../../../components/ui/dialog';
@@ -9,7 +12,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import ArticleForm from './ArticleForm';
 import {
-  getArticles, approveArticle, rejectArticle, archiveArticle, deleteArticle,
+  getArticles, approveArticle, rejectArticle, archiveArticle, deleteArticle, scheduleArticle, unscheduleArticle,
 } from '../../../services/article.service';
 import type { Article, ArticleStatus } from '../../../types/article';
 import {
@@ -22,11 +25,16 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { editorialPhoto } from '@/lib/photos';
 
-type StatusFilter = 'all' | ArticleStatus;
+type ArticleState = ArticleStatus | 'SCHEDULED';
+type StatusFilter = 'all' | ArticleState;
+
+/** A planned article keeps its status on the server; here it counts as scheduled. */
+const stateOf = (article: Article): ArticleState => (article.scheduled_at ? 'SCHEDULED' : article.status);
 
 const STATUS_TABS = [
   { key: 'all',       label: 'Tous' },
   { key: 'PENDING',   label: 'En attente' },
+  { key: 'SCHEDULED', label: 'Programmés' },
   { key: 'PUBLISHED', label: 'Publiés' },
   { key: 'DRAFT',     label: 'Brouillons' },
   { key: 'REJECTED',  label: 'Rejetés' },
@@ -39,6 +47,7 @@ export default function AdminArticles() {
   const [isFormOpen, setIsFormOpen]     = useState(false);
   const [selectedArticle, setSelectedArticle] = useState<Article | undefined>(undefined);
   const [deleteTarget, setDeleteTarget] = useState<Article | null>(null);
+  const [planTarget, setPlanTarget] = useState<Article | null>(null);
 
   const qc = useQueryClient();
 
@@ -67,6 +76,16 @@ export default function AdminArticles() {
     onError: () => toast.error("Impossible d'archiver l'article"),
   });
 
+  const scheduleMut = useMutation({
+    mutationFn: ({ id, at }: { id: number; at: string | null }) => (at ? scheduleArticle(id, at) : unscheduleArticle(id)),
+    onSuccess: (_, { at }) => {
+      invalidate();
+      toast.success(at ? `Publication programmée ${formatSchedule(at)}` : 'Programmation annulée');
+      setPlanTarget(null);
+    },
+    onError: (error) => toast.error(apiMessage(error, 'Impossible de modifier la programmation')),
+  });
+
   const deleteMut = useMutation({
     mutationFn: deleteArticle,
     onSuccess: () => { invalidate(); toast.success('Article supprimé'); setDeleteTarget(null); },
@@ -81,10 +100,10 @@ export default function AdminArticles() {
       a.author?.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       a.author?.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       a.category?.name.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchSearch && (statusFilter === 'all' || a.status === statusFilter);
+    return matchSearch && (statusFilter === 'all' || stateOf(a) === statusFilter);
   });
 
-  const count = (s: string) => s === 'all' ? articles.length : articles.filter(a => a.status === s).length;
+  const count = (s: string) => s === 'all' ? articles.length : articles.filter(a => stateOf(a) === s).length;
 
   return (
     <div>
@@ -145,7 +164,10 @@ export default function AdminArticles() {
                       )}
                       <div>
                         <p className="font-medium text-sm text-foreground leading-tight">{article.title}</p>
-                        <span className="mt-1.5 inline-block sm:hidden"><StatusBadge status={article.status} /></span>
+                        <span className="mt-1.5 inline-block sm:hidden"><StatusBadge status={stateOf(article)} /></span>
+                        {article.scheduled_at && (
+                          <p className="mt-1 text-xs text-gold-deep sm:hidden">{formatSchedule(article.scheduled_at)}</p>
+                        )}
                         {article.subtitle && (
                           <p className="text-xs text-muted-foreground line-clamp-1 max-w-[18rem]">{article.subtitle}</p>
                         )}
@@ -160,11 +182,15 @@ export default function AdminArticles() {
                   <AdminTableCell className="hidden lg:table-cell">
                     <span className="text-xs text-muted-foreground">{article.category?.name ?? '—'}</span>
                   </AdminTableCell>
-                  <AdminTableCell className="hidden sm:table-cell"><StatusBadge status={article.status} /></AdminTableCell>
+                  <AdminTableCell className="hidden sm:table-cell"><StatusBadge status={stateOf(article)} /></AdminTableCell>
                   <AdminTableCell className="hidden sm:table-cell">
-                    <span className="text-xs text-muted-foreground">
-                      {new Date(article.created_at).toLocaleDateString('fr-FR')}
-                    </span>
+                    {article.scheduled_at ? (
+                      <span className="text-xs font-medium text-gold-deep">{formatSchedule(article.scheduled_at)}</span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(article.created_at).toLocaleDateString('fr-FR')}
+                      </span>
+                    )}
                   </AdminTableCell>
                   <AdminTableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
@@ -172,6 +198,13 @@ export default function AdminArticles() {
                         <ActionButton icon={<CheckCircle className="h-3.5 w-3.5" />} title="Approuver" onClick={() => approveMut.mutate(article.article_id)} variant="success" />
                         <ActionButton icon={<XCircle    className="h-3.5 w-3.5" />} title="Rejeter"   onClick={() => rejectMut.mutate(article.article_id)}  variant="danger" />
                       </>}
+                      {(article.status === 'DRAFT' || article.status === 'PENDING') &&
+                        <ActionButton
+                          icon={<Calendar className="h-3.5 w-3.5" />}
+                          title={article.scheduled_at ? 'Modifier la programmation' : 'Programmer'}
+                          onClick={() => setPlanTarget(article)}
+                          variant="info"
+                        />}
                       {article.status === 'PUBLISHED' &&
                         <ActionButton icon={<Archive className="h-3.5 w-3.5" />} title="Archiver" onClick={() => archiveMut.mutate(article.article_id)} variant="warning" />}
                       <ActionButton
@@ -210,6 +243,17 @@ export default function AdminArticles() {
           />
         </DialogContent>
       </Dialog>
+
+      {planTarget && (
+        <ScheduleDialog
+          title={planTarget.title}
+          current={planTarget.scheduled_at}
+          pending={scheduleMut.isPending}
+          onClose={() => setPlanTarget(null)}
+          onSchedule={at => scheduleMut.mutate({ id: planTarget.article_id, at })}
+          onUnschedule={() => scheduleMut.mutate({ id: planTarget.article_id, at: null })}
+        />
+      )}
 
       {/* Delete confirm */}
       <AlertDialog open={!!deleteTarget} onOpenChange={open => !open && setDeleteTarget(null)}>
