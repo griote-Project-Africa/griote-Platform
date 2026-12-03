@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Search, Edit, Trash2, CheckCircle, XCircle, Archive, FileText, Loader2 } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, CheckCircle, XCircle, Archive, FileText, Loader2 } from "@/components/icons";
 import { Input } from '../../../components/ui/input';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,

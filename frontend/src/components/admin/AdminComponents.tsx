@@ -1,110 +1,64 @@
-import { cn } from '@/lib/utils';
-import { TrendingUp, TrendingDown } from 'lucide-react';
+import type { ReactNode } from "react"
 
-// ── Design tokens ──────────────────────────────────────────────────────────
-export const STATUS_CLASSES = {
-  PUBLISHED: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25',
-  PENDING:   'bg-amber-500/15  text-amber-400  border border-amber-500/25',
-  REJECTED:  'bg-red-500/15    text-red-400    border border-red-500/25',
-  ARCHIVED:  'bg-slate-500/15  text-slate-400  border border-slate-500/25',
-  DRAFT:     'bg-muted/50      text-muted-foreground border border-border',
-} as const;
+import { StatusBadge } from "@/components/brand/StatusBadge"
+import { Search, TrendingDown, TrendingUp } from "@/components/icons"
+import { initials } from "@/lib/assets"
+import { cn } from "@/lib/utils"
 
-export const STATUS_LABEL: Record<string, string> = {
-  PUBLISHED: 'Publié',
-  PENDING:   'En attente',
-  REJECTED:  'Rejeté',
-  ARCHIVED:  'Archivé',
-  DRAFT:     'Brouillon',
-};
+export { StatusBadge }
 
-/* ─────────────────────────────────────────
-   StatusBadge  (shared across all admin sections)
-───────────────────────────────────────── */
-export function StatusBadge({ status }: { status: string }) {
-  const cls = STATUS_CLASSES[status as keyof typeof STATUS_CLASSES] ?? STATUS_CLASSES.DRAFT;
-  return (
-    <span className={cn('inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full tracking-wide', cls)}>
-      {STATUS_LABEL[status] ?? status}
-    </span>
-  );
-}
-
-/* ─────────────────────────────────────────
-   AdminPageHeader
-───────────────────────────────────────── */
 interface AdminPageHeaderProps {
-  title: string;
-  description?: string;
-  action?: React.ReactNode;
-  className?: string;
+  title: string
+  description?: string
+  action?: ReactNode
+  className?: string
 }
 
 export function AdminPageHeader({ title, description, action, className }: AdminPageHeaderProps) {
   return (
-    <div className={cn('flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-8', className)}>
+    <div className={cn("mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div>
-        <h1 className="text-xl font-bold text-foreground tracking-tight">{title}</h1>
-        {description && (
-          <p className="text-muted-foreground mt-1 text-sm">{description}</p>
-        )}
+        <h1 className="text-[1.75rem] sm:text-3xl">{title}</h1>
+        {description && <p className="mt-1.5 text-muted-foreground">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>
-  );
+  )
 }
 
-/* ─────────────────────────────────────────
-   AdminStatsCard
-───────────────────────────────────────── */
 interface AdminStatsCardProps {
-  title: string;
-  value: string | number;
-  description?: string;
-  icon: React.ReactNode;
-  iconColor?: string;
-  accentColor?: string;
-  trend?: { value: number; isPositive: boolean };
-  onClick?: () => void;
-  active?: boolean;
+  title: string
+  value: string | number
+  description?: string
+  icon: ReactNode
+  iconColor?: string
+  accentColor?: string
+  trend?: { value: number; isPositive: boolean }
+  onClick?: () => void
+  active?: boolean
 }
 
-export function AdminStatsCard({
-  title, value, description, icon, iconColor, accentColor, trend, onClick, active,
-}: AdminStatsCardProps) {
-  const Tag = onClick ? 'button' : 'div';
+/** A figure of the dashboard. The colour props of the previous design are accepted and ignored: the palette is the Foundation's. */
+export function AdminStatsCard({ title, value, description, icon, trend, onClick, active }: AdminStatsCardProps) {
+  const Tag = onClick ? "button" : "div"
   return (
     <Tag
       onClick={onClick}
       className={cn(
-        'relative w-full text-left bg-card border border-border rounded-xl p-5 shadow-sm transition-all duration-150 overflow-hidden',
-        onClick && 'hover:border-border/80 hover:-translate-y-0.5 hover:shadow-md cursor-pointer',
-        active && 'border-amber-500/40 bg-amber-500/5',
+        "relative w-full overflow-hidden rounded-2xl border bg-card p-5 text-left transition-[transform,border-color,box-shadow] duration-300 ease-out-expo",
+        active ? "border-primary" : "border-border",
+        onClick && "cursor-pointer hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_14px_30px_-20px_rgba(12,16,51,0.4)] active:scale-[0.99]",
       )}
     >
-      {/* Left accent line */}
-      {accentColor && (
-        <span
-          className="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-xl"
-          style={{ background: accentColor }}
-        />
-      )}
       <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-            {title}
-          </p>
-          <p className="text-2xl font-bold text-foreground tracking-tight truncate">{value}</p>
-          {description && (
-            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+        <div className="min-w-0 flex-1">
+          <p className="mb-2 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">{title}</p>
+          <p className="text-display truncate text-3xl text-ink tabular-nums">{value}</p>
+          {(description || trend) && (
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
               {trend && (
-                <span className={cn(
-                  'inline-flex items-center gap-0.5 font-semibold',
-                  trend.isPositive ? 'text-emerald-400' : 'text-red-400',
-                )}>
-                  {trend.isPositive
-                    ? <TrendingUp className="h-3 w-3" />
-                    : <TrendingDown className="h-3 w-3" />}
+                <span className={cn("inline-flex items-center gap-0.5 font-semibold", trend.isPositive ? "text-success" : "text-destructive")}>
+                  {trend.isPositive ? <TrendingUp className="size-4" /> : <TrendingDown className="size-4" />}
                   {Math.abs(trend.value)}%
                 </span>
               )}
@@ -112,247 +66,188 @@ export function AdminStatsCard({
             </p>
           )}
         </div>
-        <div
-          className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0${!iconColor ? ' bg-primary/10' : ''}`}
-          style={{ background: iconColor ? `${iconColor}22` : undefined }}
-        >
-          <span style={{ color: iconColor }}>{icon}</span>
-        </div>
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-soft text-primary [&_svg]:size-5">{icon}</span>
       </div>
     </Tag>
-  );
+  )
 }
 
-/* ─────────────────────────────────────────
-   AdminCard (generic section container)
-───────────────────────────────────────── */
 interface AdminCardProps {
-  title?: string;
-  description?: string;
-  children: React.ReactNode;
-  className?: string;
-  icon?: React.ReactNode;
-  action?: React.ReactNode;
-  noPadding?: boolean;
+  title?: string
+  description?: string
+  children: ReactNode
+  className?: string
+  icon?: ReactNode
+  action?: ReactNode
+  noPadding?: boolean
 }
 
 export function AdminCard({ title, description, children, className, icon, action, noPadding }: AdminCardProps) {
   return (
-    <div className={cn('bg-card border border-border rounded-xl shadow-sm overflow-hidden', className)}>
+    <section className={cn("overflow-hidden rounded-2xl border border-border bg-card", className)}>
       {(title || action) && (
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            {icon && (
-              <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                {icon}
-              </div>
-            )}
+            {icon && <span className="grid size-9 place-items-center rounded-lg bg-blue-soft text-primary [&_svg]:size-[1.1rem]">{icon}</span>}
             <div>
-              {title && <p className="text-sm font-semibold text-foreground">{title}</p>}
-              {description && <p className="text-xs text-muted-foreground mt-0.5">{description}</p>}
+              {title && <h2 className="font-sans text-base font-semibold tracking-normal">{title}</h2>}
+              {description && <p className="text-sm text-muted-foreground">{description}</p>}
             </div>
           </div>
           {action && <div>{action}</div>}
         </div>
       )}
-      <div className={noPadding ? '' : 'p-6'}>{children}</div>
-    </div>
-  );
+      <div className={noPadding ? "" : "p-5 sm:p-6"}>{children}</div>
+    </section>
+  )
 }
 
-/* ─────────────────────────────────────────
-   AdminEmptyState
-───────────────────────────────────────── */
 interface AdminEmptyStateProps {
-  title: string;
-  description?: string;
-  icon?: React.ReactNode;
-  action?: React.ReactNode;
+  title: string
+  description?: string
+  icon?: ReactNode
+  action?: ReactNode
 }
 
 export function AdminEmptyState({ title, description, icon, action }: AdminEmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
-      {icon && (
-        <div className="h-14 w-14 rounded-full bg-muted/40 border border-border flex items-center justify-center mb-5 text-muted-foreground">
-          {icon}
-        </div>
-      )}
-      <h3 className="text-sm font-semibold text-foreground mb-2">{title}</h3>
-      {description && (
-        <p className="text-xs text-muted-foreground mb-5 max-w-sm leading-relaxed">{description}</p>
-      )}
-      {action && <div>{action}</div>}
+    <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+      {icon && <span className="grid size-14 place-items-center rounded-full bg-secondary text-muted-foreground [&_svg]:size-6">{icon}</span>}
+      <h3 className="text-display text-xl">{title}</h3>
+      {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
+      {action}
     </div>
-  );
+  )
 }
 
-/* ─────────────────────────────────────────
-   AdminTable primitives
-───────────────────────────────────────── */
-interface TableProps { children: React.ReactNode; className?: string }
+interface TableProps {
+  children: ReactNode
+  className?: string
+}
 
 export function AdminTable({ children, className }: TableProps) {
   return (
-    <div className={cn('rounded-xl border border-border bg-card overflow-hidden shadow-sm', className)}>
+    <div className={cn("overflow-hidden rounded-2xl border border-border bg-card", className)}>
       <div className="overflow-x-auto">
         <table className="w-full">{children}</table>
       </div>
     </div>
-  );
+  )
 }
 
-export function AdminTableHeader({ children }: { children: React.ReactNode }) {
-  return <thead className="bg-muted/40 border-b border-border">{children}</thead>;
+export function AdminTableHeader({ children }: { children: ReactNode }) {
+  return <thead className="border-b border-border bg-secondary/60">{children}</thead>
 }
 
-export function AdminTableBody({ children }: { children: React.ReactNode }) {
-  return <tbody className="divide-y divide-border/60">{children}</tbody>;
+export function AdminTableBody({ children }: { children: ReactNode }) {
+  return <tbody className="divide-y divide-border">{children}</tbody>
 }
 
 export function AdminTableRow({ children, className }: TableProps) {
-  return (
-    <tr className={cn('hover:bg-muted/20 transition-colors duration-100', className)}>
-      {children}
-    </tr>
-  );
+  return <tr className={cn("transition-colors hover:bg-secondary/40", className)}>{children}</tr>
 }
 
 export function AdminTableHead({ children, className }: TableProps) {
-  return (
-    <th className={cn('px-4 py-3 text-left text-[10px] font-semibold text-muted-foreground uppercase tracking-widest', className)}>
-      {children}
-    </th>
-  );
+  return <th className={cn("px-4 py-3 text-left text-xs font-semibold tracking-[0.12em] whitespace-nowrap text-muted-foreground uppercase", className)}>{children}</th>
 }
 
 export function AdminTableCell({ children, className }: TableProps) {
-  return (
-    <td className={cn('px-4 py-3.5 text-sm text-foreground', className)}>
-      {children}
-    </td>
-  );
+  return <td className={cn("px-4 py-3.5 text-sm", className)}>{children}</td>
 }
 
-/* ─────────────────────────────────────────
-   ActionButton  (icon-only with hover ring)
-───────────────────────────────────────── */
 interface ActionButtonProps {
-  icon: React.ReactNode;
-  title: string;
-  onClick: () => void;
-  variant?: 'default' | 'danger' | 'success' | 'warning' | 'info';
-  disabled?: boolean;
+  icon: ReactNode
+  title: string
+  onClick: () => void
+  variant?: "default" | "danger" | "success" | "warning" | "info"
+  disabled?: boolean
 }
 
-const VARIANT_STYLES = {
-  default:  'text-muted-foreground hover:text-foreground hover:bg-muted/60 border-border/60',
-  danger:   'text-red-400 hover:text-red-300 hover:bg-red-500/15 border-red-500/20',
-  success:  'text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/15 border-emerald-500/20',
-  warning:  'text-amber-400 hover:text-amber-300 hover:bg-amber-500/15 border-amber-500/20',
-  info:     'text-blue-400 hover:text-blue-300 hover:bg-blue-500/15 border-blue-500/20',
-} as const;
+const actionStyles = {
+  default: "text-muted-foreground hover:bg-secondary hover:text-foreground",
+  danger: "text-destructive hover:bg-destructive/10",
+  success: "text-success hover:bg-success/10",
+  warning: "text-warning hover:bg-warning/10",
+  info: "text-primary hover:bg-blue-soft",
+} as const
 
-export function ActionButton({ icon, title, onClick, variant = 'default', disabled }: ActionButtonProps) {
+export function ActionButton({ icon, title, onClick, variant = "default", disabled }: ActionButtonProps) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={cn(
-        'h-8 w-8 flex items-center justify-center rounded-lg border transition-all duration-100 disabled:opacity-40 disabled:cursor-not-allowed',
-        VARIANT_STYLES[variant],
-      )}
+      aria-label={title}
+      className={cn("grid size-9 place-items-center rounded-lg transition-[background-color,color,transform] duration-150 active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-[1.1rem]", actionStyles[variant])}
     >
-      <span className="h-3.5 w-3.5 flex items-center justify-center">{icon}</span>
+      {icon}
     </button>
-  );
+  )
 }
 
-/* ─────────────────────────────────────────
-   GoldButton  (primary CTA)
-───────────────────────────────────────── */
 interface GoldButtonProps {
-  children: React.ReactNode;
-  onClick?: () => void;
-  disabled?: boolean;
-  type?: 'button' | 'submit';
-  size?: 'sm' | 'md';
-  className?: string;
-  icon?: React.ReactNode;
+  children: ReactNode
+  onClick?: () => void
+  disabled?: boolean
+  type?: "button" | "submit"
+  size?: "sm" | "md"
+  className?: string
+  icon?: ReactNode
 }
 
-export function GoldButton({ children, onClick, disabled, type = 'button', size = 'md', className, icon }: GoldButtonProps) {
+/** The main action of a screen: gold on ink, the colours of the logo. */
+export function GoldButton({ children, onClick, disabled, type = "button", size = "md", className, icon }: GoldButtonProps) {
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'inline-flex items-center gap-2 font-semibold rounded-lg transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed',
-        size === 'md' ? 'px-4 py-2 text-sm' : 'px-3 py-1.5 text-xs',
-        'bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 hover:text-amber-300',
+        "inline-flex items-center justify-center gap-2 rounded-lg bg-accent font-semibold text-accent-foreground transition-[transform,background-color] duration-200 hover:bg-accent/85 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-[1.05rem]",
+        size === "md" ? "h-10 px-4 text-[0.92rem]" : "h-8 px-3 text-[0.84rem]",
         className,
       )}
     >
-      {icon && <span className="h-4 w-4 flex items-center justify-center">{icon}</span>}
+      {icon}
       {children}
     </button>
-  );
+  )
 }
 
-/* ─────────────────────────────────────────
-   SearchInput  (with icon prefix)
-───────────────────────────────────────── */
 interface SearchInputProps {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  className?: string;
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  className?: string
 }
 
-export function SearchInput({ value, onChange, placeholder = 'Rechercher...', className }: SearchInputProps) {
+export function SearchInput({ value, onChange, placeholder = "Rechercher…", className }: SearchInputProps) {
   return (
-    <div className={cn('relative', className)}>
-      <svg
-        className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none"
-        xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-      >
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-          d="M21 21l-4.35-4.35M16.5 10.5a6 6 0 11-12 0 6 6 0 0112 0z" />
-      </svg>
+    <label className={cn("relative block", className)}>
+      <Search className="pointer-events-none absolute top-1/2 left-3.5 size-[1.1rem] -translate-y-1/2 text-muted-foreground" />
       <input
-        type="text"
+        type="search"
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full pl-9 pr-4 py-2 text-sm bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/50 transition"
+        aria-label={placeholder}
+        className="h-11 w-full rounded-lg border border-input bg-card pr-4 pl-10 text-base outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/80 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/20 md:text-[0.95rem]"
       />
-    </div>
-  );
+    </label>
+  )
 }
 
-/* ─────────────────────────────────────────
-   UserAvatar
-───────────────────────────────────────── */
-const AVATAR_COLORS = [
-  'hsl(217 91% 55%)', 'hsl(142 71% 38%)', 'hsl(258 90% 55%)',
-  'hsl(43 96% 50%)',  'hsl(189 94% 38%)', 'hsl(0 84% 55%)',
-  'hsl(330 81% 55%)', 'hsl(168 76% 38%)',
-];
+const avatarColors = ["bg-primary", "bg-ink", "bg-gold-deep", "bg-success", "bg-destructive"]
 
-export function UserAvatar({ firstName, lastName, size = 8 }: {
-  firstName: string; lastName: string; size?: number;
-}) {
-  const code = (firstName.charCodeAt(0) || 0) + (lastName.charCodeAt(0) || 0);
-  const color = AVATAR_COLORS[code % AVATAR_COLORS.length];
-  const initials = `${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase();
+export function UserAvatar({ firstName, lastName, size = 8 }: { firstName: string; lastName: string; size?: number }) {
+  const color = avatarColors[((firstName.charCodeAt(0) || 0) + (lastName.charCodeAt(0) || 0)) % avatarColors.length]
   return (
-    <div
-      className={`h-${size} w-${size} rounded-full flex items-center justify-center text-white font-bold text-xs shrink-0`}
-      style={{ background: color }}
+    <span
+      className={cn("grid shrink-0 place-items-center rounded-full text-xs font-semibold text-white", color)}
+      // The size is a number chosen by the caller: Tailwind cannot generate a class for a value it only learns at runtime.
+      style={{ width: `${size * 0.25}rem`, height: `${size * 0.25}rem` }}
     >
-      {initials}
-    </div>
-  );
+      {initials(firstName, lastName)}
+    </span>
+  )
 }

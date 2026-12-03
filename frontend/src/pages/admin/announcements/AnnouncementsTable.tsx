@@ -1,5 +1,5 @@
 import type { Announcement } from '../../../types/announcement';
-import { Edit, Trash2, RefreshCw, CheckCircle, Archive, Image as ImageIcon } from 'lucide-react';
+import { Edit, Trash2, RefreshCw, CheckCircle, Archive, Image as ImageIcon } from "@/components/icons";
 import { StatusBadge, ActionButton } from '@/components/admin';
 
 interface Props {

@@ -10,7 +10,7 @@ import { Separator } from '../../../components/ui/separator';
 import {
   X, Upload, ImageIcon, Tag as TagIcon, FolderOpen, Clock, FileText,
   BookOpen, Send, Save,
-} from 'lucide-react';
+} from "@/components/icons";
 import { toast } from 'sonner';
 import { createArticle, updateArticle } from '../../../services/article.service';
 import { getCategories } from '../../../services/category.service';

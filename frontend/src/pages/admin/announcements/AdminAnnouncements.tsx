@@ -11,7 +11,7 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
 } from '../../../components/ui/dialog';
-import { Plus, Megaphone, Loader2 } from 'lucide-react';
+import { Plus, Megaphone, Loader2 } from "@/components/icons";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import AnnouncementsTable from './AnnouncementsTable';

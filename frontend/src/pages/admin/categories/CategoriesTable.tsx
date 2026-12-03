@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import type { Category } from "../../../services/admin.service"
-import { Edit, Trash2, Loader2 } from "lucide-react"
+import { Edit, Trash2, Loader2 } from "@/components/icons"
 
 interface Props {
   data: Category[]

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Shield, ShieldCheck, Trash2 } from 'lucide-react';
+import { Shield, ShieldCheck, Trash2 } from "@/components/icons";
 import type { UsersListResponse } from '../../../services/admin.service';
 import {
   AdminTable, AdminTableHeader, AdminTableBody, AdminTableRow, AdminTableHead, AdminTableCell,

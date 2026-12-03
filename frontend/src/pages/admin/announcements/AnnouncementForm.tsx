@@ -4,7 +4,7 @@ import { Button } from "../../../components/ui/button";
 import { Label } from "../../../components/ui/label";
 import { Switch } from "../../../components/ui/switch";
 import { useForm } from "react-hook-form";
-import { X, Upload, ImageIcon, Star, Save } from "lucide-react";
+import { X, Upload, ImageIcon, Star, Save } from "@/components/icons";
 import { toast } from "sonner";
 import type { AnnouncementFormData } from "./types";
 import RichTextEditor from "../../../components/editor/RichTextEditor";

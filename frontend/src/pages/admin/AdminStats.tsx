@@ -6,8 +6,8 @@ import {
 } from 'recharts';
 import {
   Activity, Download, Users, AlertTriangle, TrendingUp, TrendingDown,
-  Globe, Zap, RefreshCw, ChevronDown,
-} from 'lucide-react';
+  Globe, Zap, RefreshCw,
+} from "@/components/icons";
 import { AdminPageHeader } from '@/components/admin';
 import * as A from '@/services/analytics.service';
 
@@ -54,8 +54,8 @@ function KpiCard({
       {delta !== undefined && !loading && (
         <div className="flex items-center gap-1 text-xs">
           {up
-            ? <TrendingUp size={12} style={{ color: C.green }} />
-            : <TrendingDown size={12} style={{ color: C.red }} />}
+            ? <TrendingUp width={12} height={12} style={{ color: C.green }} />
+            : <TrendingDown width={12} height={12} style={{ color: C.red }} />}
           <span style={{ color: up ? C.green : C.red }}>
             {up ? '+' : ''}{delta}% vs période préc.
           </span>
@@ -213,12 +213,12 @@ function ErrorTable({ data }: { data: A.RecentError[] }) {
 type TabKey = 'overview' | 'activite' | 'contenu' | 'geo' | 'performance' | 'erreurs';
 
 const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-  { key: 'overview',     label: 'Vue d\'ensemble', icon: <Activity size={14} /> },
-  { key: 'activite',     label: 'Activité',         icon: <TrendingUp size={14} /> },
-  { key: 'contenu',      label: 'Contenu',           icon: <Download size={14} /> },
-  { key: 'geo',          label: 'Géographie',        icon: <Globe size={14} /> },
-  { key: 'performance',  label: 'Performance',       icon: <Zap size={14} /> },
-  { key: 'erreurs',      label: 'Erreurs',           icon: <AlertTriangle size={14} /> },
+  { key: 'overview',     label: 'Vue d\'ensemble', icon: <Activity width={14} height={14} /> },
+  { key: 'activite',     label: 'Activité',         icon: <TrendingUp width={14} height={14} /> },
+  { key: 'contenu',      label: 'Contenu',           icon: <Download width={14} height={14} /> },
+  { key: 'geo',          label: 'Géographie',        icon: <Globe width={14} height={14} /> },
+  { key: 'performance',  label: 'Performance',       icon: <Zap width={14} height={14} /> },
+  { key: 'erreurs',      label: 'Erreurs',           icon: <AlertTriangle width={14} height={14} /> },
 ];
 
 export default function AdminStats() {
@@ -265,7 +265,7 @@ export default function AdminStats() {
             disabled={flushMut.isPending}
             className="flex items-center gap-2 px-3 py-1.5 text-xs rounded-lg border border-border hover:bg-muted/40 transition text-muted-foreground"
           >
-            <RefreshCw size={12} className={flushMut.isPending ? 'animate-spin' : ''} />
+            <RefreshCw width={12} height={12} className={flushMut.isPending ? 'animate-spin' : ''} />
             Vider le cache
           </button>
         }
@@ -319,14 +319,14 @@ export default function AdminStats() {
               label="Téléchargements 24h"
               value={kpi?.downloads24h ?? '—'}
               delta={kpi?.downloads24hDelta}
-              icon={<Download size={16} />}
+              icon={<Download width={16} height={16} />}
               color={C.blue}
               loading={overview.isLoading}
             />
             <KpiCard
               label="Utilisateurs actifs 24h"
               value={kpi?.activeUsers24h ?? '—'}
-              icon={<Users size={16} />}
+              icon={<Users width={16} height={16} />}
               color={C.green}
               loading={overview.isLoading}
             />
@@ -334,14 +334,14 @@ export default function AdminStats() {
               label="Nouvelles inscriptions 7j"
               value={kpi?.newSignups7d ?? '—'}
               delta={kpi?.newSignups7dDelta}
-              icon={<TrendingUp size={16} />}
+              icon={<TrendingUp width={16} height={16} />}
               color={C.purple}
               loading={overview.isLoading}
             />
             <KpiCard
               label="Erreurs (1h)"
               value={kpi?.errorsCount1h ?? '—'}
-              icon={<AlertTriangle size={16} />}
+              icon={<AlertTriangle width={16} height={16} />}
               color={kpi?.errorsCount1h ? C.red : C.muted}
               loading={overview.isLoading}
             />
@@ -467,7 +467,7 @@ export default function AdminStats() {
                       <p className="text-xs text-muted-foreground">{d.unique_downloaders} dl uniques</p>
                     </div>
                     <div className="flex items-center gap-1 text-sm font-semibold" style={{ color: C.blue }}>
-                      <Download size={12} />
+                      <Download width={12} height={12} />
                       {d.download_count}
                     </div>
                   </div>
@@ -487,7 +487,7 @@ export default function AdminStats() {
                       <p className="text-sm font-medium truncate">{a.title}</p>
                     </div>
                     <div className="flex items-center gap-1 text-sm font-semibold" style={{ color: C.purple }}>
-                      <Activity size={12} />
+                      <Activity width={12} height={12} />
                       {a.view_count}
                     </div>
                   </div>
@@ -553,13 +553,13 @@ export default function AdminStats() {
           {errRate.data && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <KpiCard label="Taux d'erreur" value={`${errRate.data.error_rate}%`}
-                icon={<AlertTriangle size={16} />} color={errRate.data.error_rate > 5 ? C.red : C.green} />
+                icon={<AlertTriangle width={16} height={16} />} color={errRate.data.error_rate > 5 ? C.red : C.green} />
               <KpiCard label="Erreurs HTTP 4xx" value={errRate.data.http_errors}
-                icon={<AlertTriangle size={16} />} color={C.amber} />
+                icon={<AlertTriangle width={16} height={16} />} color={C.amber} />
               <KpiCard label="Requêtes totales" value={errRate.data.total_requests}
-                icon={<Activity size={16} />} color={C.blue} />
+                icon={<Activity width={16} height={16} />} color={C.blue} />
               <KpiCard label="Événements erreur" value={errRate.data.errors}
-                icon={<AlertTriangle size={16} />} color={C.red} />
+                icon={<AlertTriangle width={16} height={16} />} color={C.red} />
             </div>
           )}
           <SectionCard title="Erreurs récentes (HTTP ≥ 400)">

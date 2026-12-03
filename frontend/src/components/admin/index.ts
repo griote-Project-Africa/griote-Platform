@@ -9,7 +9,5 @@ export {
   SearchInput,
   StatusBadge,
   UserAvatar,
-  STATUS_CLASSES,
-  STATUS_LABEL,
 } from './AdminComponents';
 export { default as AdminLayout } from './AdminLayout';

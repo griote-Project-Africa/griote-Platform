@@ -7,7 +7,7 @@ import type { UserFormData, UsersListResponse } from './types';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '../../../components/ui/dialog';
-import { Users, UserCheck, ShieldCheck, Plus } from 'lucide-react';
+import { Users, UserCheck, ShieldCheck, Plus } from "@/components/icons";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import UsersTable from './UsersTable';

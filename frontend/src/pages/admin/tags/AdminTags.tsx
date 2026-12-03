@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Tag as TagIcon, Plus, Edit2, Trash2, Search } from 'lucide-react';
+import { Tag as TagIcon, Plus, Edit2, Trash2, Search } from "@/components/icons";
 import { getTags, createTag, updateTag, deleteTag } from '../../../services/tag.service';
 import type { Tag } from '../../../types/tag';
 import {

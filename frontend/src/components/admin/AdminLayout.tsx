@@ -1,339 +1,202 @@
-import { useEffect } from "react";
-import { Outlet, useNavigate, useLocation } from "react-router-dom";
+import { useState } from "react"
+import { Link, NavLink, useNavigate } from "react-router-dom"
+import { MotionConfig, motion } from "motion/react"
+
+import { useAuth } from "@/auth/useAuth"
+import { Logo } from "@/components/brand/Logo"
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarRail,
-  SidebarTrigger,
-} from "../ui/sidebar";
-import {
+  Bank,
+  Dashboard,
+  Folder,
+  Group,
+  Hashtag,
+  Journal,
   LogOut,
-  Users,
-  FolderOpen,
-  Tag,
+  MoreHoriz,
+  Notes,
   Megaphone,
-  FileText,
-  Home,
-  LayoutDashboard,
-  Package,
-  ChevronRight,
-  ArrowLeftFromLine,
-} from "lucide-react";
-import { useAuth } from "../../auth/useAuth";
-import { cn } from "@/lib/utils";
+} from "@/components/icons"
+import { PageTransition } from "@/components/motion/PageTransition"
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
+import { assetUrl, initials } from "@/lib/assets"
+import { cn } from "@/lib/utils"
 
-// ── Palette sidebar (hard-coded pour éviter les problèmes d'opacité) ──────
-const S = {
-  bg:          "hsl(222 47% 9%)",   // fond principal
-  bgHeader:    "hsl(222 47% 7%)",   // header légèrement plus sombre
-  bgAccent:    "hsl(222 40% 14%)",  // fond des items hover / user card
-  bgActive:    "hsl(217 91% 60% / 0.14)",
-  border:      "hsl(222 35% 17%)",
-
-  textStrong:  "hsl(213 31% 92%)",  // texte principal — blanc chaud lisible
-  textMuted:   "hsl(213 22% 62%)",  // texte secondaire — gris-bleu moyen
-  textFaint:   "hsl(213 18% 48%)",  // labels de groupe — discret
-
-  gold:        "hsl(43 74% 52%)",   // accent or
-  goldFaint:   "hsl(43 60% 42%)",   // or atténué pour les labels
-
-  primary:     "hsl(217 91% 65%)",  // bleu Griote actif
-  primaryBg:   "hsl(217 91% 60% / 0.13)",
-};
-
-const menuGroups = [
-  {
-    groupLabel: "Vue d'ensemble",
-    items: [
-      { id: "stats", title: "Tableau de bord", icon: LayoutDashboard, path: "/admin/stats" },
-    ],
-  },
-  {
-    groupLabel: "Contenu",
-    items: [
-      { id: "announcements", title: "Annonces", icon: Megaphone, path: "/admin/announcements" },
-      { id: "articles",      title: "Articles", icon: FileText,  path: "/admin/articles" },
-      { id: "depots",        title: "Dépôts",   icon: Package,   path: "/admin/depots" },
-    ],
-  },
-  {
-    groupLabel: "Organisation",
-    items: [
-      { id: "users",      title: "Utilisateurs", icon: Users,      path: "/admin/users" },
-      { id: "categories", title: "Catégories",   icon: FolderOpen, path: "/admin/categories" },
-      { id: "tags",       title: "Tags",         icon: Tag,        path: "/admin/tags" },
-    ],
-  },
-];
-
-function AdminLayout() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  useEffect(() => {
-    if (!user) navigate("/");
-  }, [user, navigate]);
-
-  const handleLogout = async () => {
-    try { await logout(); } catch {
-      localStorage.removeItem("accessToken");
-      localStorage.removeItem("user");
-    }
-    navigate("/");
-  };
-
-  const getActiveItem = () => {
-    for (const group of menuGroups) {
-      const found = group.items.find(item => item.path === location.pathname);
-      if (found) return found;
-    }
-    return null;
-  };
-
-  const activeItem = getActiveItem();
-  const initials =
-    user?.first_name?.charAt(0).toUpperCase() ||
-    user?.last_name?.charAt(0).toUpperCase() ||
-    "A";
-
-  return (
-    <SidebarProvider>
-
-      {/* ═══════════════════════════════════════
-          SIDEBAR
-      ═══════════════════════════════════════ */}
-      <Sidebar
-        className="border-r-0"
-        style={{ background: S.bg, borderRight: `1px solid ${S.border}` }}
-      >
-
-        {/* ── Header ───────────────────────────── */}
-        <SidebarHeader
-          className="px-0 py-0"
-          style={{ background: S.bgHeader, borderBottom: `1px solid ${S.border}` }}
-        >
-          {/* Gold accent line */}
-          <div
-            className="h-[2px] w-full"
-            style={{
-              background: `linear-gradient(90deg, ${S.gold} 0%, hsl(38 80% 55%) 60%, transparent 100%)`,
-            }}
-          />
-
-          <div className="flex items-center gap-3 px-4 py-3.5">
-            {/* Home button */}
-            <button
-              onClick={() => navigate("/")}
-              title="Retour à l'accueil"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors"
-              style={{ background: S.bgAccent, color: S.textMuted }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = S.primaryBg;
-                (e.currentTarget as HTMLButtonElement).style.color = S.primary;
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLButtonElement).style.background = S.bgAccent;
-                (e.currentTarget as HTMLButtonElement).style.color = S.textMuted;
-              }}
-            >
-              <Home className="h-4 w-4" />
-            </button>
-
-            <div className="flex flex-col leading-none">
-              <span className="text-sm font-bold tracking-tight" style={{ color: S.textStrong }}>
-                Administration
-              </span>
-              <span className="text-[10px] mt-0.5 font-medium tracking-widest uppercase" style={{ color: S.gold }}>
-                Griote
-              </span>
-            </div>
-          </div>
-        </SidebarHeader>
-
-        {/* ── Menu ─────────────────────────────── */}
-        <SidebarContent className="py-3 px-0 sidebar-scrollbar">
-          {menuGroups.map((group, groupIndex) => (
-            <SidebarGroup key={groupIndex} className="mb-2 px-0">
-
-              {/* Group label */}
-              <SidebarGroupLabel
-                className="px-5 pb-1.5 pt-0 text-[9px] font-bold uppercase tracking-[0.18em]"
-                style={{ color: S.goldFaint }}
-              >
-                {group.groupLabel}
-              </SidebarGroupLabel>
-
-              <SidebarGroupContent>
-                <SidebarMenu className="gap-0.5">
-                  {group.items.map((item) => {
-                    const isActive = location.pathname === item.path;
-                    return (
-                      <SidebarMenuItem key={item.id}>
-                        <SidebarMenuButton asChild>
-                          <a
-                            href={item.path}
-                            onClick={(e) => { e.preventDefault(); navigate(item.path); }}
-                            className={cn(
-                              "flex items-center gap-3 mx-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150",
-                            )}
-                            style={isActive ? {
-                              background: S.bgActive,
-                              color: S.primary,
-                              borderLeft: `2px solid ${S.primary}`,
-                              paddingLeft: "10px",
-                            } : {
-                              color: S.textStrong,
-                              borderLeft: "2px solid transparent",
-                            }}
-                            onMouseEnter={e => {
-                              if (!isActive) {
-                                (e.currentTarget as HTMLAnchorElement).style.background = S.bgAccent;
-                                (e.currentTarget as HTMLAnchorElement).style.color = "#fff";
-                              }
-                            }}
-                            onMouseLeave={e => {
-                              if (!isActive) {
-                                (e.currentTarget as HTMLAnchorElement).style.background = "transparent";
-                                (e.currentTarget as HTMLAnchorElement).style.color = S.textStrong;
-                              }
-                            }}
-                          >
-                            <item.icon
-                              className="h-4 w-4 shrink-0"
-                              style={{ color: isActive ? S.primary : S.textMuted }}
-                            />
-                            <span>{item.title}</span>
-                          </a>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ))}
-        </SidebarContent>
-
-        {/* ── Footer (user + logout) ────────────── */}
-        <SidebarFooter
-          className="p-3"
-          style={{ borderTop: `1px solid ${S.border}` }}
-        >
-          {/* User card */}
-          <div
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-2"
-            style={{ background: S.bgAccent }}
-          >
-            <div
-              className="h-8 w-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold"
-              style={{ background: S.primary, color: "#fff" }}
-            >
-              {initials}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold truncate" style={{ color: S.textStrong }}>
-                {user?.first_name && user?.last_name
-                  ? `${user.first_name} ${user.last_name}`
-                  : user?.email || "Admin"}
-              </p>
-              <p className="text-xs truncate" style={{ color: S.textMuted }}>
-                {user?.role === "ADMIN" ? "Administrateur" : "Utilisateur"}
-              </p>
-            </div>
-          </div>
-
-          {/* Espace utilisateur */}
-          <SidebarMenu className="mb-1">
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                onClick={() => navigate("/depots")}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150"
-                style={{
-                  color: S.gold,
-                  background: "hsl(43 74% 49% / 0.08)",
-                  border: "1px solid hsl(43 74% 49% / 0.18)",
-                }}
-                onMouseEnter={e => {
-                  (e.currentTarget as HTMLButtonElement).style.background = "hsl(43 74% 49% / 0.15)";
-                  (e.currentTarget as HTMLButtonElement).style.borderColor = "hsl(43 74% 49% / 0.35)";
-                }}
-                onMouseLeave={e => {
-                  (e.currentTarget as HTMLButtonElement).style.background = "hsl(43 74% 49% / 0.08)";
-                  (e.currentTarget as HTMLButtonElement).style.borderColor = "hsl(43 74% 49% / 0.18)";
-                }}
-              >
-                <ArrowLeftFromLine className="h-4 w-4 shrink-0" />
-                <span>Espace utilisateur</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-
-          {/* Logout */}
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                onClick={handleLogout}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors"
-                style={{ color: S.textMuted }}
-                onMouseEnter={e => {
-                  (e.currentTarget as HTMLButtonElement).style.color = "hsl(0 75% 65%)";
-                  (e.currentTarget as HTMLButtonElement).style.background = "hsl(0 80% 50% / 0.1)";
-                }}
-                onMouseLeave={e => {
-                  (e.currentTarget as HTMLButtonElement).style.color = S.textMuted;
-                  (e.currentTarget as HTMLButtonElement).style.background = "transparent";
-                }}
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Déconnexion</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarFooter>
-
-        <SidebarRail />
-      </Sidebar>
-
-      {/* ═══════════════════════════════════════
-          MAIN CONTENT
-      ═══════════════════════════════════════ */}
-      <SidebarInset className="flex flex-col min-h-screen">
-
-        {/* Top bar */}
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border bg-card/80 backdrop-blur-sm px-4 sm:px-6">
-          <SidebarTrigger className="h-8 w-8 text-muted-foreground hover:text-foreground" />
-          <div className="flex items-center gap-1.5 text-sm">
-            <span className="text-muted-foreground">Admin</span>
-            {activeItem && (
-              <>
-                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
-                <span className="font-semibold text-foreground">{activeItem.title}</span>
-              </>
-            )}
-          </div>
-        </header>
-
-        {/* Page content */}
-        <main className="flex-1 bg-background p-4 sm:p-6">
-          <div className="mx-auto max-w-7xl">
-            <Outlet />
-          </div>
-        </main>
-
-      </SidebarInset>
-    </SidebarProvider>
-  );
+interface AdminItem {
+  to: string
+  label: string
+  icon: typeof Dashboard
+  end?: boolean
 }
 
-export default AdminLayout;
+const groups: { label: string; items: AdminItem[] }[] = [
+  { label: "Vue d'ensemble", items: [{ to: "/admin", label: "Tableau de bord", icon: Dashboard, end: true }] },
+  {
+    label: "Contenus",
+    items: [
+      { to: "/admin/depots", label: "Mémoires", icon: Journal },
+      { to: "/admin/articles", label: "Articles", icon: Notes },
+      { to: "/admin/announcements", label: "Annonces", icon: Megaphone },
+    ],
+  },
+  {
+    label: "Gestion",
+    items: [
+      { to: "/admin/users", label: "Utilisateurs", icon: Group },
+      { to: "/admin/categories", label: "Domaines", icon: Folder },
+      { to: "/admin/tags", label: "Mots-clés", icon: Hashtag },
+    ],
+  },
+]
+
+const primaryTabs: AdminItem[] = [groups[0].items[0], groups[1].items[0], groups[1].items[1], groups[2].items[0]]
+const moreItems: AdminItem[] = [groups[1].items[2], groups[2].items[1], groups[2].items[2]]
+
+function Sidebar() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  return (
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-ink text-sidebar-foreground lg:flex">
+      <div className="flex h-20 items-center px-6">
+        <Logo inverse />
+      </div>
+      <nav aria-label="Administration" className="flex-1 overflow-y-auto px-3 pb-4">
+        {groups.map((group) => (
+          <div key={group.label} className="mb-6">
+            <p className="px-3 pb-2 text-[0.7rem] font-semibold tracking-[0.18em] text-white/40 uppercase">{group.label}</p>
+            <ul className="flex flex-col gap-0.5">
+              {group.items.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      cn("relative flex h-10 items-center gap-3 rounded-lg px-3 text-[0.92rem] font-medium transition-colors", isActive ? "text-white" : "text-white/65 hover:bg-white/5 hover:text-white")
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        {isActive && <motion.span layoutId="admin-nav" className="absolute inset-0 rounded-lg bg-white/10" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
+                        {isActive && <span className="absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-r-full bg-accent" />}
+                        <item.icon className="relative size-5" />
+                        <span className="relative">{item.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+      <div className="border-t border-white/10 p-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-accent text-sm font-semibold text-ink">
+            {user?.profile_picture ? <img src={assetUrl(user.profile_picture)} alt="" className="size-full object-cover" /> : initials(user?.first_name, user?.last_name)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-white">{user?.first_name} {user?.last_name}</p>
+            <Link to="/" className="text-xs text-white/55 transition-colors hover:text-white">Voir le site</Link>
+          </div>
+          <button
+            aria-label="Se déconnecter"
+            className="grid size-9 place-items-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+            onClick={async () => {
+              await logout()
+              navigate("/")
+            }}
+          >
+            <LogOut className="size-5" />
+          </button>
+        </div>
+      </div>
+    </aside>
+  )
+}
+
+function MobileBar() {
+  const [open, setOpen] = useState(false)
+  const { logout } = useAuth()
+  const navigate = useNavigate()
+  return (
+    <>
+      <nav aria-label="Administration" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-safe lg:hidden">
+        <ul className="mx-auto grid max-w-md grid-cols-5 px-2">
+          {primaryTabs.map((tab) => (
+            <li key={tab.to}>
+              <NavLink to={tab.to} end={tab.end} className="relative flex h-16 flex-col items-center justify-center gap-1">
+                {({ isActive }) => (
+                  <>
+                    {isActive && <motion.span layoutId="admin-tab" className="absolute top-1.5 h-8 w-14 rounded-full bg-blue-soft" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
+                    <motion.span whileTap={{ scale: 0.82 }} className="relative">
+                      <tab.icon className={cn("size-6", isActive ? "text-primary" : "text-muted-foreground")} />
+                    </motion.span>
+                    <span className={cn("relative text-[0.66rem] font-semibold", isActive ? "text-primary" : "text-muted-foreground")}>{tab.label}</span>
+                  </>
+                )}
+              </NavLink>
+            </li>
+          ))}
+          <li>
+            <button onClick={() => setOpen(true)} className="flex h-16 w-full flex-col items-center justify-center gap-1 text-muted-foreground active:scale-90">
+              <MoreHoriz className="size-6" />
+              <span className="text-[0.66rem] font-semibold">Plus</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Plus</DrawerTitle>
+          </DrawerHeader>
+          <ul className="flex flex-col px-3 pb-6 pb-safe">
+            {moreItems.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} onClick={() => setOpen(false)} className="flex h-14 items-center gap-4 rounded-xl px-3 text-base font-medium active:bg-secondary">
+                  <item.icon className="size-6 text-primary" /> {item.label}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Link to="/" onClick={() => setOpen(false)} className="flex h-14 items-center gap-4 rounded-xl px-3 text-base font-medium active:bg-secondary">
+                <Bank className="size-6 text-primary" /> Voir le site
+              </Link>
+            </li>
+            <li>
+              <button
+                className="flex h-14 w-full items-center gap-4 rounded-xl px-3 text-base font-medium text-destructive active:bg-secondary"
+                onClick={async () => {
+                  setOpen(false)
+                  await logout()
+                  navigate("/")
+                }}
+              >
+                <LogOut className="size-6" /> Se déconnecter
+              </button>
+            </li>
+          </ul>
+        </DrawerContent>
+      </Drawer>
+    </>
+  )
+}
+
+export default function AdminLayout() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-dvh">
+        <Sidebar />
+        <div className="lg:pl-64">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background px-5 pt-safe lg:hidden">
+            <Logo compact />
+            <Link to="/" className="text-sm font-medium text-muted-foreground">Voir le site</Link>
+          </header>
+          <main className="mx-auto max-w-6xl px-5 py-6 pb-28 sm:px-8 sm:py-10 lg:pb-12">
+            <PageTransition />
+          </main>
+        </div>
+        <MobileBar />
+      </div>
+    </MotionConfig>
+  )
+}

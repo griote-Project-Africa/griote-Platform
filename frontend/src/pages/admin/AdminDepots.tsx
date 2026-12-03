@@ -22,7 +22,7 @@ import type { Depot } from '@/services/admin.service';
 import {
   Package, Eye, Trash2, FileText, CheckCircle, XCircle,
   Archive, RotateCcw, Plus, Loader2,
-} from 'lucide-react';
+} from "@/components/icons";
 import { toast } from 'sonner';
 import {
   AdminPageHeader, AdminStatsCard, AdminEmptyState, StatusBadge,

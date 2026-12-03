@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { FolderOpen, Plus, Edit2, Trash2, Hash } from 'lucide-react';
+import { FolderOpen, Plus, Edit2, Trash2, Hash } from "@/components/icons";
 import { getCategories, createCategory, updateCategory, deleteCategory } from '../../../services/category.service';
 import type { Category } from '../../../types/category';
 import {

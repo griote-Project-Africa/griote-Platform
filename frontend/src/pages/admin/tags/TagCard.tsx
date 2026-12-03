@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
 import { Button } from "../../../components/ui/button";
-import { Edit, Trash } from "lucide-react";
+import { Edit, Trash } from "@/components/icons";
 import type { Tag } from "@/types/tag";
 
 interface TagCardProps {
