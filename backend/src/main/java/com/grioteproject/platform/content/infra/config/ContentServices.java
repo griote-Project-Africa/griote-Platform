@@ -9,6 +9,8 @@ import com.grioteproject.platform.content.application.ArticleService;
 import com.grioteproject.platform.content.application.ArticleServiceImpl;
 import com.grioteproject.platform.content.application.CommentService;
 import com.grioteproject.platform.content.application.CommentServiceImpl;
+import com.grioteproject.platform.content.application.ScheduledPublication;
+import com.grioteproject.platform.content.application.ScheduledPublicationImpl;
 import com.grioteproject.platform.content.domain.port.AnnouncementStore;
 import com.grioteproject.platform.content.domain.port.ArticleStore;
 import com.grioteproject.platform.content.domain.port.CommentStore;
@@ -48,6 +50,11 @@ public class ContentServices {
     AnnouncementService announcementService(AnnouncementStore announcements, AccountDirectory accounts,
                                             StorageService storage, Clock clock) {
         return transactional.wrap(AnnouncementService.class, new AnnouncementServiceImpl(announcements, accounts, storage, clock));
+    }
+
+    @Bean
+    ScheduledPublication scheduledPublication(ArticleStore articles, AnnouncementStore announcements, Clock clock) {
+        return transactional.wrap(ScheduledPublication.class, new ScheduledPublicationImpl(articles, announcements, clock));
     }
 
     @Bean
