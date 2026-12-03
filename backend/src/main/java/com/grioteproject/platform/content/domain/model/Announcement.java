@@ -38,6 +38,9 @@ public class Announcement {
 
     private Instant archivedAt;
 
+    /** When it goes online by itself, or null. */
+    private Instant scheduledAt;
+
     @Builder.Default
     private Instant createdAt = Instant.now();
 
@@ -53,10 +56,24 @@ public class Announcement {
         status = AnnouncementStatus.PUBLISHED;
         publishedAt = now;
         archivedAt = null;
+        scheduledAt = null;
     }
 
     public void archive(Instant now) {
         status = AnnouncementStatus.ARCHIVED;
         archivedAt = now;
+        scheduledAt = null;
+    }
+
+    public void schedule(Instant at, Instant now) {
+        if (status != AnnouncementStatus.DRAFT) {
+            throw new BadRequestException("Seul un brouillon peut être programmé.");
+        }
+        scheduledAt = PublicationDate.ahead(at, now);
+    }
+
+    public void unschedule() {
+        if (scheduledAt == null) throw new BadRequestException("Cette annonce n'est pas programmée.");
+        scheduledAt = null;
     }
 }

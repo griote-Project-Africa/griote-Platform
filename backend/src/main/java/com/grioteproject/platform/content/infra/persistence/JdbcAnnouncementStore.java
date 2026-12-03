@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +24,7 @@ class JdbcAnnouncementStore implements AnnouncementStore {
 
     private static final String COLUMNS = """
             id, author_id, title, content, cover_image, status, is_featured, priority, published_at, archived_at,
-            created_at, updated_at""";
+            scheduled_at, created_at, updated_at""";
 
     private static final RowMapper<Announcement> ROW = (row, number) -> Announcement.builder()
             .id(row.getLong("id"))
@@ -36,6 +37,7 @@ class JdbcAnnouncementStore implements AnnouncementStore {
             .priority(row.getInt("priority"))
             .publishedAt(instant(row, "published_at"))
             .archivedAt(instant(row, "archived_at"))
+            .scheduledAt(instant(row, "scheduled_at"))
             .createdAt(instant(row, "created_at"))
             .updatedAt(instant(row, "updated_at"))
             .build();
@@ -74,26 +76,35 @@ class JdbcAnnouncementStore implements AnnouncementStore {
         params.put("priority", announcement.getPriority());
         params.put("publishedAt", at(announcement.getPublishedAt()));
         params.put("archivedAt", at(announcement.getArchivedAt()));
+        params.put("scheduledAt", at(announcement.getScheduledAt()));
         params.put("updatedAt", at(announcement.getUpdatedAt()));
         Long id = announcement.getId();
         if (id == null) {
             params.put("createdAt", at(announcement.getCreatedAt()));
             id = jdbc.sql("""
                     INSERT INTO announcements (author_id, title, content, cover_image, status, is_featured, priority,
-                                               published_at, archived_at, created_at, updated_at)
+                                               published_at, archived_at, scheduled_at, created_at, updated_at)
                     VALUES (:author, :title, :content, :cover, :status, :featured, :priority, :publishedAt, :archivedAt,
-                            :createdAt, :updatedAt)
+                            :scheduledAt, :createdAt, :updatedAt)
                     RETURNING id""").params(params).query(Long.class).single();
         } else {
             params.put("id", id);
             int updated = jdbc.sql("""
                     UPDATE announcements SET title = :title, content = :content, cover_image = :cover, status = :status,
                            is_featured = :featured, priority = :priority, published_at = :publishedAt,
-                           archived_at = :archivedAt, updated_at = :updatedAt
+                           archived_at = :archivedAt, scheduled_at = :scheduledAt, updated_at = :updatedAt
                     WHERE id = :id""").params(params).update();
             if (updated == 0) throw new IllegalStateException("No announcement " + id + " to update");
         }
         return announcement.toBuilder().id(id).build();
+    }
+
+    @Override
+    public int publishDue(Instant now) {
+        return jdbc.sql("""
+                UPDATE announcements SET status = 'PUBLISHED', published_at = :now, archived_at = NULL,
+                       scheduled_at = NULL, updated_at = :now
+                WHERE scheduled_at <= :now AND status = 'DRAFT'""").param("now", at(now)).update();
     }
 
     @Override

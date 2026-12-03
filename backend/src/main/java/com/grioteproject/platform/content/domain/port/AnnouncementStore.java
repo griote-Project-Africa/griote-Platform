@@ -2,6 +2,7 @@ package com.grioteproject.platform.content.domain.port;
 
 import com.grioteproject.platform.content.domain.model.Announcement;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,6 +17,9 @@ public interface AnnouncementStore {
     List<Announcement> findPublished();
 
     Announcement save(Announcement announcement);
+
+    /** Puts online, in one statement, every draft whose publication date has come. Returns how many. */
+    int publishDue(Instant now);
 
     void delete(Long id);
 }

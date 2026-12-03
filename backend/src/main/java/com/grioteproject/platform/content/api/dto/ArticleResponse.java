@@ -28,6 +28,7 @@ public record ArticleResponse(
         @JsonProperty("read_time_minutes") int readTimeMinutes,
         @JsonProperty("view_count") long viewCount,
         @JsonProperty("published_at") Instant publishedAt,
+        @JsonProperty("scheduled_at") Instant scheduledAt,
         @JsonProperty("created_at") Instant createdAt,
         @JsonProperty("updated_at") Instant updatedAt,
         AuthorRef author,
@@ -51,7 +52,8 @@ public record ArticleResponse(
         return new ArticleResponse(article.getId(), article.getAuthorId(), article.getCategoryId(), article.getKind().name(), article.getTitle(),
                 article.getSlug(), article.getSubtitle(), article.getContent(), StoredFiles.publicPath(article.getCoverImage()),
                 article.getReview().status().name(), article.getReview().rejectionReason(), article.getReadTimeMinutes(),
-                article.getViewCount(), article.getReview().publishedAt(), article.getCreatedAt(), article.getUpdatedAt(),
+                article.getViewCount(), article.getReview().publishedAt(), article.getScheduledAt(), article.getCreatedAt(),
+                article.getUpdatedAt(),
                 author == null ? null : new AuthorRef(author.id(), author.firstName(), author.lastName()),
                 category == null ? null : new CategoryRef(category.getId(), category.getName(), category.getSlug()),
                 view.tags().stream().map(ArticleResponse::tag).toList());

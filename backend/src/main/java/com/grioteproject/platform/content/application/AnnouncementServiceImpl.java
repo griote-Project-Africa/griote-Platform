@@ -1,7 +1,6 @@
 package com.grioteproject.platform.content.application;
 
 import com.grioteproject.platform.account.application.AccountDirectory;
-import com.grioteproject.platform.account.application.AccountSummary;
 import com.grioteproject.platform.content.domain.model.Announcement;
 import com.grioteproject.platform.content.domain.port.AnnouncementStore;
 import com.grioteproject.platform.shared.exception.BadRequestException;
@@ -14,23 +13,19 @@ import com.grioteproject.platform.storage.domain.Upload;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 public class AnnouncementServiceImpl implements AnnouncementService {
     private final AnnouncementStore announcements;
-    private final AccountDirectory accounts;
     private final StorageService storage;
     private final Clock clock;
+    private final AnnouncementViews views;
 
     public AnnouncementServiceImpl(AnnouncementStore announcements, AccountDirectory accounts, StorageService storage,
                                    Clock clock) {
         this.announcements = announcements;
-        this.accounts = accounts;
         this.storage = storage;
         this.clock = clock;
+        this.views = new AnnouncementViews(accounts);
     }
 
     @Override
@@ -39,7 +34,7 @@ public class AnnouncementServiceImpl implements AnnouncementService {
         String content = content(draft.content());
         String coverImage = CoverImages.resolveOptional(storage, cover, null, null);
         try {
-            return view(announcements.save(Announcement.builder().authorId(authorId).title(title).content(content)
+            return views.of(announcements.save(Announcement.builder().authorId(authorId).title(title).content(content)
                     .coverImage(coverImage).featured(draft.featured()).priority(draft.priority()).build()));
         } catch (RuntimeException failed) {
             CoverImages.discard(storage, coverImage);
@@ -65,23 +60,35 @@ public class AnnouncementServiceImpl implements AnnouncementService {
             throw failed;
         }
         if (previous != null && !previous.equals(coverImage)) CoverImages.discard(storage, previous);
-        return view(required(id));
+        return views.of(required(id));
     }
 
     @Override
     public AnnouncementView publish(Long id) {
         Announcement announcement = required(id);
         announcement.publish(clock.instant());
-        announcement.setUpdatedAt(Instant.now());
-        return view(announcements.save(announcement));
+        return saved(announcement);
     }
 
     @Override
     public AnnouncementView archive(Long id) {
         Announcement announcement = required(id);
         announcement.archive(clock.instant());
-        announcement.setUpdatedAt(Instant.now());
-        return view(announcements.save(announcement));
+        return saved(announcement);
+    }
+
+    @Override
+    public AnnouncementView schedule(Long id, Instant at) {
+        Announcement announcement = required(id);
+        announcement.schedule(at, clock.instant());
+        return saved(announcement);
+    }
+
+    @Override
+    public AnnouncementView unschedule(Long id) {
+        Announcement announcement = required(id);
+        announcement.unschedule();
+        return saved(announcement);
     }
 
     @Override
@@ -95,33 +102,26 @@ public class AnnouncementServiceImpl implements AnnouncementService {
     public AnnouncementView requireVisible(Viewer viewer, Long id) {
         Announcement announcement = required(id);
         if (!announcement.isPublished() && !viewer.admin()) throw new NotFoundException("Annonce", "id", id);
-        return view(announcement);
+        return views.of(announcement);
     }
 
     @Override
     public List<AnnouncementView> listPublished() {
-        return views(announcements.findPublished());
+        return views.ofAll(announcements.findPublished());
     }
 
     @Override
     public List<AnnouncementView> listAll() {
-        return views(announcements.findAll());
+        return views.ofAll(announcements.findAll());
+    }
+
+    private AnnouncementView saved(Announcement announcement) {
+        announcement.setUpdatedAt(Instant.now());
+        return views.of(announcements.save(announcement));
     }
 
     private Announcement required(Long id) {
         return announcements.findById(id).orElseThrow(() -> new NotFoundException("Annonce", "id", id));
-    }
-
-    private AnnouncementView view(Announcement announcement) {
-        return views(List.of(announcement)).get(0);
-    }
-
-    /** One query for all the authors, whatever the number of announcements. */
-    private List<AnnouncementView> views(List<Announcement> found) {
-        Set<Long> authorIds = found.stream().map(Announcement::getAuthorId).filter(Objects::nonNull).collect(Collectors.toSet());
-        Map<Long, AccountSummary> authors = accounts.findAll(authorIds);
-        return found.stream().map(announcement -> new AnnouncementView(announcement,
-                announcement.getAuthorId() == null ? null : authors.get(announcement.getAuthorId()))).toList();
     }
 
     private static String title(String value) {

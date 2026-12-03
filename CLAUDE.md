@@ -96,6 +96,9 @@ Use `pnpm`, never `npm`. Before a commit, the checks of the area you touched mus
   team. Theses have no comments
 - **Announcement**: a message from the foundation, written by an admin: `DRAFT`, `PUBLISHED`,
   `ARCHIVED`, optionally featured
+- **Scheduled publication**: an unpublished article (draft or pending) or a draft announcement
+  with a date ahead (`scheduled_at`); it keeps its status until a job puts it online, every
+  minute. Publishing, rejecting or archiving it by hand drops the date
 - **Category**: one thematic domain per depot or article, admin-managed and shared; **tag**: free
   words on either
 - **Analytics event**: one append-only row (view, download, signup, login, upload, API request)

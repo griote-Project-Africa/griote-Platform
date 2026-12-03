@@ -3,14 +3,18 @@ package com.grioteproject.platform.content.application;
 import com.grioteproject.platform.mail.domain.ReviewDecisionEmail;
 import com.grioteproject.platform.shared.exception.BadRequestException;
 import com.grioteproject.platform.shared.exception.ForbiddenException;
+import com.grioteproject.platform.shared.exception.NotFoundException;
 import com.grioteproject.platform.shared.publication.ReviewStatus;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.time.Instant;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -84,5 +88,33 @@ class ArticleReviewServiceTest {
         f.review.archive(id);
 
         verify(f.mail, never()).send(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    @DisplayName("scheduling stores the date without publishing; unscheduling removes it")
+    void schedule() {
+        Long id = f.draft(f.author, "Titre").article().getId();
+        Instant later = f.clock.instant().plusSeconds(3600);
+
+        f.review.schedule(id, later);
+
+        assertThat(f.articles.stored(id).getScheduledAt()).isEqualTo(later);
+        assertThat(f.articles.stored(id).getReview().status()).isEqualTo(ReviewStatus.DRAFT);
+        assertThatThrownBy(() -> f.review.schedule(id, f.clock.instant())).isInstanceOf(BadRequestException.class);
+        f.review.unschedule(id);
+        assertThat(f.articles.stored(id).getScheduledAt()).isNull();
+        assertThatThrownBy(() -> f.review.schedule(99L, later)).isInstanceOf(NotFoundException.class);
+        verify(f.mail, never()).send(any());
+    }
+
+    @Test
+    @DisplayName("publishing a scheduled article by hand drops its schedule")
+    void approveDropsTheSchedule() {
+        Long id = f.draft(f.author, "Titre").article().getId();
+        f.review.schedule(id, f.clock.instant().plusSeconds(3600));
+
+        f.review.approve(id);
+
+        assertThat(f.articles.stored(id).getScheduledAt()).isNull();
     }
 }

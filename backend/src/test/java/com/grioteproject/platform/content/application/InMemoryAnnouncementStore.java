@@ -52,6 +52,14 @@ public class InMemoryAnnouncementStore implements AnnouncementStore {
     }
 
     @Override
+    public int publishDue(Instant now) {
+        List<Announcement> due = announcements.values().stream()
+                .filter(a -> a.getScheduledAt() != null && !a.getScheduledAt().isAfter(now)).toList();
+        due.forEach(a -> a.publish(now));
+        return due.size();
+    }
+
+    @Override
     public void delete(Long id) {
         announcements.remove(id);
     }

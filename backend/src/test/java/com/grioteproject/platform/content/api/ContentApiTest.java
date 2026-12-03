@@ -243,4 +243,36 @@ class ContentApiTest {
         mvc.perform(multipart("/api/announcements").param("title", "T").param("content", "C").param("priority", "high").with(admin(1)))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    @DisplayName("an admin schedules with an ISO instant and takes it off again; a missing or unreadable date is a 400")
+    void schedule() throws Exception {
+        Instant at = Instant.parse("2027-01-05T08:00:00Z");
+        Article article = articleView().article();
+        article.setScheduledAt(at);
+        when(reviews.schedule(7L, at)).thenReturn(new ArticleView(article, null, null, new ArrayList<>()));
+        when(announcements.schedule(5L, at)).thenReturn(new AnnouncementView(
+                Announcement.builder().id(5L).title("T").content("C").scheduledAt(at).build(), null));
+        String body = "{\"scheduled_at\":\"2027-01-05T08:00:00Z\"}";
+
+        mvc.perform(patch("/api/articles/7/schedule").with(member(3)).contentType("application/json").content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch("/api/announcements/5/schedule").with(member(3)).contentType("application/json").content(body))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch("/api/articles/7/unschedule").with(member(3))).andExpect(status().isForbidden());
+        mvc.perform(patch("/api/announcements/5/unschedule").with(member(3))).andExpect(status().isForbidden());
+        verifyNoInteractions(reviews, announcements);
+
+        mvc.perform(patch("/api/articles/7/schedule").with(admin(1)).contentType("application/json").content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.scheduled_at").value("2027-01-05T08:00:00Z"));
+        mvc.perform(patch("/api/announcements/5/schedule").with(admin(1)).contentType("application/json").content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.scheduled_at").value("2027-01-05T08:00:00Z"));
+        mvc.perform(patch("/api/articles/7/schedule").with(admin(1)).contentType("application/json").content("{}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/announcements/5/schedule").with(admin(1)).contentType("application/json")
+                        .content("{\"scheduled_at\":\"demain\"}"))
+                .andExpect(status().isBadRequest());
+    }
 }

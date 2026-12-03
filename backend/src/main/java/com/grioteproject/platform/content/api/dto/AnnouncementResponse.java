@@ -20,6 +20,7 @@ public record AnnouncementResponse(
         @JsonProperty("is_featured") boolean featured,
         int priority,
         @JsonProperty("published_at") Instant publishedAt,
+        @JsonProperty("scheduled_at") Instant scheduledAt,
         @JsonProperty("archived_at") Instant archivedAt,
         @JsonProperty("created_at") Instant createdAt,
         @JsonProperty("updated_at") Instant updatedAt,
@@ -35,7 +36,8 @@ public record AnnouncementResponse(
         return new AnnouncementResponse(announcement.getId(), announcement.getAuthorId(), announcement.getTitle(),
                 announcement.getContent(), StoredFiles.publicPath(announcement.getCoverImage()),
                 announcement.getStatus().name(), announcement.isFeatured(), announcement.getPriority(),
-                announcement.getPublishedAt(), announcement.getArchivedAt(), announcement.getCreatedAt(),
+                announcement.getPublishedAt(), announcement.getScheduledAt(), announcement.getArchivedAt(),
+                announcement.getCreatedAt(),
                 announcement.getUpdatedAt(),
                 author == null ? null : new AuthorRef(author.id(), author.firstName(), author.lastName()));
     }

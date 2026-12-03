@@ -5,6 +5,7 @@ import com.grioteproject.platform.content.domain.model.ArticleSearch;
 import com.grioteproject.platform.content.domain.port.ArticleStore;
 import com.grioteproject.platform.shared.publication.ReviewStatus;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -77,6 +78,14 @@ public class InMemoryArticleStore implements ArticleStore {
     @Override
     public void delete(Long id) {
         articles.remove(id);
+    }
+
+    @Override
+    public int publishDue(Instant now) {
+        List<Article> due = articles.values().stream()
+                .filter(article -> article.getScheduledAt() != null && !article.getScheduledAt().isAfter(now)).toList();
+        due.forEach(article -> article.moveTo(article.getReview().approve(now)));
+        return due.size();
     }
 
     @Override

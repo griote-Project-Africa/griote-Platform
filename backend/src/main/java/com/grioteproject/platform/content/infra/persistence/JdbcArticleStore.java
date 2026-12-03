@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,7 +28,7 @@ class JdbcArticleStore implements ArticleStore {
 
     private static final String COLUMNS = """
             id, author_id, category_id, kind, title, slug, subtitle, content, cover_image, status, rejection_reason,
-            read_time_minutes, view_count, published_at, created_at, updated_at""";
+            read_time_minutes, view_count, published_at, scheduled_at, created_at, updated_at""";
 
     private static final RowMapper<Article> ROW = (row, number) -> Article.builder()
             .id(row.getLong("id"))
@@ -41,6 +42,7 @@ class JdbcArticleStore implements ArticleStore {
             .coverImage(row.getString("cover_image"))
             .review(new Reviewed(enumOf(row, "status", ReviewStatus.class), row.getString("rejection_reason"),
                     instant(row, "published_at")))
+            .scheduledAt(instant(row, "scheduled_at"))
             .readTimeMinutes(row.getInt("read_time_minutes"))
             .viewCount(row.getLong("view_count"))
             .createdAt(instant(row, "created_at"))
@@ -136,6 +138,7 @@ class JdbcArticleStore implements ArticleStore {
         params.put("reason", article.getReview().rejectionReason());
         params.put("readTime", article.getReadTimeMinutes());
         params.put("publishedAt", at(article.getReview().publishedAt()));
+        params.put("scheduledAt", at(article.getScheduledAt()));
         params.put("updatedAt", at(article.getUpdatedAt()));
         Long id = article.getId();
         if (id == null) {
@@ -143,9 +146,10 @@ class JdbcArticleStore implements ArticleStore {
             params.put("createdAt", at(article.getCreatedAt()));
             id = jdbc.sql("""
                     INSERT INTO articles (author_id, category_id, kind, title, slug, subtitle, content, cover_image, status,
-                                          rejection_reason, read_time_minutes, published_at, created_at, updated_at)
+                                          rejection_reason, read_time_minutes, published_at, scheduled_at, created_at,
+                                          updated_at)
                     VALUES (:author, :category, :kind, :title, :slug, :subtitle, :content, :cover, :status, :reason, :readTime,
-                            :publishedAt, :createdAt, :updatedAt)
+                            :publishedAt, :scheduledAt, :createdAt, :updatedAt)
                     RETURNING id""").params(params).query(Long.class).single();
         } else {
             params.put("id", id);
@@ -154,7 +158,8 @@ class JdbcArticleStore implements ArticleStore {
             int updated = jdbc.sql("""
                     UPDATE articles SET category_id = :category, kind = :kind, title = :title, subtitle = :subtitle, content = :content,
                            cover_image = :cover, status = :status, rejection_reason = :reason,
-                           read_time_minutes = :readTime, published_at = :publishedAt, updated_at = :updatedAt
+                           read_time_minutes = :readTime, published_at = :publishedAt, scheduled_at = :scheduledAt,
+                           updated_at = :updatedAt
                     WHERE id = :id""").params(params).update();
             if (updated == 0) throw new IllegalStateException("No article " + id + " to update");
         }
@@ -177,6 +182,14 @@ class JdbcArticleStore implements ArticleStore {
     @Override
     public void delete(Long id) {
         jdbc.sql("DELETE FROM articles WHERE id = :id").param("id", id).update();
+    }
+
+    @Override
+    public int publishDue(Instant now) {
+        return jdbc.sql("""
+                UPDATE articles SET status = 'PUBLISHED', rejection_reason = NULL, published_at = :now, scheduled_at = NULL,
+                       updated_at = :now
+                WHERE scheduled_at <= :now AND status IN ('DRAFT', 'PENDING')""").param("now", at(now)).update();
     }
 
     @Override

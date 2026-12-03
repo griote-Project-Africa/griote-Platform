@@ -96,4 +96,31 @@ class JdbcAnnouncementStoreIT extends PostgresIT {
         assertThat(announcements.findById(one.getId())).isEmpty();
         assertThat(announcements.findById(two.getId()).orElseThrow().getAuthorId()).isNull();
     }
+
+    @Test
+    @DisplayName("the publication date round-trips, and only the drafts that are due go online")
+    void publishDue() {
+        Long author = admin();
+        Instant now = Instant.parse("2026-06-01T10:00:00Z");
+        Long due = scheduled(author, AnnouncementStatus.DRAFT, now);
+        Long later = scheduled(author, AnnouncementStatus.DRAFT, now.plusSeconds(60));
+        Long archived = scheduled(author, AnnouncementStatus.ARCHIVED, now.minusSeconds(60));
+        assertThat(announcements.findById(later).orElseThrow().getScheduledAt()).isEqualTo(now.plusSeconds(60));
+
+        assertThat(announcements.publishDue(now)).isEqualTo(1);
+
+        Announcement published = announcements.findById(due).orElseThrow();
+        assertThat(published.getStatus()).isEqualTo(AnnouncementStatus.PUBLISHED);
+        assertThat(published.getPublishedAt()).isEqualTo(now);
+        assertThat(published.getUpdatedAt()).isEqualTo(now);
+        assertThat(published.getScheduledAt()).isNull();
+        assertThat(announcements.findById(later).orElseThrow().getStatus()).isEqualTo(AnnouncementStatus.DRAFT);
+        assertThat(announcements.findById(archived).orElseThrow().getStatus()).isEqualTo(AnnouncementStatus.ARCHIVED);
+        assertThat(announcements.publishDue(now)).isZero();
+    }
+
+    private Long scheduled(Long author, AnnouncementStatus status, Instant at) {
+        return announcements.save(Announcement.builder().authorId(author).title("Titre").content("Message")
+                .status(status).scheduledAt(at).build()).getId();
+    }
 }
