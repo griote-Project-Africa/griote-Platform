@@ -122,9 +122,9 @@ export default function AdminArticles() {
       />
 
       <div className="overflow-hidden rounded-2xl bg-card">
-        <div className="flex flex-col gap-2 border-b border-border px-2 sm:px-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 border-b border-border px-2 sm:px-4 2xl:flex-row 2xl:items-center 2xl:justify-between">
           <AdminTabs id="articles" value={statusFilter} onChange={key => setStatusFilter(key as StatusFilter)} tabs={STATUS_TABS.map(t => ({ key: t.key, label: t.label, count: count(t.key) }))} />
-          <div className="px-2 pb-3 lg:w-80 lg:p-0">
+          <div className="px-2 pb-3 2xl:w-72 2xl:p-0">
             <SearchInput value={searchTerm} onChange={setSearchTerm} placeholder="Titre, auteur, catégorie" />
           </div>
         </div>
