@@ -1,5 +1,5 @@
 import React from 'react';
-import { Megaphone, Calendar, Award, Users, BookOpen } from 'lucide-react';
+import { Megaphone, Calendar, Award, Users, BookOpen } from "@/components/icons";
 
 interface DefaultAnnouncementImageProps {
   type?: 'SCHOLARSHIP' | 'EVENT' | 'OPPORTUNITY' | 'CONFERENCE' | 'WORKSHOP';

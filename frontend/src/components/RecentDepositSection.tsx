@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight } from "@/components/icons";
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import ProjectCard from './ProjectCard'; // Assurez-vous que ce chemin est correct

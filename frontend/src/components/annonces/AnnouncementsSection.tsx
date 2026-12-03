@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ArrowRight, Loader2, Megaphone } from 'lucide-react';
+import { ArrowRight, Loader2, Megaphone } from "@/components/icons";
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import AnnouncementCard from './AnnouncementCard';

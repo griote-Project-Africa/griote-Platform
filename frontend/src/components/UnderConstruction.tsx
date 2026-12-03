@@ -1,4 +1,4 @@
-import { Hammer, Clock } from "lucide-react"
+import { Hammer, Clock } from "@/components/icons"
 
 interface UnderConstructionProps {
   title?: string

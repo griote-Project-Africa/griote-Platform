@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Calendar, ArrowRight } from 'lucide-react';
+import { Calendar, ArrowRight } from "@/components/icons";
 import type { Announcement } from '@/types/announcement';
 
 function getAnnouncementColor(seed: string): string {

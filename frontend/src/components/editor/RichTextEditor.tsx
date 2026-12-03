@@ -7,7 +7,7 @@ import {
   Bold, Italic, Underline as UnderlineIcon, List, ListOrdered,
   Quote, Code2, Minus, Link as LinkIcon, Heading2, Heading3,
   Undo2, Redo2,
-} from 'lucide-react';
+} from "@/components/icons";
 import { cn } from '../../lib/utils';
 import '../../styles/editor.css';
 

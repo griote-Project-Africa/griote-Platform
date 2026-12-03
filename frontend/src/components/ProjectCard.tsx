@@ -1,4 +1,4 @@
-import { Calendar, User, BookOpen, Lock, Tag } from 'lucide-react';
+import { Calendar, User, BookOpen, Lock, Tag } from "@/components/icons";
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
