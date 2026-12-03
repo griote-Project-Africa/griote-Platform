@@ -34,11 +34,14 @@ export function UserMenu() {
           <p className="truncate text-xs text-muted-foreground">{user.email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => navigate("/mon-compte")}><User /> Mon espace</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => navigate("/mon-compte/depot-creation")}><Plus /> Déposer un mémoire</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => navigate("/mon-compte?onglet=memoires")}><Journal /> Mes mémoires</DropdownMenuItem>
-        {user.role === "ADMIN" && (
+        {user.role === "ADMIN" ? (
           <DropdownMenuItem onSelect={() => navigate("/admin")}><Bank /> Administration</DropdownMenuItem>
+        ) : (
+          <>
+            <DropdownMenuItem onSelect={() => navigate("/mon-compte")}><User /> Mon espace</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate("/mon-compte/depot-creation")}><Plus /> Déposer un mémoire</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate("/mon-compte?onglet=memoires")}><Journal /> Mes mémoires</DropdownMenuItem>
+          </>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem

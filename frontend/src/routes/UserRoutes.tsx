@@ -13,7 +13,7 @@ export default function UserRoutes() {
         <Route
           path="/"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute memberOnly>
               <Account />
             </ProtectedRoute>
           }
@@ -21,7 +21,7 @@ export default function UserRoutes() {
         <Route
           path="/depot-creation"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute memberOnly>
               <DepotCreation />
             </ProtectedRoute>
           }

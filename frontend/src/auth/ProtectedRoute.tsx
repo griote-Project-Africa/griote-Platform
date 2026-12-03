@@ -4,11 +4,14 @@ import { useAuth } from "./useAuth";
 interface ProtectedRouteProps {
   children: JSX.Element;
   adminOnly?: boolean;
+  /** Administrators only run the platform: the member space sends them back to the back office. */
+  memberOnly?: boolean;
 }
 
 export default function ProtectedRoute({
   children,
   adminOnly = false,
+  memberOnly = false,
 }: ProtectedRouteProps) {
   const { isAuthenticated, user, isLoading } = useAuth();
   const location = useLocation();
@@ -33,6 +36,10 @@ export default function ProtectedRoute({
 
   if (adminOnly && user?.role !== "ADMIN") {
     return <Navigate to="/" replace />;
+  }
+
+  if (memberOnly && user?.role === "ADMIN") {
+    return <Navigate to="/admin" replace />;
   }
 
   return children;

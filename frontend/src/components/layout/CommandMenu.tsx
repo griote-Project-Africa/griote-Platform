@@ -63,11 +63,14 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
         </CommandGroup>
         <CommandGroup heading="Mon espace">
           {isAuthenticated ? (
-            <>
-              <CommandItem onSelect={() => go("/mon-compte/depot-creation")}><Plus /> Déposer un mémoire</CommandItem>
-              <CommandItem onSelect={() => go("/mon-compte")}><User /> Mon espace</CommandItem>
-              {user?.role === "ADMIN" && <CommandItem onSelect={() => go("/admin")}><Bank /> Espace d'administration</CommandItem>}
-            </>
+            user?.role === "ADMIN" ? (
+              <CommandItem onSelect={() => go("/admin")}><Bank /> Espace d'administration</CommandItem>
+            ) : (
+              <>
+                <CommandItem onSelect={() => go("/mon-compte/depot-creation")}><Plus /> Déposer un mémoire</CommandItem>
+                <CommandItem onSelect={() => go("/mon-compte")}><User /> Mon espace</CommandItem>
+              </>
+            )
           ) : (
             <>
               <CommandItem onSelect={() => go("/connexion")}><User /> Se connecter</CommandItem>

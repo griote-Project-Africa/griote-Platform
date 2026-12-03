@@ -14,7 +14,7 @@ import { hasDarkTop, publicNav } from "./navigation"
 import { UserMenu } from "./UserMenu"
 
 export function SiteHeader() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const { pathname } = useLocation()
   const { scrollY } = useScroll()
   const [scrolled, setScrolled] = useState(false)
@@ -75,7 +75,7 @@ export function SiteHeader() {
             {isAuthenticated ? (
               <>
                 <Button asChild variant="accent" className="hidden rounded-full sm:inline-flex">
-                  <Link to="/mon-compte/depot-creation">Déposer un mémoire</Link>
+                  {user?.role === "ADMIN" ? <Link to="/admin">Administration</Link> : <Link to="/mon-compte/depot-creation">Déposer un mémoire</Link>}
                 </Button>
                 <UserMenu />
               </>

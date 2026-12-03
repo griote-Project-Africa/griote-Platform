@@ -4,12 +4,12 @@ import { NavLink } from "react-router-dom"
 import { useAuth } from "@/auth/useAuth"
 import { cn } from "@/lib/utils"
 
-import { accountTab, loginTab, publicNav, type NavItem } from "./navigation"
+import { accountTab, adminTab, loginTab, publicNav, type NavItem } from "./navigation"
 
 /** On a phone the site navigates like an app: a bar of five tabs under the thumb. */
 export function TabBar() {
-  const { isAuthenticated } = useAuth()
-  const tabs: NavItem[] = [...publicNav.filter((item) => item.to !== "/a-propos"), isAuthenticated ? accountTab : loginTab]
+  const { isAuthenticated, user } = useAuth()
+  const tabs: NavItem[] = [...publicNav.filter((item) => item.to !== "/a-propos"), isAuthenticated ? (user?.role === "ADMIN" ? adminTab : accountTab) : loginTab]
 
   return (
     <nav

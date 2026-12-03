@@ -9,14 +9,14 @@ import { ExploreDepots, DepotDetail } from "@/pages/depots"
 import { Annonces } from "@/pages/annonces"
 import { Connexion, Inscription, VerifyEmail } from "@/pages/auth"
 import { APropos, ExecutiveBoard } from "@/pages/a-propos"
-import { InterfaceSelection } from "@/pages/common"
 import AnnouncementDetail from "@/pages/annonces/AnnouncementDetail"
 import { Articles, ArticleDetail } from "@/pages/articles"
 
 export default function PublicRoutes() {
-  const { isAuthenticated, isLoading } = useAuth()
+  const { isAuthenticated, isLoading, user } = useAuth()
 
   if (isLoading) return null
+  const home = user?.role === "ADMIN" ? "/admin" : "/mon-compte"
 
   return (
     <Routes>
@@ -24,11 +24,11 @@ export default function PublicRoutes() {
       <Route element={<AuthLayout />}>
         <Route
           path="/connexion"
-          element={isAuthenticated ? <Navigate to="/mon-compte" replace /> : <Connexion />}
+          element={isAuthenticated ? <Navigate to={home} replace /> : <Connexion />}
         />
         <Route
           path="/inscription"
-          element={isAuthenticated ? <Navigate to="/mon-compte" replace /> : <Inscription />}
+          element={isAuthenticated ? <Navigate to={home} replace /> : <Inscription />}
         />
       </Route>
 
@@ -50,7 +50,6 @@ export default function PublicRoutes() {
 
         {/* Other public routes */}
         <Route path="/verify-email"               element={<VerifyEmail />} />
-        <Route path="/interface-selection"        element={<InterfaceSelection />} />
         <Route path="/a-propos"                   element={<APropos />} />
         <Route path="/a-propos/bureau-executif"   element={<ExecutiveBoard />} />
         <Route path="/a-propos/contributeurs"     element={<Navigate to="/a-propos/bureau-executif" replace />} />

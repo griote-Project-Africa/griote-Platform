@@ -17,6 +17,7 @@ export const publicNav: NavItem[] = [
 ]
 
 export const accountTab: NavItem = { to: "/mon-compte", label: "Mon espace", icon: User }
+export const adminTab: NavItem = { to: "/admin", label: "Administration", icon: Bank }
 export const loginTab: NavItem = { to: "/connexion", label: "Connexion", icon: User }
 
 /** Pages that open on a dark photographic band under the menu: the menu is white until it floats. */
