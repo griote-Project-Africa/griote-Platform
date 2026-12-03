@@ -6,7 +6,7 @@ export interface User {
   first_name: string;
   last_name: string;
   email: string;
-  role: 'USER' | 'ADMIN';
+  role: 'USER' | 'AUTHOR' | 'ADMIN';
   is_email_verified: boolean;
   profile_picture?: string;
   bio?: string;
@@ -50,6 +50,12 @@ export async function logout(): Promise<void> {
 // RESEND VERIFICATION EMAIL
 export async function resendVerificationEmail(email: string): Promise<{ message: string }> {
   const res = await api.post('/auth/resend-verification', { email });
+  return res.data;
+}
+
+// VERIFY E-MAIL
+export async function verifyEmail(token: string): Promise<{ message: string }> {
+  const res = await api.get('/auth/verify-email', { params: { token } });
   return res.data;
 }
 

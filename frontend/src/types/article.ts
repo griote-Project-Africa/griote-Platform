@@ -7,6 +7,7 @@ export interface Article {
   title: string;
   slug: string;
   subtitle?: string;
+  kind?: 'education' | 'information' | 'training' | 'other';
   content: string;
   cover_image_url?: string | null;
   status: ArticleStatus;

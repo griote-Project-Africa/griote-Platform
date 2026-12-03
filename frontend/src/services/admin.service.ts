@@ -1,6 +1,7 @@
 // src/services/admin.service.ts
 import api from '../lib/axios';
 import type { User } from './auth.service';
+import type { Document } from '@/types/document';
 
 export interface AdminFilters {
   page?: number;
@@ -55,6 +56,19 @@ export interface Depot {
   total_size?: number;
   view_count?: number;
   download_count?: number;
+  slug?: string;
+  level?: 'MASTER' | 'DOCTORATE' | null;
+  institution_type?: 'PUBLIC' | 'PRIVATE' | null;
+  institution?: string | null;
+  discipline?: string | null;
+  defense_year?: number | null;
+  language?: string | null;
+  supervisor?: string | null;
+  rejection_reason?: string | null;
+  published_at?: string | null;
+  cover_image_url?: string | null;
+  /** The person who wrote the thesis; absent from older API versions. */
+  owner?: { user_id: number | string; first_name: string; last_name: string };
 }
 
 // ============ Types for new stats ============

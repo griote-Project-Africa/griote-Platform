@@ -1,7 +1,26 @@
 import api from '../lib/axios';
 import type { Depot } from './admin.service';
+import type { Proof, ProofKind } from '@/types/proof';
 
-export interface CreateDepotData {
+/** The academic fields of a thesis, all optional: a draft may be incomplete. */
+export interface AcademicFields {
+  level?: 'MASTER' | 'DOCTORATE';
+  institution_type?: 'PUBLIC' | 'PRIVATE';
+  institution?: string;
+  discipline?: string;
+  defense_year?: number;
+  language?: string;
+  supervisor?: string;
+}
+
+function appendAcademicFields(formData: FormData, data: AcademicFields): void {
+  (Object.keys(data) as (keyof AcademicFields)[]).forEach((key) => {
+    const value = data[key];
+    if (value !== undefined && value !== '') formData.append(key, String(value));
+  });
+}
+
+export interface CreateDepotData extends AcademicFields {
   title: string;
   description?: string;
   category_id?: string;
@@ -11,7 +30,7 @@ export interface CreateDepotData {
   status?: 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'REJECTED' | 'ARCHIVED';
 }
 
-export interface UpdateDepotData {
+export interface UpdateDepotData extends AcademicFields {
   title?: string;
   description?: string;
   category_id?: string;
@@ -68,6 +87,7 @@ export async function createDepot(data: CreateDepotData): Promise<Depot> {
       formData.append('documents', doc);
     });
   }
+  appendAcademicFields(formData, data);
 
   const response = await api.post('/depots', formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
@@ -98,6 +118,7 @@ export async function updateDepot(id: string, data: UpdateDepotData): Promise<De
       formData.append('documents', doc);
     });
   }
+  appendAcademicFields(formData, data);
 
   const response = await api.put(`/depots/${id}`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' }
@@ -144,4 +165,46 @@ export async function archiveDepot(depotId: string): Promise<Depot> {
 export async function unarchiveDepot(depotId: string): Promise<Depot> {
   const response = await api.patch(`/depots/${depotId}/unarchive`);
   return response.data;
+}
+
+/** The full text is served to signed-in members only, so it is fetched with the bearer token and saved from memory. */
+export async function downloadDepotDocument(depotId: string, documentId: string, filename: string): Promise<void> {
+  const response = await api.get(`/depots/${depotId}/documents/${documentId}/download`, { responseType: 'blob' });
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export interface Readiness {
+  ready: boolean;
+  missing: string[];
+}
+
+/** What is still missing before a draft can be sent to review. */
+export async function getDepotReadiness(depotId: string): Promise<Readiness> {
+  const response = await api.get<Readiness>(`/depots/${depotId}/readiness`);
+  return response.data;
+}
+
+export async function getDepotProofs(depotId: string): Promise<Proof[]> {
+  const response = await api.get<Proof[]>(`/depots/${depotId}/proofs`);
+  return response.data;
+}
+
+export async function addDepotProof(depotId: string, kind: ProofKind, file: File): Promise<Proof> {
+  const formData = new FormData();
+  formData.append('kind', kind);
+  formData.append('consent', 'true');
+  formData.append('proof', file);
+  const response = await api.post<Proof>(`/depots/${depotId}/proofs`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  });
+  return response.data;
+}
+
+export async function removeDepotProof(depotId: string, proofId: number): Promise<void> {
+  await api.delete(`/depots/${depotId}/proofs/${proofId}`);
 }
