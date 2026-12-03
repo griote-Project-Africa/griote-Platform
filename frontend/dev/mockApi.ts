@@ -249,20 +249,20 @@ function route(method: string, path: string, query: URLSearchParams, body: Row, 
     if (g === "depots/by-status") return ok({ statuses: ["PUBLISHED", "PENDING", "CHANGES_REQUESTED", "REJECTED", "DRAFT"].map((status) => ({ status, count: depots.filter((d) => d.status === status).length })) })
     if (g === "by-role") return ok({ roles: ["USER", "AUTHOR", "ADMIN"].map((role) => ({ role, count: people.filter((p) => p.role === role).length })) })
     if (g === "verification-rate") return ok({ totalUsers: people.length, verifiedUsers: people.length - 1, verificationRate: 87.5 })
-    if (a === "dashboard") return ok({ totalUsers: people.length, totalDepots: depots.length, totalDocuments: depots.length, categories: [], statuses: [], roles: [], verificationRate: 87.5, verifiedUsers: people.length - 1, topViewedDepots: topDepots(), topDownloadedDepots: topDepots() })
+    if (a === "dashboard") return ok({ totalUsers: people.length, totalDepots: depots.length, totalDocuments: depots.length, categories: categories.map((c) => ({ category_id: Number(c.category_id), name: c.name, count: depots.filter((d) => d.category_id === c.category_id).length })), statuses: ["PUBLISHED", "PENDING", "CHANGES_REQUESTED", "REJECTED", "DRAFT", "ARCHIVED"].map((status) => ({ status, count: depots.filter((d) => d.status === status).length })), roles: ["USER", "AUTHOR", "ADMIN"].map((role) => ({ role, count: people.filter((p) => p.role === role).length })), verificationRate: 87.5, verifiedUsers: people.length - 1, topViewedDepots: topDepots(), topDownloadedDepots: topDepots() })
   }
 
   if (root === "analytics") {
     const days = Number(query.get("days") ?? 30)
     if (a === "overview") return ok({ downloads24h: 42, downloads24hDelta: 12.5, activeUsers24h: 31, newSignups7d: 14, newSignups7dDelta: -4.2, totalEvents7d: 2380, errorsCount1h: 0 })
     if (a === "series") return ok(series(days, b === "downloads" ? 14 : b === "signups" ? 3 : 60, b === "signups" ? 2 : 20))
-    if (a === "geography") return ok([["SN", 410], ["CI", 322], ["CM", 280], ["MA", 190], ["TG", 120], ["FR", 96]].map(([country_code, total_events]) => ({ country_code, total_events, unique_users: Math.round(Number(total_events) / 5), unique_ips: Math.round(Number(total_events) / 4) })))
+    if (a === "geography") return ok([["SN", 410], ["CI", 322], ["CM", 280], ["MA", 190], ["NG", 158], ["GH", 141], ["TG", 120], ["ML", 104], ["FR", 96], ["BF", 71], ["CA", 52], ["BE", 38]].map(([country_code, total_events]) => ({ country_code, total_events, unique_users: Math.round(Number(total_events) / 5), unique_ips: Math.round(Number(total_events) / 4) })))
     if (a === "top" && b === "depots") return ok(depots.slice(0, 5).map((d, i) => ({ depot_id: Number(d.depot_id), title: d.title, download_count: 60 - i * 8, unique_downloaders: 40 - i * 6 })))
     if (a === "top" && b === "articles") return ok(articles.map((x) => ({ article_id: x.article_id, title: x.title, view_count: x.view_count })))
     if (a === "heatmap") return ok(Array.from({ length: 7 * 24 }, (_, i) => ({ day_of_week: Math.floor(i / 24), hour_of_day: i % 24, event_count: Math.max(0, Math.round(20 * Math.sin(((i % 24) - 6) / 4) + (i % 7))) })))
-    if (a === "performance") return ok(Array.from({ length: 24 }, (_, i) => ({ hour: new Date(now - (23 - i) * 3_600_000).toISOString(), p50: 40 + (i % 5) * 3, p95: 120 + (i % 7) * 9, p99: 260 + (i % 4) * 20, request_count: 80 + i * 4 })))
+    if (a === "performance") { const hours = Number(query.get("hours") ?? 24); return ok(Array.from({ length: hours }, (_, i) => ({ hour: new Date(now - (hours - 1 - i) * 3_600_000).toISOString(), p50: 40 + (i % 5) * 3, p95: 120 + (i % 7) * 9, p99: 260 + (i % 4) * 20 + (i === hours - 5 ? 380 : 0), request_count: 60 + Math.round(40 * Math.sin((i - 6) / 4) + 40) + (i % 6) * 7 }))) }
     if (a === "errors" && b === "rate") return ok({ errors: 0, http_errors: 3, total_requests: 1840, error_rate: 0.16 })
-    if (a === "errors") return ok([])
+    if (a === "errors") return ok([{ created_at: iso(0), path: "/api/depots/9999", method: "GET", status_code: "404", response_ms: "12", ip_address: "", country_code: "SN" }, { created_at: iso(0), path: "/api/auth/login", method: "POST", status_code: "401", response_ms: "88", ip_address: "", country_code: "CI" }, { created_at: iso(1), path: "/api/articles/42/comments", method: "POST", status_code: "403", response_ms: "21", ip_address: "", country_code: "CM" }])
     if (a === "funnel") return ok({ signups: 240, logins: 188, uploaders: 41, downloaders: 133 })
     if (a === "cache") return ok(b === "stats" ? { hits: 1200, misses: 90, keys: 34, ksize: 1024, vsize: 20480 } : { flushed: "all" })
   }
