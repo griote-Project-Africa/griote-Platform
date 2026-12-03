@@ -62,8 +62,26 @@ public class ArticleReviewServiceImpl implements ArticleReviewService {
         return move(lookup.required(id), Reviewed::unarchive);
     }
 
+    @Override
+    public ArticleView schedule(Long id, Instant at) {
+        Article article = lookup.required(id);
+        article.schedule(at, clock.instant());
+        return saved(article);
+    }
+
+    @Override
+    public ArticleView unschedule(Long id) {
+        Article article = lookup.required(id);
+        article.unschedule();
+        return saved(article);
+    }
+
     private ArticleView move(Article article, UnaryOperator<Reviewed> transition) {
-        article.setReview(transition.apply(article.getReview()));
+        article.moveTo(transition.apply(article.getReview()));
+        return saved(article);
+    }
+
+    private ArticleView saved(Article article) {
         article.setUpdatedAt(Instant.now());
         return views.of(articles.save(article));
     }

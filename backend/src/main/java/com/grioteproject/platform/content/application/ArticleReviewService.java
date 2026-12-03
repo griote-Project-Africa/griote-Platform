@@ -1,5 +1,7 @@
 package com.grioteproject.platform.content.application;
 
+import java.time.Instant;
+
 /** The review of an article: the author submits, an admin decides. */
 public interface ArticleReviewService {
 
@@ -15,4 +17,9 @@ public interface ArticleReviewService {
     ArticleView archive(Long id);
 
     ArticleView unarchive(Long id);
+
+    /** Admins only: the article goes online by itself at that time, which must be ahead. */
+    ArticleView schedule(Long id, Instant at);
+
+    ArticleView unschedule(Long id);
 }
