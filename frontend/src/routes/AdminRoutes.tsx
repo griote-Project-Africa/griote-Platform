@@ -1,10 +1,12 @@
 // src/routes/AdminRoutes.tsx
 
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "../auth/ProtectedRoute";
 import AdminLayout from "../components/admin/AdminLayout"; // ou ton chemin exact
 
-import AdminStats from "../pages/admin/AdminStats";
+import AdminDashboard from "../pages/admin/AdminDashboard";
+import AdminAudience from "../pages/admin/AdminAudience";
+import AdminMonitoring from "../pages/admin/AdminMonitoring";
 import AdminAnnouncements from "../pages/admin/announcements/AdminAnnouncements";
 import AdminUsers from "../pages/admin/users/AdminUsers";
 import AdminCategories from "../pages/admin/categories/AdminCategories";
@@ -18,9 +20,11 @@ export default function AdminRoutes() {
       <Routes>
         {/* Route parent avec le layout */}
         <Route element={<AdminLayout />}>
-          <Route path="dashboard" element={<AdminStats />} />           {/* /admin/stats → stats */}
-          <Route index element={<AdminStats />} />           {/* /admin → stats par défaut */}
-          <Route path="stats" element={<AdminStats />} />
+          <Route index element={<AdminDashboard />} />
+          <Route path="dashboard" element={<Navigate to="/admin" replace />} />
+          <Route path="stats" element={<Navigate to="/admin" replace />} />
+          <Route path="audience" element={<AdminAudience />} />
+          <Route path="monitoring" element={<AdminMonitoring />} />
           <Route path="announcements" element={<AdminAnnouncements />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="categories" element={<AdminCategories />} />

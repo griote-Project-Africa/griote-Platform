@@ -94,7 +94,7 @@ interface AdminCardProps {
 
 export function AdminCard({ title, description, children, className, action, noPadding }: AdminCardProps) {
   return (
-    <section className={cn("overflow-hidden rounded-2xl bg-card", className)}>
+    <section className={cn("flex flex-col overflow-hidden rounded-2xl bg-card", className)}>
       {(title || action) && (
         <div className="flex items-center justify-between gap-3 px-5 pt-4 sm:px-6 sm:pt-5">
           <div className="min-w-0">
@@ -104,7 +104,7 @@ export function AdminCard({ title, description, children, className, action, noP
           {action && <div className="shrink-0">{action}</div>}
         </div>
       )}
-      <div className={noPadding ? "" : "p-5 sm:p-6"}>{children}</div>
+      <div className={cn("flex-1", !noPadding && "p-5 sm:p-6")}>{children}</div>
     </section>
   )
 }

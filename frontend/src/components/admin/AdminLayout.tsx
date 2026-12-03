@@ -6,9 +6,11 @@ import { useAuth } from "@/auth/useAuth"
 import { Logo } from "@/components/brand/Logo"
 import { Photo } from "@/components/media/Photo"
 import {
+  Activity,
   Bank,
   Dashboard,
   Folder,
+  Globe,
   Group,
   Hashtag,
   Journal,
@@ -30,7 +32,14 @@ interface AdminItem {
 }
 
 const groups: { label: string; items: AdminItem[] }[] = [
-  { label: "Vue d'ensemble", items: [{ to: "/admin", label: "Tableau de bord", icon: Dashboard, end: true }] },
+  {
+    label: "Pilotage",
+    items: [
+      { to: "/admin", label: "Tableau de bord", icon: Dashboard, end: true },
+      { to: "/admin/audience", label: "Audience", icon: Globe },
+      { to: "/admin/monitoring", label: "Monitoring", icon: Activity },
+    ],
+  },
   {
     label: "Contenus",
     items: [
@@ -49,8 +58,8 @@ const groups: { label: string; items: AdminItem[] }[] = [
   },
 ]
 
-const primaryTabs: AdminItem[] = [groups[0].items[0], groups[1].items[0], groups[1].items[1], groups[2].items[0]]
-const moreItems: AdminItem[] = [groups[1].items[2], groups[2].items[1], groups[2].items[2]]
+const primaryTabs: AdminItem[] = [groups[0].items[0], groups[0].items[1], groups[1].items[0], groups[2].items[0]]
+const moreItems: AdminItem[] = [groups[0].items[2], groups[1].items[1], groups[1].items[2], groups[2].items[1], groups[2].items[2]]
 
 function Sidebar() {
   const { user, logout } = useAuth()
