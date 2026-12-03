@@ -15,6 +15,7 @@ export interface Article {
   read_time_minutes?: number | null;
   view_count: number;
   published_at?: string | null;
+  scheduled_at?: string | null;
   created_at: string;
   updated_at: string;
   author?: {

@@ -50,6 +50,16 @@ export async function archiveAnnouncement(id: number): Promise<Announcement> {
   return res.data;
 }
 
+export async function scheduleAnnouncement(id: number, scheduledAt: string): Promise<Announcement> {
+  const res = await api.patch<Announcement>(`/announcements/${id}/schedule`, { scheduled_at: scheduledAt });
+  return res.data;
+}
+
+export async function unscheduleAnnouncement(id: number): Promise<Announcement> {
+  const res = await api.patch<Announcement>(`/announcements/${id}/unschedule`);
+  return res.data;
+}
+
 export async function deleteAnnouncement(id: number): Promise<void> {
   await api.delete(`/announcements/${id}`);
 }
