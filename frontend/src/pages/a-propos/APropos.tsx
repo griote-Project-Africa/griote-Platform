@@ -1,283 +1,88 @@
-import React, { useState, useEffect } from 'react';
-import Header from '@/components/Layout/Header';
-import Footer from '@/components/Layout/Footer';
-import { Button } from '@/components/ui/button';
-import { useAuth } from '@/auth/useAuth';
-import { Link } from 'react-router-dom';
-import { Archive, Lightbulb, Target, ArrowRight, Mail } from 'lucide-react';
+import { Link } from "react-router-dom"
 
-const APropos = () => {
-  const [visible, setVisible] = useState(false);
+import { ArrowRight } from "@/components/icons"
+import { photoCredits } from "@/lib/photoCredits"
+import { Photo } from "@/components/media/Photo"
+import { Reveal, SplitWords, Stagger, StaggerItem } from "@/components/motion/primitives"
+import { Button } from "@/components/ui/button"
+import { usePageMeta } from "@/hooks/usePageMeta"
 
-  useEffect(() => {
-    const t = setTimeout(() => setVisible(true), 80);
-    return () => clearTimeout(t);
-  }, []);
+const pillars = [
+  {
+    title: "Préserver",
+    text: "Trop de mémoires et de thèses soutenus sur le continent restent sur une étagère de faculté, sans jamais être lus au-delà du jury. La Fondation Griote leur donne une archive durable : chaque travail est relu à la main, vérifié sur justificatifs, puis publié avec un résumé ouvert à tous et un texte intégral réservé aux membres.",
+  },
+  {
+    title: "Innover",
+    text: "Le griot transmettait la mémoire par la parole ; nous la transmettons aussi par les outils. À partir des travaux déposés, nous construisons Griote AI et des services ouverts, pensés pour nos langues, nos disciplines et nos réalités, afin que la recherche africaine nourrisse les technologies qui en parlent.",
+  },
+  {
+    title: "Valoriser",
+    text: "Valoriser une recherche, c'est lui donner un public, un auteur reconnu et des interlocuteurs. Dès que son premier travail est accepté, un membre devient auteur vérifié : il a sa page publique et peut être contacté par la plateforme. La Fondation tisse aussi des liens entre universités du continent et du monde, pour encourager l'excellence.",
+  },
+]
 
-  const pilliers = [
-    {
-      number: '01',
-      icon: Archive,
-      title: 'Préservation & Diffusion',
-      description:
-        'Archiver les travaux académiques africains et les rendre accessibles mondialement, pour que chaque thèse, mémoire ou recherche soit visible, citée et réutilisable.',
-    },
-    {
-      number: '02',
-      icon: Lightbulb,
-      title: 'Innovation & Souveraineté',
-      description:
-        'Développer Griote AI et des projets open source entraînés sur nos savoirs et langues, pour une technologie véritablement adaptée à nos réalités.',
-    },
-    {
-      number: '03',
-      icon: Target,
-      title: 'Excellence & Collaboration',
-      description:
-        "Promouvoir l'excellence académique africaine et favoriser les partenariats panafricains et internationaux.",
-    },
-  ];
-
+export default function APropos() {
+  usePageMeta("La Fondation — Griote Foundation", "La Fondation Griote préserve et diffuse le savoir académique africain.")
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Header />
-
-      {/* ═══════════════════════════════════════════
-          HERO — typographie éditoriale pure
-      ═══════════════════════════════════════════ */}
-      <section className="relative bg-primary-gradient overflow-hidden">
-        {/* Ligne décorative haute */}
-        <div className="absolute top-0 left-0 right-0 h-px bg-white/10" />
-
-        <div
-          className={`container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl pt-32 pb-20 lg:pt-40 lg:pb-28
-                       transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}
-        >
-          {/* Surtitre */}
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/50 mb-6">
-            Griote Project-Africa
-          </p>
-
-          {/* Titre */}
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold text-white leading-[1.08] tracking-tight mb-8 max-w-4xl">
-            La mémoire, le savoir
-            <br />
-            et l'innovation africaine
-            <br />
-            <span style={{ color: 'hsl(var(--accent))' }}>réunis en un écosystème.</span>
-          </h1>
-
-          {/* Règle + accroche */}
-          <div className="flex flex-col sm:flex-row gap-6 sm:gap-10 items-start pt-6 border-t border-white/15">
-            <p className="text-base lg:text-lg text-white/70 max-w-lg leading-relaxed">
-              Faire de l'Afrique un leader mondial du savoir en préservant et valorisant
-              ses propres productions intellectuelles et technologiques.
-            </p>
-            <div className="flex gap-3 shrink-0">
-              <Link to="/inscription">
-                <Button
-                  size="lg"
-                  className="bg-white text-primary hover:bg-white/90 font-semibold px-6"
-                  style={{ borderRadius: '2px' }}
-                >
-                  Rejoindre
-                </Button>
-              </Link>
-              <Link to="/depots">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="border-white/30 text-white bg-transparent hover:bg-white/10 font-semibold px-6"
-                  style={{ borderRadius: '2px' }}
-                >
-                  Explorer
-                </Button>
-              </Link>
-            </div>
-          </div>
+    <>
+      <section className="relative isolate flex min-h-[26rem] items-end overflow-hidden bg-ink text-white lg:min-h-[30rem]">
+        <Photo slot="campus" dark className="absolute inset-0 -z-10 opacity-70" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/90 via-ink/40 to-ink/30" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-ink/75 to-transparent" />
+        <div className="mx-auto w-full max-w-7xl px-5 pt-28 pb-16 sm:px-8 sm:pb-24 lg:pb-28">
+          <SplitWords text="Le savoir africain mérite sa propre mémoire." emphasis={["mémoire."]} className="max-w-4xl text-[2.4rem] leading-[0.98] text-white sm:text-[4.2rem]" />
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════
-          MISSION — piliers éditoriaux
-      ═══════════════════════════════════════════ */}
-      <section className="py-20 lg:py-28 bg-background">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-
-          {/* En-tête de section */}
-          <div className="mb-14 lg:mb-20">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] mb-4" style={{ color: 'hsl(var(--accent))' }}>
-              Ce qui nous définit
-            </p>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground tracking-tight leading-tight max-w-2xl">
-              Notre mission, notre vision,<br />nos valeurs
-            </h2>
-          </div>
-
-          {/* Grille : piliers gauche + images droite */}
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-start">
-
-            {/* Piliers */}
-            <div className="space-y-0 divide-y divide-border">
-              {pilliers.map((p) => {
-                const Icon = p.icon;
-                return (
-                  <div key={p.number} className="flex gap-6 py-8 first:pt-0 last:pb-0">
-                    {/* Numéro */}
-                    <span className="text-xs font-mono mt-1 w-6 shrink-0 font-semibold"
-                          style={{ color: 'hsl(var(--accent))' }}>
-                      {p.number}
-                    </span>
-                    <div>
-                      <div className="flex items-center gap-2.5 mb-3">
-                        <Icon className="w-4 h-4 text-primary" />
-                        <h3 className="text-base font-semibold text-foreground">
-                          {p.title}
-                        </h3>
-                      </div>
-                      <p className="text-sm text-muted-foreground leading-relaxed">
-                        {p.description}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Mosaïque d'images */}
-            <div className="grid grid-cols-2 gap-3">
-              <img
-                src="https://www.shutterstock.com/image-photo/male-female-doctors-diverse-backgrounds-600nw-2673117813.jpg"
-                alt="Chercheurs africains"
-                className="object-cover h-48 lg:h-60 w-full"
-                style={{ borderRadius: '2px' }}
-              />
-              <img
-                src="https://i0.wp.com/livingopensource.org/wp-content/uploads/2024/06/Living-Open-Source-training-in-Kenya.jpg?resize=1024%2C682&ssl=1"
-                alt="Formation open source"
-                className="object-cover h-48 lg:h-60 w-full mt-6"
-                style={{ borderRadius: '2px' }}
-              />
-              <img
-                src="https://i.natgeofe.com/n/6d15d22a-e7f9-45b1-966b-812935567f6c/RSTimbuktuLead1.jpg"
-                alt="Manuscrits de Tombouctou"
-                className="object-cover h-48 lg:h-60 w-full"
-                style={{ borderRadius: '2px' }}
-              />
-              <img
-                src="https://c76c7bbc41.mjedge.net/wp-content/uploads/tc/2025/12/young-people-computer.jpg"
-                alt="Jeunes africains et technologie"
-                className="object-cover h-48 lg:h-60 w-full mt-6"
-                style={{ borderRadius: '2px' }}
-              />
-            </div>
-          </div>
-
-        </div>
+      <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
+        <Stagger className="grid gap-10 md:grid-cols-3 md:gap-0">
+          {pillars.map(({ title, text }) => (
+            <StaggerItem key={title} className="flex flex-col gap-4 border-l-[3px] border-[#edc546] pl-6 md:pr-8">
+              <h2 className="text-3xl">{title}</h2>
+              <p className="text-[1.02rem] leading-[1.75] text-muted-foreground">{text}</p>
+            </StaggerItem>
+          ))}
+        </Stagger>
       </section>
 
-      {/* ═══════════════════════════════════════════
-          ÉQUIPE — lien vers le bureau exécutif
-      ═══════════════════════════════════════════ */}
-      <section className="border-t border-border py-20 lg:py-28 bg-muted/30">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            {/* Texte */}
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] mb-4" style={{ color: 'hsl(var(--accent))' }}>
-                Les personnes
-              </p>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground tracking-tight mb-5">
-                Une équipe engagée
-              </h2>
-              <p className="text-base text-muted-foreground leading-relaxed mb-8">
-                Griote Project-Africa est porté par des femmes et des hommes qui croient
-                en la souveraineté intellectuelle du continent africain.
-                Le bureau exécutif pilote la vision et les décisions stratégiques du projet.
-              </p>
-              <Link to="/a-propos/bureau-executif">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="inline-flex items-center gap-2 font-semibold border-foreground/20"
-                  style={{ borderRadius: '2px' }}
-                >
-                  Voir le bureau exécutif
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
-            </div>
-
-            {/* Image éditoriale */}
-            <div className="relative">
-              <img
-                src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?q=80&w=1600&auto=format&fit=crop"
-                alt="Équipe en réunion"
-                className="w-full h-72 lg:h-80 object-cover"
-                style={{ borderRadius: '2px', filter: 'grayscale(10%) contrast(103%)' }}
-              />
-              {/* Accent bar — or */}
-              <div className="absolute left-0 top-0 bottom-0 w-0.5"
-                   style={{ background: 'hsl(var(--accent))' }} />
-            </div>
-          </div>
-
-        </div>
+      <section className="bg-secondary">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-2 lg:gap-20">
+        <Reveal><Photo slot="discussion" className="aspect-[5/4] rounded-[2rem]" /></Reveal>
+        <Reveal delay={0.1} className="flex flex-col items-start gap-6">
+          <h2 className="text-[2.2rem] sm:text-5xl">Une équipe qui relit chaque travail.</h2>
+          <Button asChild size="lg" className="rounded-full">
+            <Link to="/a-propos/bureau-executif">Le bureau exécutif <ArrowRight /></Link>
+          </Button>
+        </Reveal>
+      </div>
       </section>
 
-      {/* ═══════════════════════════════════════════
-          CTA FINAL — sobre
-      ═══════════════════════════════════════════ */}
-      <section className="bg-primary-gradient py-20 lg:py-24">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 border-b border-white/15 pb-10 mb-10">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] mb-4"
-                 style={{ color: 'hsl(var(--accent) / 0.85)' }}>
-                Rejoignez-nous
-              </p>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight max-w-xl">
-                Rejoindre & contribuer
-                <br />au savoir africain
-              </h2>
-            </div>
-            <p className="text-sm lg:text-base text-white/60 max-w-sm leading-relaxed">
-              Un espace ouvert à tous ceux qui produisent et valorisent le savoir africain.
-              Chercheurs, étudiants, professionnels — votre contribution compte.
-            </p>
+      <section className="px-3 py-3 sm:px-5 sm:py-5">
+        <Reveal className="relative mx-auto max-w-[96rem] overflow-hidden rounded-[2rem] bg-ink text-white sm:rounded-[2.5rem]">
+          <Photo slot="graduation" dark className="absolute inset-0 opacity-55" />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/50 to-transparent" />
+          <div className="relative flex min-h-[22rem] max-w-2xl flex-col items-start justify-end gap-6 p-8 sm:p-14">
+            <h2 className="text-[2.2rem] text-white sm:text-5xl">Vous avez soutenu un mémoire ou une thèse ?</h2>
+            <Button asChild size="lg" variant="accent" className="rounded-full">
+              <Link to="/inscription">Rejoindre la Fondation <ArrowRight /></Link>
+            </Button>
           </div>
-
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Link to="/inscription">
-              <Button
-                size="lg"
-                className="bg-white text-primary hover:bg-white/90 font-semibold w-full sm:w-auto"
-                style={{ borderRadius: '2px' }}
-              >
-                Commencer
-                <ArrowRight className="ml-2 w-4 h-4" />
-              </Button>
-            </Link>
-            <a href="mailto:contact@griote.foundation">
-              <Button
-                size="lg"
-                variant="outline"
-                className="border-white/25 text-white bg-transparent hover:bg-white/10 font-semibold w-full sm:w-auto"
-                style={{ borderRadius: '2px' }}
-              >
-                Nous contacter
-                <Mail className="ml-2 w-4 h-4" />
-              </Button>
-            </a>
-          </div>
-
-        </div>
+        </Reveal>
       </section>
 
-    </div>
-  );
-};
-
-export default APropos;
+      <section className="mx-auto max-w-7xl px-5 pb-16 sm:px-8">
+        <details className="group border-t border-border pt-6 text-sm text-muted-foreground">
+          <summary className="cursor-pointer font-medium text-foreground">Crédits photographiques</summary>
+          <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
+            {photoCredits.map((credit) => (
+              <li key={credit.url}>
+                <a href={credit.url} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">{credit.title}</a>, {credit.author}, {credit.license}, via Wikimedia Commons
+              </li>
+            ))}
+          </ul>
+        </details>
+      </section>
+    </>
+  )
+}
