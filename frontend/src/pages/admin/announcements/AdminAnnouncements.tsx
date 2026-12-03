@@ -9,7 +9,7 @@ import { ScheduleDialog } from '@/components/admin/ScheduleDialog';
 import { apiMessage } from '@/lib/errors';
 import { formatSchedule } from '@/lib/schedule';
 import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from '../../../components/ui/dialog';
 import { Plus, Calendar, Megaphone, Loader2 } from "@/components/icons";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -105,18 +105,7 @@ export default function AdminAnnouncements() {
         photo="discussion"
         description="Communiqués et informations à destination des utilisateurs"
         action={
-          <Dialog open={openCreate} onOpenChange={setOpenCreate}>
-            <DialogTrigger asChild>
-              <GoldButton icon={<Plus className="h-4 w-4" />}>Nouvelle annonce</GoldButton>
-            </DialogTrigger>
-            <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Nouvelle annonce</DialogTitle>
-                <DialogDescription>Rédigez et configurez votre annonce.</DialogDescription>
-              </DialogHeader>
-              <AnnouncementForm loading={createMut.isPending} onSubmit={createMut.mutate} onCancel={() => setOpenCreate(false)} />
-            </DialogContent>
-          </Dialog>
+          <GoldButton icon={<Plus className="h-4 w-4" />} onClick={() => setOpenCreate(true)}>Nouvelle annonce</GoldButton>
         }
       />
 
@@ -176,6 +165,17 @@ export default function AdminAnnouncements() {
           onUnschedule={() => scheduleMut.mutate({ id: planTarget.announcement_id, at: null })}
         />
       )}
+
+      {/* Create dialog */}
+      <Dialog open={openCreate} onOpenChange={setOpenCreate}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Nouvelle annonce</DialogTitle>
+            <DialogDescription>Rédigez et configurez votre annonce.</DialogDescription>
+          </DialogHeader>
+          <AnnouncementForm loading={createMut.isPending} onSubmit={createMut.mutate} onCancel={() => setOpenCreate(false)} />
+        </DialogContent>
+      </Dialog>
 
       {/* Edit dialog */}
       <Dialog open={openEdit} onOpenChange={setOpenEdit}>
