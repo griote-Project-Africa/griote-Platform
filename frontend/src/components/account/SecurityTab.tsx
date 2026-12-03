@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Eye, EyeOff, Trash } from 'lucide-react';
+import { Lock, Eye, EyeOff, Trash } from "@/components/icons";
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -96,7 +96,7 @@ export function SecurityTab({ onLogout }: SecurityTabProps) {
 
   const handleDeleteAccount = async () => {
     if (deleteConfirmation !== 'SUPPRIMER') {
-      toast.error('Vous devez taper \"SUPPRIMER\" pour confirmer');
+      toast.error('Vous devez taper « SUPPRIMER » pour confirmer');
       setDeleteConfirmation('');
       return;
     }

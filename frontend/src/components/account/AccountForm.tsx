@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import {
   Calendar, FileText, Globe, Link2,
   Save, Camera, Upload, MapPin, ChevronsUpDown, Check,
-} from 'lucide-react';
+} from "@/components/icons";
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -79,7 +79,7 @@ export function AccountForm({ user, onProfileUpdate }: AccountFormProps) {
   const handleUpdateProfile = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(prev => ({ ...prev, profile: true }));
-    const data: Record<string, any> = {};
+    const data: Record<string, string | null> = {};
     if (profile.firstName.trim())   data.first_name   = profile.firstName;
     if (profile.lastName.trim())    data.last_name    = profile.lastName;
     if (profile.bio.trim())         data.bio          = profile.bio;

@@ -1,200 +1,131 @@
-import { Loader2, User, Package, FileText, Lock, LogOut, Camera, Upload } from 'lucide-react';
-import React, { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAuth } from '@/auth/useAuth';
-import { getProfile, setProfilePicture as uploadProfilePicture } from '@/services/user.service';
-import { toast } from 'sonner';
-import { AccountForm, SecurityTab, MyDepotsTab, MyArticlesTab } from '@/components/account';
+import { useRef, useState, type ChangeEvent } from "react"
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom"
+import { motion } from "motion/react"
+import { toast } from "sonner"
 
-// ── Helpers ────────────────────────────────────────────────────────────────
+import { useAuth } from "@/auth/useAuth"
+import { AccountForm, AccountOverview, MyMemoires, SecurityTab } from "@/components/account"
+import { Photo } from "@/components/media/Photo"
+import { Badge } from "@/components/ui/badge"
+import { Camera, LogOut } from "@/components/icons"
+import { usePageMeta } from "@/hooks/usePageMeta"
+import { assetUrl, initials } from "@/lib/assets"
+import { cn } from "@/lib/utils"
+import { getProfile, setProfilePicture } from "@/services/user.service"
 
-function getInitials(firstName?: string, lastName?: string): string {
-  return `${firstName?.[0] ?? ''}${lastName?.[0] ?? ''}`.toUpperCase() || '?';
-}
+const tabs = [
+  { id: "apercu", label: "Aperçu" },
+  { id: "memoires", label: "Mémoires" },
+  { id: "profil", label: "Profil" },
+  { id: "securite", label: "Sécurité" },
+]
 
-function getAvatarColor(seed: string): string {
-  const palette = [
-    '#3b82f6', '#8b5cf6', '#10b981', '#f59e0b',
-    '#ef4444', '#14b8a6', '#6366f1', '#f97316',
-  ];
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) { h = (h << 5) - h + seed.charCodeAt(i); h |= 0; }
-  return palette[Math.abs(h) % palette.length];
-}
+const roleLabel = { USER: "Membre", AUTHOR: "Auteur vérifié", ADMIN: "Administrateur" } as const
 
-// ── Main component ─────────────────────────────────────────────────────────
+export default function Account() {
+  usePageMeta("Mon espace — Griote Foundation")
+  const { user, logout, refreshUser, isLoading } = useAuth()
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const picture = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
 
-const Account: React.FC = () => {
-  const { user, logout, refreshUser, isLoading } = useAuth();
-  const navigate = useNavigate();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  if (isLoading) return null
+  if (!user) return <Navigate to="/connexion" replace />
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  const active = tabs.some((tab) => tab.id === params.get("onglet")) ? params.get("onglet")! : "apercu"
 
-  if (!user) {
-    navigate('/connexion');
-    return null;
-  }
-
-  const handleLogout = async () => {
-    try { await logout(); } catch { /* ignore */ }
-    navigate('/');
-  };
-
-  const handleProfileUpdate = async () => {
+  const refresh = async () => {
     try {
-      const fresh = await getProfile();
-      localStorage.setItem('user', JSON.stringify(fresh));
-      refreshUser();
-    } catch { /* ignore */ }
-  };
-
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const formData = new FormData();
-    formData.append('image', file);
-    setUploadingAvatar(true);
-    try {
-      await uploadProfilePicture(formData);
-      await handleProfileUpdate();
-      toast.success('Photo de profil mise à jour');
+      localStorage.setItem("user", JSON.stringify(await getProfile()))
+      refreshUser()
     } catch {
-      toast.error("Erreur lors de l'upload");
-    } finally {
-      setUploadingAvatar(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      /* the session stays as it was */
     }
-  };
+  }
 
-  const avatarColor = getAvatarColor(`${user.first_name}${user.last_name}`);
-  const initials    = getInitials(user.first_name, user.last_name);
-  const fullName    = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email;
-  const isAdmin     = user.role === 'ADMIN';
+  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    const data = new FormData()
+    data.append("image", file)
+    setUploading(true)
+    try {
+      await setProfilePicture(data)
+      await refresh()
+      toast.success("Photo mise à jour.")
+    } catch {
+      toast.error("La photo n'a pas pu être envoyée.")
+    } finally {
+      setUploading(false)
+      event.target.value = ""
+    }
+  }
+
+  const leave = async () => {
+    await logout()
+    navigate("/")
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-
-      {/* ── Profile hero ────────────────────────────────────────────────── */}
-      <div className="bg-white border-b border-slate-100">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex items-center gap-5">
-
-            {/* Avatar */}
-            <div className="relative shrink-0">
-              <div
-                className="w-16 h-16 rounded-full flex items-center justify-center overflow-hidden text-white font-bold text-xl"
-                style={{ background: user.profile_picture ? undefined : avatarColor }}
-              >
-                {user.profile_picture ? (
-                  <img src={user.profile_picture} alt={fullName} className="w-full h-full object-cover" />
-                ) : (
-                  initials
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadingAvatar}
-                className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-slate-200
-                           shadow-sm flex items-center justify-center hover:bg-slate-50 transition-colors"
-                title="Changer la photo"
-              >
-                {uploadingAvatar
-                  ? <Upload className="h-3 w-3 text-muted-foreground animate-spin" />
-                  : <Camera className="h-3 w-3 text-muted-foreground" />
-                }
-              </button>
-              <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
-            </div>
-
-            {/* Identity */}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-bold text-foreground tracking-tight truncate">{fullName}</h1>
-                <span
-                  className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
-                  style={isAdmin
-                    ? { background: 'hsl(43 74% 49% / 0.12)', color: 'hsl(43 74% 40%)' }
-                    : { background: 'hsl(217 91% 60% / 0.1)', color: 'hsl(217 91% 45%)' }
-                  }
-                >
-                  {isAdmin ? 'Administrateur' : 'Membre'}
-                </span>
-              </div>
-              <p className="text-sm text-muted-foreground mt-0.5 truncate">{user.email}</p>
-            </div>
-
-            {/* Logout */}
+    <>
+      <header className="relative isolate overflow-hidden bg-ink text-white">
+        <Photo slot="researcher" dark className="absolute inset-0 -z-10 opacity-50" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink/90 via-ink/70 to-ink/40" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-ink/75 to-transparent" />
+        <div className="mx-auto flex max-w-4xl items-center gap-4 px-5 pt-[4.75rem] pb-4 sm:px-8 lg:pt-[5.75rem]">
+          <div className="relative shrink-0">
+            <span className="grid size-16 place-items-center overflow-hidden rounded-full bg-white text-xl font-semibold text-ink sm:size-20">
+              {user.profile_picture ? <img src={assetUrl(user.profile_picture)} alt="" className="size-full object-cover" /> : initials(user.first_name, user.last_name)}
+            </span>
             <button
-              onClick={handleLogout}
-              className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground
-                         hover:text-destructive transition-colors shrink-0"
+              type="button"
+              onClick={() => picture.current?.click()}
+              disabled={uploading}
+              aria-label="Changer la photo"
+              className="absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full border border-border bg-card shadow-sm transition-transform active:scale-90"
             >
-              <LogOut className="h-4 w-4" />
-              Déconnexion
+              <Camera className="size-4" />
             </button>
+            <input ref={picture} type="file" accept="image/*" hidden onChange={upload} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-2xl sm:text-3xl">
+              {user.first_name} {user.last_name}
+            </h1>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-white/70">
+              <Badge variant={user.role === "USER" ? "secondary" : "gold"} className="border-0">{roleLabel[user.role]}</Badge>
+              <span className="truncate">{user.email}</span>
+            </p>
+          </div>
+          <button onClick={leave} className="hidden items-center gap-2 text-sm text-white/70 transition-colors hover:text-white sm:flex">
+            <LogOut className="size-4" /> Déconnexion
+          </button>
+        </div>
+        <div className="mx-auto max-w-4xl px-5 sm:px-8">
+          <div role="tablist" className="scrollbar-none -mx-1 flex gap-1 overflow-x-auto">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={active === tab.id}
+                onClick={() => setParams({ onglet: tab.id }, { replace: true })}
+                className={cn("relative shrink-0 px-4 py-3 text-[0.95rem] font-medium transition-colors", active === tab.id ? "text-white" : "text-white/60 hover:text-white")}
+              >
+                {tab.label}
+                {active === tab.id && <motion.span layoutId="account-tab" className="absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-accent" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+              </button>
+            ))}
           </div>
         </div>
+      </header>
+
+      <div className="mx-auto max-w-4xl px-5 py-8 sm:px-8 sm:py-10">
+        {active === "apercu" && <AccountOverview user={user} />}
+        {active === "memoires" && <MyMemoires />}
+        {active === "profil" && <AccountForm user={user} onProfileUpdate={refresh} />}
+        {active === "securite" && <SecurityTab onLogout={leave} />}
       </div>
-
-      {/* ── Tabs ─────────────────────────────────────────────────────────── */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Tabs defaultValue="profil" className="space-y-6">
-
-          <TabsList className="h-auto p-0 bg-transparent border-b border-slate-200 rounded-none w-full justify-start gap-0">
-            {[
-              { value: 'profil',    label: 'Profil',       Icon: User },
-              { value: 'depots',   label: 'Mes dépôts',   Icon: Package },
-              { value: 'articles', label: 'Mes articles',  Icon: FileText },
-              { value: 'securite', label: 'Sécurité',      Icon: Lock },
-            ].map(({ value, label, Icon }) => (
-              <TabsTrigger
-                key={value}
-                value={value}
-                className="relative px-4 py-2.5 rounded-none text-sm font-medium text-muted-foreground
-                           bg-transparent border-0 shadow-none
-                           data-[state=active]:text-primary data-[state=active]:bg-transparent
-                           data-[state=active]:shadow-none
-                           after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px]
-                           after:rounded-t after:bg-transparent
-                           data-[state=active]:after:bg-primary
-                           hover:text-foreground transition-colors"
-              >
-                <Icon className="h-4 w-4 mr-1.5 inline-block" />
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-
-          <TabsContent value="profil">
-            <AccountForm user={user} onProfileUpdate={handleProfileUpdate} />
-          </TabsContent>
-
-          <TabsContent value="depots">
-            <MyDepotsTab />
-          </TabsContent>
-
-          <TabsContent value="articles">
-            <MyArticlesTab />
-          </TabsContent>
-
-          <TabsContent value="securite">
-            <SecurityTab onLogout={handleLogout} />
-          </TabsContent>
-
-        </Tabs>
-      </div>
-    </div>
-  );
-};
-
-export default Account;
+    </>
+  )
+}
