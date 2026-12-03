@@ -1,234 +1,147 @@
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { getArticleById } from '@/services/article.service';
-import { ArrowLeft, Calendar, Clock, Tag, FileText } from 'lucide-react';
-import type { Article } from '@/types/article';
+import { useState, type FormEvent } from "react"
+import { Link, useParams } from "react-router-dom"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { toast } from "sonner"
 
-// ── Helpers ────────────────────────────────────────────────────────────────
+import { useAuth } from "@/auth/useAuth"
+import { DetailBand } from "@/components/content/DetailBand"
+import { EmptyState } from "@/components/content/EmptyState"
+import { ScrollProgress, SplitWords } from "@/components/motion/primitives"
+import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/textarea"
+import { usePageMeta } from "@/hooks/usePageMeta"
+import { formatDate, fullName } from "@/lib/format"
+import { editorialPhoto } from "@/lib/photos"
+import { assetUrl, initials } from "@/lib/assets"
+import { getArticleById } from "@/services/article.service"
+import { addComment, deleteComment, getComments, reportComment } from "@/services/comment.service"
 
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('fr-FR', {
-    day: 'numeric', month: 'long', year: 'numeric',
-  });
-}
+function Comments({ articleId }: { articleId: number }) {
+  const { user, isAuthenticated } = useAuth()
+  const client = useQueryClient()
+  const [text, setText] = useState("")
+  const { data: comments = [] } = useQuery({ queryKey: ["comments", articleId], queryFn: () => getComments(articleId) })
 
-function getArticleColor(seed: string): string {
-  const palette = [
-    '#3b82f6', '#8b5cf6', '#10b981', '#f59e0b',
-    '#ef4444', '#14b8a6', '#6366f1', '#f97316',
-  ];
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) { h = (h << 5) - h + seed.charCodeAt(i); h |= 0; }
-  return palette[Math.abs(h) % palette.length];
-}
+  const refresh = () => client.invalidateQueries({ queryKey: ["comments", articleId] })
+  const post = useMutation({
+    mutationFn: () => addComment(articleId, text.trim()),
+    onSuccess: () => {
+      setText("")
+      refresh()
+    },
+    onError: () => toast.error("Votre commentaire n'a pas pu être publié."),
+  })
+  const report = useMutation({
+    mutationFn: (id: number) => reportComment(id),
+    onSuccess: () => toast.success("Merci, l'équipe va examiner ce commentaire."),
+  })
+  const remove = useMutation({ mutationFn: (id: number) => deleteComment(id), onSuccess: refresh })
 
-function getInitials(firstName?: string, lastName?: string): string {
-  return `${firstName?.[0] ?? ''}${lastName?.[0] ?? ''}`.toUpperCase();
-}
-
-// ── Skeleton ───────────────────────────────────────────────────────────────
-
-function Skeleton() {
-  return (
-    <div className="min-h-screen bg-slate-50 animate-pulse">
-      <div className="bg-white border-b border-slate-200 px-8 py-4">
-        <div className="h-4 w-32 bg-slate-200 rounded" />
-      </div>
-      <div className="h-72 bg-slate-200 w-full" />
-      <div className="max-w-3xl mx-auto px-4 py-10 space-y-5">
-        <div className="flex gap-2">
-          <div className="h-6 w-20 bg-slate-200 rounded-full" />
-          <div className="h-6 w-16 bg-slate-200 rounded-full" />
-        </div>
-        <div className="h-10 bg-slate-200 rounded w-4/5" />
-        <div className="h-6 bg-slate-200 rounded w-3/5" />
-        <div className="h-px bg-slate-200 my-6" />
-        <div className="space-y-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className={`h-4 bg-slate-200 rounded ${i % 3 === 2 ? 'w-4/5' : 'w-full'}`} />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Main component ─────────────────────────────────────────────────────────
-
-const ArticleDetail: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-
-  const { data: article, isLoading, error } = useQuery<Article>({
-    queryKey: ['article', id],
-    queryFn: () => getArticleById(id!),
-    enabled: !!id,
-    retry: 1,
-  });
-
-  if (isLoading) return <Skeleton />;
-
-  if (error || !article) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="text-center">
-          <div className="w-20 h-20 mx-auto rounded-2xl bg-destructive/8 flex items-center justify-center mb-6">
-            <FileText className="w-10 h-10 text-destructive/40" />
-          </div>
-          <h2 className="text-xl font-bold mb-2">Article introuvable</h2>
-          <p className="text-muted-foreground text-sm mb-6">
-            Cet article n'existe pas ou n'est plus disponible.
-          </p>
-          <Link
-            to="/articles"
-            className="inline-flex items-center gap-2 text-sm font-medium text-primary
-                       bg-primary/8 hover:bg-primary hover:text-white px-4 py-2 rounded-xl transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Retour aux articles
-          </Link>
-        </div>
-      </div>
-    );
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (text.trim()) post.mutate()
   }
 
-  const color = getArticleColor(article.title);
+  return (
+    <section className="mt-16 border-t border-border pt-10" aria-labelledby="comments-title">
+      <h2 id="comments-title" className="mb-6 text-2xl">
+        Commentaires {comments.length > 0 && <span className="text-muted-foreground">({comments.length})</span>}
+      </h2>
+
+      {isAuthenticated ? (
+        <form onSubmit={submit} className="mb-10 flex flex-col gap-3">
+          <Textarea value={text} onChange={(event) => setText(event.target.value)} placeholder="Votre commentaire" maxLength={2000} rows={3} aria-label="Votre commentaire" />
+          <Button type="submit" className="self-end" disabled={!text.trim() || post.isPending}>
+            Publier
+          </Button>
+        </form>
+      ) : (
+        <p className="mb-10 rounded-xl bg-secondary p-5 text-sm">
+          <Link to="/connexion" className="font-semibold text-primary underline-offset-4 hover:underline">
+            Connectez-vous
+          </Link>{" "}
+          pour commenter cet article.
+        </p>
+      )}
+
+      <ul className="flex flex-col gap-6">
+        {comments.map((comment) => (
+          <li key={comment.comment_id} className="flex gap-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-soft text-sm font-semibold text-primary">
+              {initials(comment.author?.first_name, comment.author?.last_name)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm">
+                <span className="font-semibold">{fullName(comment.author) || "Membre"}</span>
+                <span className="text-muted-foreground"> · {formatDate(comment.created_at)}</span>
+              </p>
+              <p className="mt-1 break-words whitespace-pre-line">{comment.content}</p>
+              {isAuthenticated && (
+                <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
+                  {String(comment.author?.user_id) !== String(user?.user_id) && (
+                    <button className="hover:text-foreground" onClick={() => report.mutate(comment.comment_id)}>
+                      Signaler
+                    </button>
+                  )}
+                  {(user?.role === "ADMIN" || String(comment.author?.user_id) === String(user?.user_id)) && (
+                    <button className="hover:text-destructive" onClick={() => remove.mutate(comment.comment_id)}>
+                      Supprimer
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+export default function ArticleDetail() {
+  const { id = "" } = useParams()
+  const { data: article, isLoading, isError } = useQuery({ queryKey: ["article", id], queryFn: () => getArticleById(id) })
+  usePageMeta(article ? `${article.title} — Griote Foundation` : "Blog — Griote Foundation", article?.subtitle)
+
+  if (isLoading) return <div className="mx-auto h-[60dvh] max-w-3xl animate-pulse p-8 pt-24" />
+  if (isError || !article) {
+    return (
+      <div className="pt-20"><EmptyState
+        title="Cet article est introuvable"
+        action={
+          <Button asChild variant="outline">
+            <Link to="/articles">Retour au blog</Link>
+          </Button>
+        }
+      /></div>
+    )
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-
-      {/* ── Breadcrumb bar ─────────────────────────────────────────────── */}
-      <div className="bg-white border-b border-slate-100">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-          <button
-            onClick={() => navigate('/articles')}
-            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors group"
-          >
-            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-            Retour aux articles
-          </button>
-        </div>
-      </div>
-
-      {/* ── Cover image ──────────────────────────────────────────────────── */}
-      <div className="w-full max-h-96 overflow-hidden" style={{ height: '22rem' }}>
-        {article.cover_image_url ? (
-          <img
-            src={article.cover_image_url}
-            alt={article.title}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div
-            className="w-full h-full flex items-center justify-center"
-            style={{ background: `linear-gradient(135deg, ${color}cc, ${color}44)` }}
-          >
-            <span
-              className="text-9xl font-black text-white/15 select-none"
-              style={{ fontFamily: 'serif' }}
-            >
-              {article.title[0]?.toUpperCase()}
+    <article>
+      <ScrollProgress />
+      <DetailBand back={{ to: "/articles", label: "Blog" }} src={assetUrl(article.cover_image_url) ?? editorialPhoto(article.title)} className="max-w-3xl">
+        <p className="mb-4 text-sm">
+          <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white">{article.category?.name ?? "Blog"}</span>
+        </p>
+        <SplitWords text={article.title} as="h1" className="text-[2rem] leading-[1.02] text-white sm:text-[3.2rem]" />
+        {article.subtitle && <p className="mt-4 text-lg text-white/80">{article.subtitle}</p>}
+        <div className="mt-6 flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-full bg-white text-sm font-semibold text-ink">{initials(article.author?.first_name, article.author?.last_name)}</span>
+          <p className="text-sm leading-tight">
+            <span className="block font-semibold">{fullName(article.author) || "L'équipe"}</span>
+            <span className="text-white/70">
+              {formatDate(article.published_at ?? article.created_at)}
+              {article.read_time_minutes ? ` · ${article.read_time_minutes} min de lecture` : ""}
             </span>
-          </div>
-        )}
-      </div>
-
-      {/* ── Article content ──────────────────────────────────────────────── */}
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
-
-        {/* Badges : catégorie + temps de lecture */}
-        <div className="flex flex-wrap items-center gap-2 mb-5">
-          {article.category && (
-            <span className="text-xs font-semibold uppercase tracking-wider
-                             text-primary bg-primary/8 px-3 py-1 rounded-full">
-              {article.category.name}
-            </span>
-          )}
-          {article.read_time_minutes && (
-            <span className="flex items-center gap-1 text-xs font-medium
-                             text-muted-foreground bg-slate-100 px-3 py-1 rounded-full">
-              <Clock className="h-3 w-3" />
-              {article.read_time_minutes} min de lecture
-            </span>
-          )}
-        </div>
-
-        {/* Title */}
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight leading-tight mb-4">
-          {article.title}
-        </h1>
-
-        {/* Subtitle */}
-        {article.subtitle && (
-          <p className="text-lg text-muted-foreground leading-relaxed mb-6">
-            {article.subtitle}
           </p>
-        )}
-
-        {/* Author row */}
-        <div className="flex items-center gap-3 pb-6 border-b border-slate-200">
-          {article.author && (
-            <div
-              className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"
-              style={{ background: color }}
-            >
-              {getInitials(article.author.first_name, article.author.last_name)}
-            </div>
-          )}
-          <div className="flex flex-col text-xs text-muted-foreground gap-0.5">
-            {article.author && (
-              <span className="font-semibold text-foreground text-sm">
-                {article.author.first_name} {article.author.last_name}
-              </span>
-            )}
-            <span className="flex items-center gap-1.5">
-              <Calendar className="h-3 w-3" />
-              {formatDate(article.created_at)}
-            </span>
-          </div>
         </div>
+      </DetailBand>
 
-        {/* Article body */}
-        <div
-          className="prose prose-slate prose-sm sm:prose-base max-w-none mt-8
-                     prose-headings:font-extrabold prose-headings:tracking-tight
-                     prose-a:text-primary prose-a:no-underline hover:prose-a:underline
-                     prose-img:rounded-xl prose-blockquote:border-l-primary
-                     prose-code:bg-slate-100 prose-code:rounded prose-code:px-1"
-          dangerouslySetInnerHTML={{ __html: article.content }}
-        />
-
-        {/* Tags */}
-        {(article.tags?.length ?? 0) > 0 && (
-          <div className="mt-10 pt-6 border-t border-slate-200">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Tag className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              {article.tags?.map((tag) => (
-                <span
-                  key={tag.tag_id}
-                  className="text-xs font-medium px-2.5 py-1 bg-accent/10 text-accent rounded-full"
-                >
-                  {tag.name}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Back link */}
-        <div className="mt-12 pt-6 border-t border-slate-200">
-          <button
-            onClick={() => navigate('/articles')}
-            className="flex items-center gap-2 text-sm font-medium text-muted-foreground
-                       hover:text-foreground transition-colors group"
-          >
-            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
-            Tous les articles
-          </button>
-        </div>
+      <div className="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
+        <div className="prose-article" dangerouslySetInnerHTML={{ __html: article.content }} />
+        <Comments articleId={article.article_id} />
       </div>
-    </div>
-  );
-};
-
-export default ArticleDetail;
+    </article>
+  )
+}
