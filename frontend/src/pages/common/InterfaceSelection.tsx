@@ -1,69 +1,49 @@
-// src/pages/InterfaceSelection.tsx
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/auth/useAuth";
+import { Navigate, useNavigate } from "react-router-dom"
 
-const InterfaceSelection = () => {
-  const navigate = useNavigate();
-  const { user } = useAuth();
+import { useAuth } from "@/auth/useAuth"
+import { Logo } from "@/components/brand/Logo"
+import { ArrowRight, Dashboard, User } from "@/components/icons"
+import { Stagger, StaggerItem } from "@/components/motion/primitives"
+import { usePageMeta } from "@/hooks/usePageMeta"
 
-  console.log("InterfaceSelection rendered, user:", user);
+const choices = [
+  { to: "/admin", icon: Dashboard, title: "Espace administration", text: "Relire les mémoires, publier, suivre l'activité." },
+  { to: "/mon-compte", icon: User, title: "Mon espace membre", text: "Mes mémoires, mon profil et ma sécurité." },
+]
 
-  const handleAdminSelection = () => {
-    navigate("/admin");
-  };
+export default function InterfaceSelection() {
+  usePageMeta("Choisir un espace — Griote Foundation")
+  const { user } = useAuth()
+  const navigate = useNavigate()
 
-  const handleUserSelection = () => {
-    navigate("/mon-compte");
-  };
-
-  if (!user || user.role !== 'ADMIN') {
-    console.log("Redirecting to home, user:", user);
-    navigate("/");
-    return null;
-  }
+  if (!user || user.role !== "ADMIN") return <Navigate to="/" replace />
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white p-8 rounded-lg shadow-lg">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Sélection d'interface
-          </h1>
-          <p className="text-gray-600">
-            Bienvenue {user.first_name} {user.last_name}. Choisissez l'interface que vous souhaitez utiliser.
-          </p>
+    <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-ink px-5 py-10 text-white">
+      <div className="relative flex w-full max-w-2xl flex-col items-center gap-10">
+        <Logo inverse />
+        <div className="text-center">
+          <h1 className="text-4xl text-white">Bonjour {user.first_name}</h1>
+          <p className="mt-2 text-white/70">Où souhaitez-vous aller ?</p>
         </div>
-
-        <div className="space-y-4">
-          <div className="border rounded-lg p-4 hover:shadow-lg transition-shadow">
-            <h2 className="text-xl font-semibold mb-2">Interface Administrateur</h2>
-            <p className="text-gray-600 mb-4">
-              Accédez au panneau d'administration pour gérer les utilisateurs et le système.
-            </p>
-            <button
-              onClick={handleAdminSelection}
-              className="w-full bg-primary text-white py-2 px-4 rounded hover:bg-blue-700"
-            >
-              Accéder à l'administration
-            </button>
-          </div>
-
-          <div className="border rounded-lg p-4 hover:shadow-lg transition-shadow">
-            <h2 className="text-xl font-semibold mb-2">Interface Utilisateur</h2>
-            <p className="text-gray-600 mb-4">
-              Accédez à votre espace personnel pour gérer vos dépôts et documents.
-            </p>
-            <button
-              onClick={handleUserSelection}
-              className="w-full bg-gray-600 text-white py-2 px-4 rounded hover:bg-gray-700"
-            >
-              Accéder à mon compte
-            </button>
-          </div>
-        </div>
+        <Stagger className="grid w-full gap-4 sm:grid-cols-2">
+          {choices.map(({ to, icon: Icon, title, text }) => (
+            <StaggerItem key={to}>
+              <button
+                onClick={() => navigate(to)}
+                className="group flex h-full w-full flex-col items-start gap-4 rounded-2xl border border-white/15 bg-white/5 p-6 text-left transition-[background-color,border-color,transform] duration-300 ease-out-expo hover:-translate-y-1 hover:border-white/40 hover:bg-white/10 active:scale-[0.98]"
+              >
+                <span className="grid size-12 place-items-center rounded-xl bg-accent text-white">
+                  <Icon className="size-6" />
+                </span>
+                <span className="text-display text-2xl">{title}</span>
+                <span className="text-sm text-white/70">{text}</span>
+                <ArrowRight className="mt-auto size-5 text-white transition-transform duration-300 ease-out-expo group-hover:translate-x-1" />
+              </button>
+            </StaggerItem>
+          ))}
+        </Stagger>
       </div>
-    </div>
-  );
-};
-
-export default InterfaceSelection;
+    </main>
+  )
+}
