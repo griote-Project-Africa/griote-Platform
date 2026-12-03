@@ -27,7 +27,7 @@ const people: Row[] = [
   ["Mariam", "Traoré", "AUTHOR", "Mali"], ["Brandon", "Kamga", "ADMIN", "Cameroun"], ["Chidi", "Okafor", "USER", "Nigéria"], ["Nadia", "Benali", "AUTHOR", "Maroc"],
 ].map(([first_name, last_name, role, country], i) => ({
   user_id: String(i + 1), first_name, last_name, email: `${String(first_name).toLowerCase()}.${String(last_name).toLowerCase()}@exemple.org`, role, country,
-  is_email_verified: i !== 6, created_at: iso(240 - i * 20), bio: "", profile_picture: null,
+  is_email_verified: i !== 6, email_verified: i !== 6, created_at: iso(240 - i * 20), bio: "", profile_picture: null,
 }))
 
 const depotSeeds: Array<[string, number, string, string, string, string, number, string, string[]]> = [
