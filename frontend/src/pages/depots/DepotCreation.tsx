@@ -134,7 +134,7 @@ function Stepper({ current }: { current: number }) {
 }
 
 export default function DepotCreation() {
-  usePageMeta("Déposer un mémoire — Griote Foundation")
+  usePageMeta("Déposer un mémoire — Griote Project")
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [depotId, setDepotId] = useState<string | null>(params.get("id"))

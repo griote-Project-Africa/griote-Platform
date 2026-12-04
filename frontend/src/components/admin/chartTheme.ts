@@ -1,4 +1,4 @@
-/** The Foundation's palette only: ink for the main series, terracotta for what needs the eye. */
+/** The project's palette only: ink for the main series, terracotta for what needs the eye. */
 export const C = {
   ink: "#111318",
   accent: "#d9552b",

@@ -125,7 +125,7 @@ function Blog() {
   if (articles.length === 0) return null
   return (
     <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-24">
-      <SectionHeading title="Le blog de la Fondation" to="/articles" linkLabel="Tous les articles" />
+      <SectionHeading title="Le blog de Griote Project" to="/articles" linkLabel="Tous les articles" />
       <Stagger className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
         {articles.slice(0, 3).map((article) => (
           <StaggerItem key={article.article_id}><ArticleCard article={article} /></StaggerItem>
@@ -175,7 +175,7 @@ function Closing() {
 }
 
 export default function Home() {
-  usePageMeta("Griote Foundation — mémoires et thèses d'Afrique", "Lisez, recherchez et déposez des mémoires de master et des thèses de doctorat vérifiés à la main.")
+  usePageMeta("Griote Project — mémoires et thèses d'Afrique", "Lisez, recherchez et déposez des mémoires de master et des thèses de doctorat vérifiés à la main.")
   return (
     <>
       <Hero />

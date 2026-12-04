@@ -13,10 +13,10 @@ const executives = [
 ]
 
 export default function ExecutiveBoard() {
-  usePageMeta("Bureau exécutif — Griote Foundation", "L'équipe dirigeante de la Fondation Griote.")
+  usePageMeta("Bureau exécutif — Griote Project", "L'équipe dirigeante de Griote Project.")
   return (
     <>
-      <PageHeader title="Le bureau exécutif" description="Celles et ceux qui pilotent la Fondation et garantissent la qualité de chaque publication." photo="dakar" />
+      <PageHeader title="Le bureau exécutif" description="Celles et ceux qui pilotent le projet et garantissent la qualité de chaque publication." photo="dakar" />
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:pb-20">
         <Stagger className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {executives.map((person) => (

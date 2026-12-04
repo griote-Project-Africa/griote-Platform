@@ -94,7 +94,7 @@ const articleSeeds: Array<[string, string, string, string, number]> = [
   ["Comment rédiger un résumé de thèse qui donne envie d'être lu", "Cinq gestes simples pour passer de 300 pages à 250 mots.", "education", "1", 6],
   ["Les bourses de doctorat à connaître en 2026", "Une sélection vérifiée, avec les dates limites.", "information", "5", 8],
   ["Atelier : publier son premier article scientifique", "Notre session en ligne de novembre, en replay.", "training", "7", 5],
-  ["Pourquoi nous vérifions chaque mémoire à la main", "Dans les coulisses de la relecture à la Fondation.", "other", "1", 4],
+  ["Pourquoi nous vérifions chaque mémoire à la main", "Dans les coulisses de la relecture chez Griote Project.", "other", "1", 4],
 ]
 
 const articles: Row[] = articleSeeds.map(([title, subtitle, kind, category, read], i) => ({

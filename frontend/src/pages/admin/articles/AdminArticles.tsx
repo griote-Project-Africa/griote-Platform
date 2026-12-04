@@ -109,7 +109,7 @@ export default function AdminArticles() {
     <div>
       <AdminPageHeader
         title="Articles"
-        description="Rédaction et publication du blog de la Fondation"
+        description="Rédaction et publication du blog de Griote Project"
         photo="writing"
         action={
           <GoldButton

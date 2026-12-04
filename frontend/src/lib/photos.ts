@@ -4,7 +4,7 @@ const files = import.meta.glob<string>("/src/assets/photos/*.{jpg,jpeg,png,webp,
   import: "default",
 })
 
-/** The photos the Foundation dropped in assets/photos, by file name without extension. */
+/** The photos the team dropped in assets/photos, by file name without extension. */
 const library = Object.entries(files).map(([path, url]) => ({
   name: path.split("/").pop()!.replace(/\.[^.]+$/, "").toLowerCase(),
   url,

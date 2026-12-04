@@ -20,7 +20,7 @@ const kinds = [
 ]
 
 export default function Articles() {
-  usePageMeta("Blog — Griote Foundation", "Articles de l'équipe de la Fondation : éducation, information et formation pour les chercheurs africains.")
+  usePageMeta("Blog — Griote Project", "Articles de l'équipe de Griote Project : éducation, information et formation pour les chercheurs africains.")
   const [params, setParams] = useSearchParams()
   const { data: articles = [], isLoading } = usePublishedArticles()
   const kind = params.get("type")
@@ -30,7 +30,7 @@ export default function Articles() {
 
   return (
     <>
-      <PageHeader title="Le blog" description="Écrit par l'équipe de la Fondation pour celles et ceux qui préparent un mémoire ou une thèse." photo="writing">
+      <PageHeader title="Le blog" description="Écrit par l'équipe de Griote Project pour celles et ceux qui préparent un mémoire ou une thèse." photo="writing">
         <div className="scrollbar-none -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0" role="tablist" aria-label="Type d'article">
           {[{ value: "", label: "Tous" }, ...kinds].map((item) => {
             const active = (kind ?? "") === item.value

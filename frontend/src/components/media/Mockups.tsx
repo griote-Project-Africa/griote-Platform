@@ -53,7 +53,7 @@ export function ThesisScreen() {
   )
 }
 
-/** The reviewer's checklist, as the Foundation's team sees it. */
+/** The reviewer's checklist, as the project's team sees it. */
 export function ReviewScreen() {
   const rows = [
     { label: "Identité vérifiée", done: true },

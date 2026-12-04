@@ -10,7 +10,7 @@ import { usePageMeta } from "@/hooks/usePageMeta"
 const pillars = [
   {
     title: "Préserver",
-    text: "Trop de mémoires et de thèses soutenus sur le continent restent sur une étagère de faculté, sans jamais être lus au-delà du jury. La Fondation Griote leur donne une archive durable : chaque travail est relu à la main, vérifié sur justificatifs, puis publié avec un résumé ouvert à tous et un texte intégral réservé aux membres.",
+    text: "Trop de mémoires et de thèses soutenus sur le continent restent sur une étagère de faculté, sans jamais être lus au-delà du jury. Griote Project leur donne une archive durable : chaque travail est relu à la main, vérifié sur justificatifs, puis publié avec un résumé ouvert à tous et un texte intégral réservé aux membres.",
   },
   {
     title: "Innover",
@@ -18,12 +18,12 @@ const pillars = [
   },
   {
     title: "Valoriser",
-    text: "Valoriser une recherche, c'est lui donner un public, un auteur reconnu et des interlocuteurs. Dès que son premier travail est accepté, un membre devient auteur vérifié : il a sa page publique et peut être contacté par la plateforme. La Fondation tisse aussi des liens entre universités du continent et du monde, pour encourager l'excellence.",
+    text: "Valoriser une recherche, c'est lui donner un public, un auteur reconnu et des interlocuteurs. Dès que son premier travail est accepté, un membre devient auteur vérifié : il a sa page publique et peut être contacté par la plateforme. Griote Project tisse aussi des liens entre universités du continent et du monde, pour encourager l'excellence.",
   },
 ]
 
 export default function APropos() {
-  usePageMeta("La Fondation — Griote Foundation", "La Fondation Griote préserve et diffuse le savoir académique africain.")
+  usePageMeta("Le projet — Griote Project", "Griote Project préserve et diffuse le savoir académique africain.")
   return (
     <>
       <section className="relative isolate flex min-h-[26rem] items-end overflow-hidden bg-ink text-white lg:min-h-[30rem]">
@@ -65,7 +65,7 @@ export default function APropos() {
           <div className="relative flex min-h-[22rem] max-w-2xl flex-col items-start justify-end gap-6 p-8 sm:p-14">
             <h2 className="text-[2.2rem] text-white sm:text-5xl">Vous avez soutenu un mémoire ou une thèse ?</h2>
             <Button asChild size="lg" variant="accent" className="rounded-full">
-              <Link to="/inscription">Rejoindre la Fondation <ArrowRight /></Link>
+              <Link to="/inscription">Rejoindre Griote Project <ArrowRight /></Link>
             </Button>
           </div>
         </Reveal>

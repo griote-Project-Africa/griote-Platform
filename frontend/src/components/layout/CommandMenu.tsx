@@ -59,7 +59,7 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
           <CommandItem onSelect={() => go("/depots")}><Journal /> Mémoires</CommandItem>
           <CommandItem onSelect={() => go("/articles")}><Notes /> Blog</CommandItem>
           <CommandItem onSelect={() => go("/annonces")}><Megaphone /> Annonces</CommandItem>
-          <CommandItem onSelect={() => go("/a-propos")}><Bank /> La Fondation</CommandItem>
+          <CommandItem onSelect={() => go("/a-propos")}><Bank /> Le projet</CommandItem>
         </CommandGroup>
         <CommandGroup heading="Mon espace">
           {isAuthenticated ? (

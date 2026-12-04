@@ -37,7 +37,7 @@ export default function DepotDetail() {
   const [busy, setBusy] = useState<string | null>(null)
   const { data: depot, isLoading, isError } = useQuery({ queryKey: ["depot", id], queryFn: () => getDepotById(id) })
 
-  usePageMeta(depot ? `${depot.title} — Griote Foundation` : "Mémoire — Griote Foundation", depot?.description?.slice(0, 160))
+  usePageMeta(depot ? `${depot.title} — Griote Project` : "Mémoire — Griote Project", depot?.description?.slice(0, 160))
 
   if (isLoading) return <div className="mx-auto h-[60dvh] max-w-5xl animate-pulse p-8 pt-24" />
   if (isError || !depot) {

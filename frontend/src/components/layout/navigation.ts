@@ -13,7 +13,7 @@ export const publicNav: NavItem[] = [
   { to: "/depots", label: "Mémoires", icon: Journal },
   { to: "/articles", label: "Blog", icon: Notes },
   { to: "/annonces", label: "Annonces", icon: Megaphone },
-  { to: "/a-propos", label: "La Fondation", icon: Bank },
+  { to: "/a-propos", label: "Le projet", icon: Bank },
 ]
 
 export const accountTab: NavItem = { to: "/mon-compte", label: "Mon espace", icon: User }

@@ -23,7 +23,7 @@ const tabs = [
 const roleLabel = { USER: "Membre", AUTHOR: "Auteur vérifié", ADMIN: "Administrateur" } as const
 
 export default function Account() {
-  usePageMeta("Mon espace — Griote Foundation")
+  usePageMeta("Mon espace — Griote Project")
   const { user, logout, refreshUser, isLoading } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()

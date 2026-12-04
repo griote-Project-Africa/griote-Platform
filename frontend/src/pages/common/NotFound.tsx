@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { usePageMeta } from "@/hooks/usePageMeta"
 
 export default function NotFound() {
-  usePageMeta("Page introuvable — Griote Foundation")
+  usePageMeta("Page introuvable — Griote Project")
   return (
     <div className="mx-auto flex min-h-[70dvh] max-w-xl flex-col items-center justify-center gap-6 px-5 text-center">
       <svg viewBox="0 0 120 120" fill="none" className="size-28 text-accent" aria-hidden>

@@ -13,7 +13,7 @@ const columns = [
     ],
   },
   {
-    title: "La Fondation",
+    title: "Le projet",
     links: [
       { to: "/a-propos", label: "À propos" },
       { to: "/a-propos/bureau-executif", label: "Bureau exécutif" },
@@ -45,7 +45,7 @@ export function SiteFooter() {
                 { icon: Linkedin, label: "LinkedIn", href: "https://www.linkedin.com" },
                 { icon: Facebook, label: "Facebook", href: "https://www.facebook.com" },
                 { icon: Youtube, label: "YouTube", href: "https://www.youtube.com" },
-                { icon: Mail, label: "Écrire à la Fondation", href: "mailto:contact@griote.org" },
+                { icon: Mail, label: "Écrire à l'équipe", href: "mailto:contact@griote.org" },
               ].map(({ icon: Icon, label, href }) => (
                 <a
                   key={label}
@@ -80,7 +80,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-14 flex flex-col gap-2 border-t border-white/10 pt-6 text-sm text-white/50 sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} Fondation Griote</p>
+          <p>© {new Date().getFullYear()} Griote Project</p>
           <p>Fait en Afrique, pour le savoir africain.</p>
         </div>
       </div>

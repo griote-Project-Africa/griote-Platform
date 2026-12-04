@@ -14,7 +14,7 @@ import { getAnnouncementById } from "@/services/announcement.service"
 export default function AnnouncementDetail() {
   const { id = "" } = useParams()
   const { data: announcement, isLoading, isError } = useQuery({ queryKey: ["announcement", id], queryFn: () => getAnnouncementById(Number(id)) })
-  usePageMeta(announcement ? `${announcement.title} — Griote Foundation` : "Annonces — Griote Foundation", announcement ? excerpt(announcement.content, 160) : undefined)
+  usePageMeta(announcement ? `${announcement.title} — Griote Project` : "Annonces — Griote Project", announcement ? excerpt(announcement.content, 160) : undefined)
 
   if (isLoading) return <div className="mx-auto h-[50dvh] max-w-3xl animate-pulse p-8 pt-24" />
   if (isError || !announcement) {

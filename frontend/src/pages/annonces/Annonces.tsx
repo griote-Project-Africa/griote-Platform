@@ -11,7 +11,7 @@ import { usePageMeta } from "@/hooks/usePageMeta"
 import { excerpt, formatDate } from "@/lib/format"
 
 export default function Annonces() {
-  usePageMeta("Annonces — Griote Foundation", "Les nouvelles, appels et événements de la Fondation Griote.")
+  usePageMeta("Annonces — Griote Project", "Les nouvelles, appels et événements de Griote Project.")
   const { data: announcements = [], isLoading } = useAnnouncements()
   const featured = announcements.find((item) => item.is_featured)
   const others = announcements.filter((item) => item !== featured)

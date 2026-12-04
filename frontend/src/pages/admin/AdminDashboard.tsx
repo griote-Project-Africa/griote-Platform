@@ -167,7 +167,7 @@ export default function AdminDashboard() {
             {leadCategory ? <><strong>{leadCategory.name}</strong> réunit {categoryTotal ? Math.round((leadCategory.count / categoryTotal) * 100) : 0} % des mémoires.</> : 'Les domaines se dessinent avec les premiers mémoires.'}
           </Insight>
           <Insight icon={<TrendingUp />}>
-            <strong>{overview.data?.newSignups7d ?? 0} membres</strong> ont rejoint la Fondation cette semaine
+            <strong>{overview.data?.newSignups7d ?? 0} membres</strong> ont rejoint la plateforme cette semaine
             {overview.data && overview.data.newSignups7dDelta !== 0 && <>, soit {overview.data.newSignups7dDelta > 0 ? '+' : ''}{overview.data.newSignups7dDelta} % par rapport à la semaine d'avant</>}.
           </Insight>
           <Insight icon={<Globe />}>

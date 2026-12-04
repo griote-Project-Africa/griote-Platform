@@ -25,7 +25,7 @@ const fieldLabels: Record<string, string> = {
 }
 
 export default function Inscription() {
-  usePageMeta("Créer un compte — Griote Foundation")
+  usePageMeta("Créer un compte — Griote Project")
   const { register } = useAuth()
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", password: "", confirm: "", country: "" })
   const [errors, setErrors] = useState<Record<string, string>>({})

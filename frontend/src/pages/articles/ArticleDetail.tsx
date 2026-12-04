@@ -101,7 +101,7 @@ function Comments({ articleId }: { articleId: number }) {
 export default function ArticleDetail() {
   const { id = "" } = useParams()
   const { data: article, isLoading, isError } = useQuery({ queryKey: ["article", id], queryFn: () => getArticleById(id) })
-  usePageMeta(article ? `${article.title} — Griote Foundation` : "Blog — Griote Foundation", article?.subtitle)
+  usePageMeta(article ? `${article.title} — Griote Project` : "Blog — Griote Project", article?.subtitle)
 
   if (isLoading) return <div className="mx-auto h-[60dvh] max-w-3xl animate-pulse p-8 pt-24" />
   if (isError || !article) {

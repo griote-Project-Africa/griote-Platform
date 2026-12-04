@@ -12,7 +12,7 @@ import { apiCode, apiMessage } from "@/lib/errors"
 import { resendVerificationEmail } from "@/services/auth.service"
 
 export default function Connexion() {
-  usePageMeta("Connexion — Griote Foundation")
+  usePageMeta("Connexion — Griote Project")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [busy, setBusy] = useState(false)

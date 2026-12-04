@@ -12,7 +12,7 @@ import { resendVerificationEmail, verifyEmail } from "@/services/auth.service"
 type State = "loading" | "success" | "error"
 
 export default function VerifyEmail() {
-  usePageMeta("Vérification de l'e-mail — Griote Foundation")
+  usePageMeta("Vérification de l'e-mail — Griote Project")
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const token = params.get("token")
