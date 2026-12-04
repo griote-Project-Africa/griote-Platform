@@ -24,6 +24,7 @@ import type { Category } from '../../../types/category';
 import type { Tag } from '../../../types/tag';
 import RichTextEditor from '../../../components/editor/RichTextEditor';
 import { assetUrl } from '@/lib/assets';
+import { GalleryButton } from '@/components/site/GalleryButton';
 
 interface ArticleFormProps {
   article?: Article;
@@ -262,6 +263,7 @@ const ArticleForm: React.FC<ArticleFormProps> = ({ article, onSuccess, onCancel 
                 <ImageIcon className="h-4 w-4" />
                 Image de couverture
               </Label>
+              <GalleryButton onFile={applyFile} />
 
               {coverPreview ? (
                 <div className="relative rounded-lg overflow-hidden">

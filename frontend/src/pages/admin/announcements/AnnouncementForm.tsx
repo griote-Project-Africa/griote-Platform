@@ -12,6 +12,7 @@ import { PublicationPicker, type PublicationMode, type PublicationOption } from 
 import { scheduleError, schedulePresets, toInputValue, toInstant } from "@/lib/schedule";
 import type { AnnouncementStatus } from "../../../types/announcement";
 import { assetUrl } from "@/lib/assets";
+import { GalleryButton } from "@/components/site/GalleryButton";
 
 type FormFields = { title: string; content: string };
 
@@ -131,6 +132,7 @@ export default function AnnouncementForm({ initialValues, loading, onSubmit, onC
           Image d'illustration
           <span className="text-muted-foreground font-normal">(optionnel)</span>
         </Label>
+        <GalleryButton onFile={applyFile} />
 
         {coverPreview ? (
           <div className="relative rounded-xl overflow-hidden border">
