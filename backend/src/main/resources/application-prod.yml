@@ -68,6 +68,11 @@ management:
     # Actuator lives on an internal port Traefik never routes: /actuator/prometheus stays
     # reachable inside griote-internal without carrying API credentials.
     port: ${MANAGEMENT_PORT:9090}
+  health:
+    mail:
+      # The container healthcheck reads this endpoint: an SMTP outage must not take the API down,
+      # nor should it sign in to the mail server every thirty seconds.
+      enabled: false
   endpoint:
     health:
       show-details: always
