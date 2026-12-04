@@ -120,8 +120,8 @@ export function SecurityTab({ onLogout }: SecurityTabProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-griote-blue-dark">Changer le Mot de Passe</CardTitle>
-        <CardDescription className="text-griote-gray-600">
+        <CardTitle>Changer le mot de passe</CardTitle>
+        <CardDescription>
           Il faut {PASSWORD_HINT}
         </CardDescription>
       </CardHeader>
@@ -163,7 +163,8 @@ export function SecurityTab({ onLogout }: SecurityTabProps) {
                 <button
                   type="button"
                   onClick={() => togglePasswordVisibility(type)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-griote-gray-600 hover:text-griote-blue"
+                  aria-label={showPassword[type] ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {showPassword[type] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -172,7 +173,7 @@ export function SecurityTab({ onLogout }: SecurityTabProps) {
           ))}
           <Button
             type="submit"
-            className="w-full bg-griote-accent text-griote-blue-dark hover:bg-yellow-400"
+            className="w-full"
             disabled={loading.password}
           >
             <Lock className="mr-2 h-4 w-4" />
@@ -180,7 +181,7 @@ export function SecurityTab({ onLogout }: SecurityTabProps) {
           </Button>
         </form>
 
-        <Separator className="my-6 bg-griote-gray-200" />
+        <Separator className="my-6" />
 
         {/* Zone de danger - Suppression de compte */}
         <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
@@ -237,7 +238,7 @@ export function SecurityTab({ onLogout }: SecurityTabProps) {
           </AlertDialog>
         </div>
 
-        <Separator className="my-6 bg-griote-gray-200" />
+        <Separator className="my-6" />
 
         <Button type="button" variant="outline" onClick={onLogout} className="w-full">
           Se déconnecter
