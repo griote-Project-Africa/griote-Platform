@@ -43,7 +43,7 @@ services:
 
   # ---------------------------------------------------------------------------
   # MinIO - S3-compatible object storage (documents, images)
-  # Console: https://minio.griote.org
+  # The console is not public: ssh -L 19001:127.0.0.1:19001 <server>, then http://localhost:19001
   # ---------------------------------------------------------------------------
   minio:
     # MinIO no longer publishes free images: this is the maintained build the tests also use.
@@ -62,15 +62,10 @@ services:
       timeout:      10s
       retries:      3
       start_period: 10s
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.griote-minio.rule=Host(`minio.griote.org`)"
-      - "traefik.http.routers.griote-minio.entrypoints=websecure"
-      - "traefik.http.routers.griote-minio.tls.certresolver=le"
-      - "traefik.http.services.griote-minio.loadbalancer.server.port=9001"
+    ports:
+      - "127.0.0.1:19001:9001"
     networks:
       - griote-internal
-      - traefik-public
 
   # ---------------------------------------------------------------------------
   # Backend API - Spring Boot, profile "prod"
@@ -221,17 +216,17 @@ services:
     networks:
       - griote-internal
 
-  # Dashboards: https://grafana.griote.org
+  # Dashboards, not public: ssh -L 13000:127.0.0.1:13000 <server>, then http://localhost:13000
   grafana:
     image: grafana/grafana:11.3.1
     container_name: griote-grafana
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_USER:     ${GRAFANA_ADMIN_USER:-admin}
-      # Public on the internet: no fallback password.
+      # No fallback password, even behind the tunnel.
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD must be set in .env}
       GF_USERS_ALLOW_SIGN_UP:     'false'
-      GF_SERVER_ROOT_URL:         'https://grafana.griote.org'
+      GF_SERVER_ROOT_URL:         'http://localhost:13000'
     volumes:
       - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
@@ -239,15 +234,10 @@ services:
     depends_on:
       - prometheus
       - loki
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.griote-grafana.rule=Host(`grafana.griote.org`)"
-      - "traefik.http.routers.griote-grafana.entrypoints=websecure"
-      - "traefik.http.routers.griote-grafana.tls.certresolver=le"
-      - "traefik.http.services.griote-grafana.loadbalancer.server.port=3000"
+    ports:
+      - "127.0.0.1:13000:3000"
     networks:
       - griote-internal
-      - traefik-public
 
   # Log storage, reached by Grafana only
   loki:

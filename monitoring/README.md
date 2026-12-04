@@ -3,8 +3,8 @@
 Technical health only: is the platform up, how fast is it, what does it log. Who uses it
 and how comes from the analytics module (`/api/analytics`, admin dashboards), not from here.
 
-Grafana: `https://grafana.griote.org`. Prometheus and Loki are never exposed: Grafana is the
-only way in.
+Grafana listens on the server's loopback only: `ssh -L 13000:127.0.0.1:13000 <server>`, then
+`http://localhost:13000`. Prometheus and Loki are never exposed: Grafana is the only way in.
 
 | Question | Where |
 | --- | --- |
