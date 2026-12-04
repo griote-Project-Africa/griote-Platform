@@ -17,6 +17,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { apiMessage } from '@/lib/errors';
+import { PASSWORD_HINT, passwordProblem } from '@/lib/password';
 import { changePassword, deleteAccount } from '@/services/user.service';
 
 interface SecurityTabProps {
@@ -68,8 +70,9 @@ export function SecurityTab({ onLogout }: SecurityTabProps) {
       toast.error('Les mots de passe ne correspondent pas');
       return;
     }
-    if (passwords.newPassword.length < 8) {
-      toast.error('Le mot de passe doit contenir au moins 8 caractères');
+    const weak = passwordProblem(passwords.newPassword);
+    if (weak) {
+      toast.error(weak);
       return;
     }
 
@@ -83,9 +86,7 @@ export function SecurityTab({ onLogout }: SecurityTabProps) {
       toast.success('Mot de passe changé avec succès');
       setPasswords({ oldPassword: '', newPassword: '', confirmPassword: '' });
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Erreur lors du changement de mot de passe'
-      );
+      toast.error(apiMessage(error, 'Erreur lors du changement de mot de passe'));
     } finally {
       setLoading((prev) => ({ ...prev, password: false }));
     }
@@ -110,9 +111,7 @@ export function SecurityTab({ onLogout }: SecurityTabProps) {
       toast.success('Votre compte a été supprimé avec succès');
       onLogout();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Erreur lors de la suppression du compte'
-      );
+      toast.error(apiMessage(error, 'Erreur lors de la suppression du compte'));
     } finally {
       setLoading((prev) => ({ ...prev, delete: false }));
     }
@@ -123,7 +122,7 @@ export function SecurityTab({ onLogout }: SecurityTabProps) {
       <CardHeader>
         <CardTitle className="text-griote-blue-dark">Changer le Mot de Passe</CardTitle>
         <CardDescription className="text-griote-gray-600">
-          Assurez-vous que votre mot de passe contient au moins 8 caractères
+          Il faut {PASSWORD_HINT}
         </CardDescription>
       </CardHeader>
       <CardContent>

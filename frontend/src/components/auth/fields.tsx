@@ -3,6 +3,7 @@ import { useId, useState, type ComponentProps, type ReactNode } from "react"
 import { Eye, EyeOff, Lock } from "@/components/icons"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { passwordRules } from "@/lib/password"
 import { cn } from "@/lib/utils"
 
 interface FieldProps {
@@ -58,11 +59,11 @@ export function PasswordInput({ className, ...props }: Omit<ComponentProps<"inpu
   )
 }
 
-const strengthLabels = ["Trop court", "Faible", "Correct", "Bon", "Solide"]
+const strengthLabels = ["Faible", "Faible", "Correct", "Presque", "Solide"]
 
-/** Four bars that fill as the password meets the rules: length, case, digit, a longer length. */
+/** Four bars that fill as the password meets the rules: length, case, digit, symbol. */
 export function PasswordStrength({ value }: { value: string }) {
-  const score = value ? [value.length >= 8, /[a-z]/.test(value) && /[A-Z]/.test(value), /\d/.test(value), value.length >= 12].filter(Boolean).length : 0
+  const score = value ? passwordRules(value).filter(Boolean).length : 0
   return (
     <div className="flex items-center gap-3" aria-live="polite">
       <div className="flex flex-1 gap-1.5" aria-hidden>

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils"
 import { usePageMeta } from "@/hooks/usePageMeta"
 import { apiDetails, apiMessage } from "@/lib/errors"
 import { AFRICAN_COUNTRY_CODES, COUNTRIES } from "@/lib/countries"
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password"
 
 const african = COUNTRIES.filter((country) => AFRICAN_COUNTRY_CODES.has(country.code))
 const others = COUNTRIES.filter((country) => !AFRICAN_COUNTRY_CODES.has(country.code))
@@ -37,8 +38,8 @@ export default function Inscription() {
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const next: Record<string, string> = {}
-    if (form.password.length < 8) next.password = "Au moins 8 caractères."
-    else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(form.password)) next.password = "Une majuscule, une minuscule et un chiffre."
+    const weak = passwordProblem(form.password)
+    if (weak) next.password = weak
     if (form.password !== form.confirm) next.confirm = "Les mots de passe ne correspondent pas."
     setErrors(next)
     setNotice("")
@@ -139,7 +140,7 @@ export default function Inscription() {
         </div>
         <div>
           <PasswordStrength value={form.password} />
-          <p className="mt-1.5 text-xs text-muted-foreground">8 caractères, une majuscule, une minuscule, un chiffre.</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">{PASSWORD_HINT}</p>
         </div>
         <Button type="submit" size="lg" disabled={busy} className="h-12 rounded-full">
           {busy ? "Création…" : <>Créer mon compte <ArrowRight /></>}

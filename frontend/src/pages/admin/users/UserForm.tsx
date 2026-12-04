@@ -5,6 +5,7 @@ import { Button } from "../../../components/ui/button"
 import { Label } from "../../../components/ui/label"
 import { DialogFooter } from "../../../components/ui/dialog"
 import { Loader2 } from "@/components/icons"
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password"
 import type { UserFormData } from "./types"
 
 interface Props {
@@ -20,9 +21,13 @@ export default function UserForm({ loading, onSubmit }: Props) {
     last_name: '',
   })
 
+  const [weak, setWeak] = useState<string>()
+
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    onSubmit(formData)
+    const problem = passwordProblem(formData.password)
+    setWeak(problem)
+    if (!problem) onSubmit(formData)
   }
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -68,8 +73,11 @@ export default function UserForm({ loading, onSubmit }: Props) {
           type="password"
           value={formData.password}
           onChange={handleChange}
+          autoComplete="new-password"
+          aria-invalid={!!weak}
           required
         />
+        <p className={`mt-1.5 text-xs ${weak ? "text-destructive" : "text-muted-foreground"}`}>{weak ?? PASSWORD_HINT}</p>
       </div>
       <DialogFooter>
         <Button type="submit" disabled={loading}>
