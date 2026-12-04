@@ -9,10 +9,10 @@ export default function NotFound() {
   usePageMeta("Page introuvable — Griote Foundation")
   return (
     <div className="mx-auto flex min-h-[70dvh] max-w-xl flex-col items-center justify-center gap-6 px-5 text-center">
-      <svg viewBox="0 0 120 120" fill="none" className="size-28" aria-hidden>
+      <svg viewBox="0 0 120 120" fill="none" className="size-28 text-accent" aria-hidden>
         <motion.path
           d="M10 110V10h100v80H30V30h60v40H50V50h20"
-          stroke="#1b2a9e"
+          stroke="currentColor"
           strokeWidth="5"
           strokeLinecap="square"
           initial={{ pathLength: 0 }}
