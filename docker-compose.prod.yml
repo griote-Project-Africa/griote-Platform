@@ -74,7 +74,7 @@ services:
 
   # ---------------------------------------------------------------------------
   # Backend API - Spring Boot, profile "prod"
-  # API: https://api.griote.org
+  # API: https://api-griote.lescracks.com
   #
   # A service name is a DNS alias on the shared traefik-public network, where other
   # projects have their own "backend": the public services carry the griote- prefix.
@@ -122,7 +122,7 @@ services:
       start_period: 60s
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.griote-api.rule=Host(`api.griote.org`)"
+      - "traefik.http.routers.griote-api.rule=Host(`api-griote.lescracks.com`)"
       - "traefik.http.routers.griote-api.entrypoints=websecure"
       - "traefik.http.routers.griote-api.tls.certresolver=le"
       - "traefik.http.services.griote-api.loadbalancer.server.port=3000"
@@ -132,7 +132,7 @@ services:
 
   # ---------------------------------------------------------------------------
   # Frontend - React SPA served by Nginx
-  # Site: https://project-africa.griote.org
+  # Site: https://griote-project.lescracks.com
   # ---------------------------------------------------------------------------
   griote-frontend:
     image: brandoniscoding/frontend-griote:${IMAGE_TAG:?IMAGE_TAG must be set}
@@ -143,7 +143,7 @@ services:
         condition: service_healthy
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.griote.rule=Host(`project-africa.griote.org`)"
+      - "traefik.http.routers.griote.rule=Host(`griote-project.lescracks.com`)"
       - "traefik.http.routers.griote.entrypoints=websecure"
       - "traefik.http.routers.griote.tls.certresolver=le"
       - "traefik.http.services.griote.loadbalancer.server.port=80"
