@@ -119,7 +119,7 @@ export function AccountForm({ user, onProfileUpdate }: AccountFormProps) {
             type="button"
             onClick={handleSelectPicture}
             disabled={loading.upload}
-            className="absolute -bottom-1 -right-1 w-7 h-7 bg-amber-500 hover:bg-amber-400 text-black rounded-full flex items-center justify-center transition-colors disabled:opacity-50"
+            className="absolute -bottom-1 -right-1 w-7 h-7 bg-accent hover:bg-accent/85 text-accent-foreground rounded-full flex items-center justify-center transition-colors disabled:opacity-50"
           >
             {loading.upload ? <Upload className="h-3 w-3 animate-spin" /> : <Camera className="h-3 w-3" />}
           </button>
@@ -132,7 +132,7 @@ export function AccountForm({ user, onProfileUpdate }: AccountFormProps) {
             type="button"
             onClick={handleSelectPicture}
             disabled={loading.upload}
-            className="mt-1.5 text-xs text-amber-400 hover:text-amber-300 transition-colors disabled:opacity-50"
+            className="mt-1.5 text-xs text-accent hover:text-accent/80 transition-colors disabled:opacity-50"
           >
             Changer la photo
           </button>
@@ -193,7 +193,7 @@ export function AccountForm({ user, onProfileUpdate }: AccountFormProps) {
                     >
                       <span className="text-base">{c.flag}</span>
                       <span className="flex-1">{c.name}</span>
-                      {profile.country === c.code && <Check className="h-4 w-4 text-amber-400" />}
+                      {profile.country === c.code && <Check className="h-4 w-4 text-accent" />}
                     </CommandItem>
                   ))}
                 </CommandGroup>
@@ -207,7 +207,7 @@ export function AccountForm({ user, onProfileUpdate }: AccountFormProps) {
                     >
                       <span className="text-base">{c.flag}</span>
                       <span className="flex-1">{c.name}</span>
-                      {profile.country === c.code && <Check className="h-4 w-4 text-amber-400" />}
+                      {profile.country === c.code && <Check className="h-4 w-4 text-accent" />}
                     </CommandItem>
                   ))}
                 </CommandGroup>
@@ -274,7 +274,7 @@ export function AccountForm({ user, onProfileUpdate }: AccountFormProps) {
       <button
         type="submit"
         disabled={loading.profile}
-        className="w-full h-10 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+        className="w-full h-10 rounded-lg bg-accent hover:bg-accent/85 text-accent-foreground font-semibold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
       >
         <Save className="h-4 w-4" />
         {loading.profile ? 'Enregistrement…' : 'Enregistrer les modifications'}
