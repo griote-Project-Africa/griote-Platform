@@ -281,7 +281,7 @@ function route(method: string, path: string, query: URLSearchParams, body: Row, 
     if (b === "comments") {
       const list = comments.filter((c) => c.article_id === article.article_id)
       if (method === "POST") { const row = { comment_id: Date.now(), article_id: article.article_id, content: body.content, created_at: iso(0), author: user ? { user_id: user.user_id, first_name: user.first_name, last_name: user.last_name } : null, reported: false }; comments.push(row); return [201, row] }
-      return ok(list)
+      return ok({ content: list, page: 0, size: 100, totalElements: list.length, totalPages: 1 })
     }
     if (b === "schedule") return schedule(article, body.scheduled_at)
     if (b === "unschedule") article.scheduled_at = null
