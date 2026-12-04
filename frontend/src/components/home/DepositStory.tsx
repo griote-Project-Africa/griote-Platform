@@ -261,7 +261,7 @@ export function DepositStory() {
           </Button>
         </div>
 
-        <BrowserFrame url="griote.org" className="w-full">
+        <BrowserFrame url="griote-project.lescracks.com" className="w-full">
           <Screens p={progress} />
         </BrowserFrame>
       </div>
