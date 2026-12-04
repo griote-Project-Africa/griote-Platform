@@ -2,8 +2,8 @@ import api from '../lib/axios';
 import type { ArticleComment } from '@/types/comment';
 
 export async function getComments(articleId: number | string): Promise<ArticleComment[]> {
-  const res = await api.get<ArticleComment[]>(`/articles/${articleId}/comments`);
-  return res.data;
+  const res = await api.get<{ content: ArticleComment[] }>(`/articles/${articleId}/comments`, { params: { limit: 100 } });
+  return res.data.content;
 }
 
 export async function addComment(articleId: number | string, content: string): Promise<ArticleComment> {
