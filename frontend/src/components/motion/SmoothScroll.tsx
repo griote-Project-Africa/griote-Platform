@@ -4,6 +4,7 @@ import Lenis from "lenis"
 
 import { gsap, ScrollTrigger } from "@/lib/gsap"
 import { setSmoothScroller } from "@/lib/scroll"
+import { EDIT_MODE } from "@/lib/site/content"
 
 /**
  * Inertial scrolling for the public site, wired to the scroll-driven animations so that both
@@ -13,7 +14,7 @@ export function SmoothScroll() {
   const { pathname } = useLocation()
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (EDIT_MODE || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const lenis = new Lenis({
       duration: 1.15,
       easing: (t) => 1 - Math.pow(1 - t, 4),

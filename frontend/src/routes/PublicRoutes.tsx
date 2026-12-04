@@ -1,6 +1,7 @@
 // src/routes/PublicRoutes.tsx
 import { Routes, Route, Navigate } from "react-router-dom"
 import { useAuth } from "@/auth/useAuth"
+import { EDIT_MODE } from "@/lib/site/content"
 import MainLayout from "@/components/layout/PublicLayout"
 import AuthLayout from "@/components/layout/AuthLayout"
 
@@ -17,6 +18,8 @@ export default function PublicRoutes() {
   const { isAuthenticated, isLoading, user } = useAuth()
 
   if (isLoading) return null
+  // The preview of the back office shows the sign-in pages to the admin who edits them.
+  const signedIn = isAuthenticated && !EDIT_MODE
   const home = user?.role === "ADMIN" ? "/admin" : "/mon-compte"
 
   return (
@@ -25,11 +28,11 @@ export default function PublicRoutes() {
       <Route element={<AuthLayout />}>
         <Route
           path="/connexion"
-          element={isAuthenticated ? <Navigate to={home} replace /> : <Connexion />}
+          element={signedIn ? <Navigate to={home} replace /> : <Connexion />}
         />
         <Route
           path="/inscription"
-          element={isAuthenticated ? <Navigate to={home} replace /> : <Inscription />}
+          element={signedIn ? <Navigate to={home} replace /> : <Inscription />}
         />
       </Route>
 
