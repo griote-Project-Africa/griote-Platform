@@ -338,6 +338,11 @@ jobs:
 
             docker compose -f docker-compose.prod.yml config --quiet
 
+            # The server hosts other projects: log in under a throwaway configuration, so that
+            # logging out never removes the registry credentials already stored there.
+            export DOCKER_CONFIG=$(mktemp -d)
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+
             PREVIOUS_VERSION=$(
               sed -n 's/^IMAGE_TAG=//p' .env | tail -n 1 || true
             )
@@ -358,8 +363,6 @@ jobs:
               echo ""
               echo "Frontend logs:"
               docker logs --tail=100 griote-frontend 2>&1 || true
-
-              docker logout >/dev/null 2>&1 || true
             }
 
             trap on_error ERR
@@ -378,8 +381,6 @@ jobs:
                 --password-stdin
 
             docker compose -f docker-compose.prod.yml pull griote-backend griote-frontend
-
-            docker logout
 
             # 3. Start persistent infrastructure.
             echo ""
