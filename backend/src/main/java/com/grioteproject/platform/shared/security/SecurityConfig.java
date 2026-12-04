@@ -78,6 +78,9 @@ public class SecurityConfig {
                         "/api/articles/*/comments").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/authors/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/files/*").permitAll()
+                // Every visitor needs the changed texts and pictures; the library and the writes are the team's.
+                .requestMatchers(HttpMethod.GET, "/api/site").permitAll()
+                .requestMatchers("/api/site", "/api/site/**").hasRole("ADMIN")
 
                 // A member's own account is theirs; every other /api/users route is the back office's.
                 .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()
