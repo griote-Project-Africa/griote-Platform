@@ -13,8 +13,8 @@
 #
 # Daily operations:
 #   docker compose -f docker-compose.prod.yml ps
-#   docker compose -f docker-compose.prod.yml logs -f backend
-#   docker compose -f docker-compose.prod.yml restart backend
+#   docker compose -f docker-compose.prod.yml logs -f griote-backend
+#   docker compose -f docker-compose.prod.yml restart griote-backend
 # =============================================================================
 
 services:
@@ -75,17 +75,19 @@ services:
   # Backend API - Spring Boot, profile "prod"
   # API: https://api.griote.org
   #
-  # Listens on 3000 because the frontend's nginx proxies /api/ to backend:3000.
+  # A service name is a DNS alias on the shared traefik-public network, where other
+  # projects have their own "backend": the public services carry the griote- prefix.
+  # Listens on 3000 because the frontend's nginx proxies /api/ to griote-backend:3000.
   # Actuator answers on MANAGEMENT_PORT, an internal port Traefik never routes.
   # ---------------------------------------------------------------------------
-  backend:
+  griote-backend:
     image: brandoniscoding/backend-griote:${IMAGE_TAG:?IMAGE_TAG must be set}
     container_name: griote-backend
     restart: unless-stopped
     environment:
       SERVER_PORT:     3000
       MANAGEMENT_PORT: ${MANAGEMENT_PORT:-9090}
-      DB_HOST:         postgres
+      DB_HOST:         griote-postgres
       DB_PORT:         5432
       DB_NAME:         ${DB_NAME}
       DB_USERNAME:     ${DB_USER}
@@ -98,7 +100,7 @@ services:
       MAIL_USER:       ${MAIL_USER:?MAIL_USER must be set in .env}
       MAIL_PASSWORD:   ${MAIL_PASSWORD:?MAIL_PASSWORD must be set in .env}
       EMAIL_FROM:      ${EMAIL_FROM:?EMAIL_FROM must be set in .env}
-      MINIO_ENDPOINT:  http://minio:9000
+      MINIO_ENDPOINT:  http://griote-minio:9000
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
       MINIO_BUCKET:    ${MINIO_BUCKET:?MINIO_BUCKET must be set in .env}
@@ -131,12 +133,12 @@ services:
   # Frontend - React SPA served by Nginx
   # Site: https://project-africa.griote.org
   # ---------------------------------------------------------------------------
-  frontend:
+  griote-frontend:
     image: brandoniscoding/frontend-griote:${IMAGE_TAG:?IMAGE_TAG must be set}
     container_name: griote-frontend
     restart: unless-stopped
     depends_on:
-      backend:
+      griote-backend:
         condition: service_healthy
     labels:
       - "traefik.enable=true"
@@ -156,7 +158,7 @@ services:
     container_name: griote-postgres-exporter
     restart: unless-stopped
     environment:
-      DATA_SOURCE_NAME: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}?sslmode=disable
+      DATA_SOURCE_NAME: postgresql://${DB_USER}:${DB_PASSWORD}@griote-postgres:5432/${DB_NAME}?sslmode=disable
     depends_on:
       postgres:
         condition: service_healthy

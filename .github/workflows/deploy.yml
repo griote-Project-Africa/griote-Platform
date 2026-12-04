@@ -377,7 +377,7 @@ jobs:
                 --username "$DOCKER_USERNAME" \
                 --password-stdin
 
-            docker compose -f docker-compose.prod.yml pull backend frontend
+            docker compose -f docker-compose.prod.yml pull griote-backend griote-frontend
 
             docker logout
 
@@ -410,7 +410,7 @@ jobs:
             echo ""
             echo "-> Starting backend $VERSION..."
 
-            docker compose -f docker-compose.prod.yml up -d backend
+            docker compose -f docker-compose.prod.yml up -d griote-backend
 
             BACKEND_OK=false
 
@@ -441,7 +441,7 @@ jobs:
             echo ""
             echo "-> Starting frontend $VERSION..."
 
-            docker compose -f docker-compose.prod.yml up -d frontend
+            docker compose -f docker-compose.prod.yml up -d griote-frontend
 
             FRONTEND_OK=false
 
