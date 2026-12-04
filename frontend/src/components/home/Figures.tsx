@@ -2,8 +2,9 @@ import { motion } from "motion/react"
 import { Link } from "react-router-dom"
 
 import { ArrowRight } from "@/components/icons"
-import { Photo } from "@/components/media/Photo"
 import { CountUp, EASE, Reveal } from "@/components/motion/primitives"
+import { EditBadge } from "@/components/site/editable"
+import { SitePhoto } from "@/components/site/SitePhoto"
 
 interface FiguresProps {
   depots: number
@@ -29,8 +30,9 @@ export function Figures({ depots, institutions, domains, articles }: FiguresProp
 
   return (
     <section className="relative isolate overflow-hidden bg-ink text-white">
-      <Photo slot="dakar" dark className="absolute inset-0 -z-10 opacity-50" />
+      <SitePhoto field="home.figures.photo" dark className="absolute inset-0 -z-10 opacity-50" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-ink via-ink/60 to-ink" />
+      <EditBadge field="home.figures.photo" />
       <div className="mx-auto max-w-[96rem] px-5 py-16 sm:px-8 sm:py-24">
         {rows.map((row, index) => (
           <Reveal key={row.label} delay={index * 0.06} y={36}>

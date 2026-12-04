@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 
-import { photoFor } from "@/lib/photos"
+import { useSiteImages } from "@/lib/site/content"
 
-const slots = ["hero", "graduation", "researcher", "lab"]
 const INTERVAL = 6500
 
-/** The photographs of the hero, one after the other, each drifting slowly while it is on screen. */
-export function HeroBackdrop() {
+/** The pictures of a site field, one after the other, each drifting slowly while it is on screen. */
+export function HeroBackdrop({ field }: { field: string }) {
   const reduce = useReducedMotion()
-  const photos = useMemo(() => slots.map((slot) => photoFor(slot)).filter((url): url is string => !!url), [])
+  const photos = useSiteImages(field)
   const [index, setIndex] = useState(0)
 
   useEffect(() => {
@@ -20,12 +19,15 @@ export function HeroBackdrop() {
 
   if (photos.length === 0) return <div className="absolute inset-0 bg-gradient-to-br from-ink via-ink to-gold-deep/60" />
 
+  // The series may have just been shortened from the back office.
+  const current = photos[index % photos.length]
+
   return (
     <div className="absolute inset-0 bg-ink">
       <AnimatePresence initial={false}>
         <motion.img
-          key={photos[index]}
-          src={photos[index]}
+          key={current}
+          src={current}
           alt=""
           decoding="async"
           initial={{ opacity: 0, scale: reduce ? 1 : 1.12 }}
