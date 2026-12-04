@@ -1,7 +1,7 @@
 # Griote Platform
 
-Platform of the Griote Foundation: members submit their master's and doctoral theses (mémoires)
-as deposits (depots), checked by hand by an admin against proofs; the foundation's team writes
+Platform of Griote Project: members submit their master's and doctoral theses (mémoires)
+as deposits (depots), checked by hand by an admin against proofs; the platform's team writes
 the blog (articles) and announcements; admins follow the activity of the platform from a back
 office.
 Monorepo: `backend/` (Spring Boot 3, Java 21, PostgreSQL, MinIO) and `frontend/` (React SPA,
@@ -94,7 +94,7 @@ Use `pnpm`, never `npm`. Before a commit, the checks of the area you touched mus
 - **Article**: a blog post written by the team (admins) only, with a kind (education, information,
   training, other). Signed-in members comment on it; comments are reported, then deleted by the
   team. Theses have no comments
-- **Announcement**: a message from the foundation, written by an admin: `DRAFT`, `PUBLISHED`,
+- **Announcement**: a message from the platform's team, written by an admin: `DRAFT`, `PUBLISHED`,
   `ARCHIVED`, optionally featured
 - **Scheduled publication**: an unpublished article (draft or pending) or a draft announcement
   with a date ahead (`scheduled_at`); it keeps its status until a job puts it online, every

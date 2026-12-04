@@ -1,8 +1,8 @@
 # Griote Platform
 
-The platform of the Griote Foundation: members submit their master's and doctoral theses
+The platform of Griote Project: members submit their master's and doctoral theses
 (mémoires), which an admin checks by hand against proofs of identity, enrolment and defence; the
-foundation's team writes a blog readers can comment on and publishes announcements. A member whose
+platform's team writes a blog readers can comment on and publishes announcements. A member whose
 first thesis is accepted becomes a verified author with a public page. Admins review what is
 submitted and follow the activity of the platform from a back office.
 
@@ -78,6 +78,11 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: it builds the missing ima
 (`brandoniscoding/backend-griote`, `brandoniscoding/frontend-griote`, tagged `sha-<commit>`),
 backs the database up, then starts the stack of `docker-compose.prod.yml` behind Traefik.
 A rollback is a manual run of the workflow with an earlier commit.
+
+The site answers on `https://griote-project.lescracks.com` and the API on
+`https://api-griote.lescracks.com`. The storage console and Grafana listen on the server's
+loopback only (ports 19001 and 13000) and are reached through an SSH tunnel. The Traefik network
+is shared with other projects, so the services published on it keep the `griote-` prefix.
 
 On the server, next to the compose file, a `.env` copied from `.env.example` holds every
 secret. Nothing in it has a default in production: the backend refuses to start without them.
