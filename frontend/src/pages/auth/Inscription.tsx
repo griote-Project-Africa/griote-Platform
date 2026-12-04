@@ -53,7 +53,6 @@ export default function Inscription() {
         password: form.password,
         passwordConfirm: form.confirm,
         country: form.country || undefined,
-        role: "USER",
       })
       setDone(true)
     } catch (err) {
