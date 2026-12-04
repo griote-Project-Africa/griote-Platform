@@ -61,23 +61,23 @@ public class EmailLayout {
                 <meta name="supported-color-schemes" content="light">
                 <title>%1$s</title>
                 </head>
-                <body style="margin:0;padding:0;background-color:#f4f5f8;">
-                  <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f5f8;">
+                <body style="margin:0;padding:0;background-color:#f4f3ef;">
+                  <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f3ef;">
                     <tr>
                       <td align="center" style="padding:24px 8px 32px 8px;">
                         <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%%;">
                           <tr>
-                            <td style="background-color:#1a2035;padding:18px 24px;border-radius:4px 4px 0 0;font-family:%3$s;font-size:20px;font-weight:700;color:#c48b1a;">
-                              <a href="%2$s" style="text-decoration:none;color:#c48b1a;">Griote Project</a>
+                            <td style="background-color:#13141a;padding:18px 24px;border-radius:4px 4px 0 0;font-family:%3$s;font-size:20px;font-weight:700;color:#d9552b;">
+                              <a href="%2$s" style="text-decoration:none;color:#d9552b;">Griote Project</a>
                             </td>
                           </tr>
                           <tr>
-                            <td style="background-color:#ffffff;padding:28px 24px 8px 24px;border:1px solid #e3e5ec;border-top:0;border-radius:0 0 4px 4px;font-family:%3$s;font-size:16px;line-height:1.65;color:#262626;">
+                            <td style="background-color:#ffffff;padding:28px 24px 8px 24px;border:1px solid #e6e4de;border-top:0;border-radius:0 0 4px 4px;font-family:%3$s;font-size:16px;line-height:1.65;color:#262626;">
                               %4$s
                             </td>
                           </tr>
                           <tr>
-                            <td style="padding:20px 24px 0 24px;font-family:%3$s;font-size:12px;line-height:1.6;color:#6b7b99;">
+                            <td style="padding:20px 24px 0 24px;font-family:%3$s;font-size:12px;line-height:1.6;color:#6b6e76;">
                               <p style="margin:0;">%5$s</p>
                             </td>
                           </tr>
@@ -91,7 +91,7 @@ public class EmailLayout {
     }
 
     public String heading(String text) {
-        return "<h1 style=\"margin:0 0 16px 0;font-size:24px;line-height:1.3;font-weight:700;color:#1a2035;\">" + text + "</h1>";
+        return "<h1 style=\"margin:0 0 16px 0;font-size:24px;line-height:1.3;font-weight:700;color:#13141a;\">" + text + "</h1>";
     }
 
     public String paragraph(String text) {
@@ -102,7 +102,7 @@ public class EmailLayout {
         return """
                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0 28px 0;">
                   <tr>
-                    <td style="background-color:#c48b1a;border-radius:4px;">
+                    <td style="background-color:#d9552b;border-radius:4px;">
                       <a href="%s" style="display:inline-block;padding:13px 24px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">%s</a>
                     </td>
                   </tr>
@@ -111,8 +111,8 @@ public class EmailLayout {
     }
 
     public String fallbackLink(String label, String url) {
-        return "<p style=\"margin:0;font-size:13px;line-height:1.6;color:#6b7b99;word-break:break-all;\">" + label
-                + " <a href=\"" + url + "\" style=\"color:#c48b1a;\">" + url + "</a></p>";
+        return "<p style=\"margin:0;font-size:13px;line-height:1.6;color:#6b6e76;word-break:break-all;\">" + label
+                + " <a href=\"" + url + "\" style=\"color:#d9552b;\">" + url + "</a></p>";
     }
 
     public String escapeHtml(String value) {

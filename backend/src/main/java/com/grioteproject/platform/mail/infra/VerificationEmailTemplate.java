@@ -26,7 +26,7 @@ public class VerificationEmailTemplate implements EmailTemplate<VerificationEmai
                 + layout.paragraph(greeting)
                 + layout.paragraph("Pour activer votre compte sur la plateforme Griote Project, confirmez votre adresse en cliquant sur le bouton ci-dessous.")
                 + layout.button("Confirmer mon adresse", link)
-                + layout.paragraph("<span style=\"font-size:14px;color:#6b7b99;\">Ce lien expire dans 24 heures.</span>")
+                + layout.paragraph("<span style=\"font-size:14px;color:#6b6e76;\">Ce lien expire dans 24 heures.</span>")
                 + layout.fallbackLink("Si le bouton ne fonctionne pas, ouvrez ce lien :", link);
         return layout.email("Confirmez votre adresse email – Griote Project", "Confirmez votre adresse email", body,
                 "Vous recevez cet email parce qu'un compte a été créé avec cette adresse. Si ce n'est pas vous, ignorez simplement ce message.");
