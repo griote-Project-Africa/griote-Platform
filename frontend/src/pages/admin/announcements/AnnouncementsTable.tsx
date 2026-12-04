@@ -46,7 +46,7 @@ export default function AnnouncementsTable({ data, onPublish, onArchive, onEdit,
               <div className="flex items-center gap-2 flex-wrap">
                 <p className="font-medium text-sm text-foreground truncate max-w-xs">{a.title}</p>
                 {a.is_featured && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/25 font-semibold">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gold-soft text-gold-deep font-semibold">
                     À la une
                   </span>
                 )}

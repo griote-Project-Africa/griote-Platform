@@ -192,7 +192,7 @@ export default function AnnouncementForm({ initialValues, loading, onSubmit, onC
         <div className="space-y-1">
           <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
             <div
-              className={`h-full rounded-full transition-all ${charPct >= 100 ? 'bg-destructive' : charPct >= 80 ? 'bg-amber-500' : 'bg-primary'}`}
+              className={`h-full rounded-full transition-all ${charPct >= 100 ? 'bg-destructive' : charPct >= 80 ? 'bg-warning' : 'bg-primary'}`}
               style={{ width: `${charPct}%` }}
             />
           </div>
@@ -205,7 +205,7 @@ export default function AnnouncementForm({ initialValues, loading, onSubmit, onC
       {/* is_featured toggle */}
       <div className="flex items-center justify-between rounded-xl border px-4 py-3 bg-muted/20">
         <div className="flex items-center gap-2.5">
-          <Star className={`h-4 w-4 ${isFeatured ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground'}`} />
+          <Star className={`h-4 w-4 ${isFeatured ? 'fill-accent text-accent' : 'text-muted-foreground'}`} />
           <div>
             <p className="text-sm font-medium">Mettre en avant</p>
             <p className="text-xs text-muted-foreground">Afficher en priorité sur la page d'accueil</p>
