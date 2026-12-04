@@ -62,6 +62,16 @@ class DepotServiceTest {
     }
 
     @Test
+    @DisplayName("a depot comes with the name of its owner, alone or in a list")
+    void namesTheOwner() {
+        f.draft(f.owner, "Premier");
+        f.draft(f.other, "Second");
+
+        assertThat(f.service.list(f.viewer(f.admin), new DepotFilter(null, null, null, null)))
+                .extracting(view -> view.owner().id()).containsExactlyInAnyOrder(f.owner.getId(), f.other.getId());
+    }
+
+    @Test
     @DisplayName("two depots with the same title get different slugs")
     void slugsAreUnique() {
         f.draft(f.owner, "Même titre");

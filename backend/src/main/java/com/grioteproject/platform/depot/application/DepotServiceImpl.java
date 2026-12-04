@@ -1,5 +1,6 @@
 package com.grioteproject.platform.depot.application;
 
+import com.grioteproject.platform.account.application.AccountDirectory;
 import com.grioteproject.platform.depot.domain.model.Depot;
 import com.grioteproject.platform.depot.domain.model.DepotDocument;
 import com.grioteproject.platform.depot.domain.model.DepotSearch;
@@ -32,14 +33,14 @@ public class DepotServiceImpl implements DepotService {
     private final DocumentFiles files;
     private final DepotProofService proofs;
 
-    public DepotServiceImpl(DepotStore depots, TaxonomyService taxonomy, StorageService storage, PrivateStorage documentStorage, DepotEvents events,
-                            DepotProofService proofs) {
+    public DepotServiceImpl(DepotStore depots, TaxonomyService taxonomy, AccountDirectory accounts, StorageService storage,
+                            PrivateStorage documentStorage, DepotEvents events, DepotProofService proofs) {
         this.depots = depots;
         this.taxonomy = taxonomy;
         this.storage = storage;
         this.events = events;
         this.lookup = new DepotLookup(depots);
-        this.views = new DepotViews(taxonomy);
+        this.views = new DepotViews(taxonomy, accounts);
         this.files = new DocumentFiles(documentStorage);
         this.proofs = proofs;
     }

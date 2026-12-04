@@ -39,7 +39,7 @@ public class DepotReviewServiceImpl implements DepotReviewService {
         this.mail = mail;
         this.clock = clock;
         this.lookup = new DepotLookup(depots);
-        this.views = new DepotViews(taxonomy);
+        this.views = new DepotViews(taxonomy, accounts);
         this.readiness = new ReviewReadiness(accounts, proofs);
     }
 

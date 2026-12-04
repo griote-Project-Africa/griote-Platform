@@ -1,5 +1,7 @@
 package com.grioteproject.platform.depot.api;
 
+import com.grioteproject.platform.account.application.AccountSummary;
+import com.grioteproject.platform.account.domain.model.Role;
 import com.grioteproject.platform.depot.application.DepotChanges;
 import com.grioteproject.platform.depot.application.DepotDocumentService;
 import com.grioteproject.platform.depot.application.DepotDraft;
@@ -78,7 +80,8 @@ class DepotApiTest {
     private static DepotView view(AcademicDetails details) {
         Depot depot = Depot.builder().id(5L).ownerId(3L).title("Titre").slug("titre").details(details)
                 .review(new Reviewed(ReviewStatus.DRAFT, null, null)).build();
-        return new DepotView(depot, null, new ArrayList<>());
+        return new DepotView(depot, null, new ArrayList<>(),
+                new AccountSummary(3L, "awa@example.com", "Awa", "Ndiaye", Role.USER, true, null, null));
     }
 
     @Test
@@ -134,7 +137,9 @@ class DepotApiTest {
                 .andExpect(jsonPath("$.level").value("DOCTORATE"))
                 .andExpect(jsonPath("$.institution").value("UY1"))
                 .andExpect(jsonPath("$.defense_year").value(2019))
-                .andExpect(jsonPath("$.institution_type").isEmpty());
+                .andExpect(jsonPath("$.institution_type").isEmpty())
+                .andExpect(jsonPath("$.owner.first_name").value("Awa"))
+                .andExpect(jsonPath("$.owner.email").doesNotExist());
     }
 
     @Test

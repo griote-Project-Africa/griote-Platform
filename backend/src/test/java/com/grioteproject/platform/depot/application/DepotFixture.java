@@ -53,7 +53,7 @@ final class DepotFixture {
     final DepotReviewService review = new DepotReviewServiceImpl(depots, taxonomy, directory, new AuthorRecognitionImpl(accounts), proofs, mail, clock);
     final DepotDocumentService documents = new DepotDocumentServiceImpl(depots, documentStorage, events);
     final DepotProofService proofService = new DepotProofServiceImpl(depots, proofs, privateStorage);
-    final DepotService service = new DepotServiceImpl(depots, taxonomy, storage, documentStorage, events, proofService);
+    final DepotService service = new DepotServiceImpl(depots, taxonomy, directory, storage, documentStorage, events, proofService);
 
     final Account owner = account("owner@example.com", Role.USER);
     final Account other = account("other@example.com", Role.USER);
