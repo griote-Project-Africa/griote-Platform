@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { updateProfile, setProfilePicture as uploadProfilePicture } from '@/services/user.service';
 import type { User } from '@/services/auth.service';
 import { COUNTRIES, AFRICAN_COUNTRY_CODES } from '@/lib/countries';
+import { assetUrl } from '@/lib/assets';
 
 const AFRICAN_COUNTRIES = COUNTRIES.filter(c => AFRICAN_COUNTRY_CODES.has(c.code));
 const OTHER_COUNTRIES   = COUNTRIES.filter(c => !AFRICAN_COUNTRY_CODES.has(c.code));
@@ -108,7 +109,7 @@ export function AccountForm({ user, onProfileUpdate }: AccountFormProps) {
         <div className="relative shrink-0">
           <div className="w-18 h-18 bg-muted rounded-full overflow-hidden border-2 border-border flex items-center justify-center" style={{ width: 72, height: 72 }}>
             {profilePicture ? (
-              <img src={profilePicture} alt="Profil" className="w-full h-full object-cover" />
+              <img src={assetUrl(profilePicture)} alt="Profil" className="w-full h-full object-cover" />
             ) : (
               <span className="text-2xl font-bold text-muted-foreground">
                 {user?.first_name?.[0]?.toUpperCase()}{user?.last_name?.[0]?.toUpperCase()}

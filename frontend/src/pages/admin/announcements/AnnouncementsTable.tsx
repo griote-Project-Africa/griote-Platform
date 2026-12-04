@@ -3,6 +3,7 @@ import { Edit, Trash2, RefreshCw, CheckCircle, Archive, Calendar, Image as Image
 import { StatusBadge, ActionButton } from '@/components/admin';
 import { formatSchedule } from '@/lib/schedule';
 import { stateOf } from './state';
+import { assetUrl } from '@/lib/assets';
 
 interface Props {
   data: Announcement[];
@@ -34,7 +35,7 @@ export default function AnnouncementsTable({ data, onPublish, onArchive, onEdit,
             {/* Thumbnail */}
             <div className="shrink-0 w-16 h-11 rounded-lg overflow-hidden border border-border bg-muted/20">
               {a.cover_image_url
-                ? <img src={a.cover_image_url} alt={a.title} className="w-full h-full object-cover" />
+                ? <img src={assetUrl(a.cover_image_url)} alt={a.title} className="w-full h-full object-cover" />
                 : <div className="w-full h-full flex items-center justify-center">
                     <ImageIcon className="h-4 w-4 text-muted-foreground" />
                   </div>

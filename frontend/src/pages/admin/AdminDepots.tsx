@@ -21,6 +21,7 @@ import {
   AdminTable, AdminTableHeader, AdminTableBody, AdminTableRow,
   AdminTableHead, AdminTableCell,
 } from '@/components/admin';
+import { assetUrl } from '@/lib/assets';
 
 function formatSize(bytes: number) {
   if (!bytes) return '—';
@@ -131,7 +132,7 @@ export default function AdminDepots() {
                   <AdminTableCell>
                     <div className="flex items-center gap-3">
                       {depot.preview_image ? (
-                        <img src={depot.preview_image} alt="" className="hidden h-10 w-14 shrink-0 rounded-lg object-cover sm:block" />
+                        <img src={assetUrl(depot.preview_image)} alt="" className="hidden h-10 w-14 shrink-0 rounded-lg object-cover sm:block" />
                       ) : (
                         <div className="hidden h-10 w-14 shrink-0 place-items-center rounded-lg bg-gold-soft sm:grid text-accent">
                           <Package className="size-4" />

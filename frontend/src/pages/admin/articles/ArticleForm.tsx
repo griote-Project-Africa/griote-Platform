@@ -23,6 +23,7 @@ import type { Article, CreateArticleData, UpdateArticleData } from '../../../typ
 import type { Category } from '../../../types/category';
 import type { Tag } from '../../../types/tag';
 import RichTextEditor from '../../../components/editor/RichTextEditor';
+import { assetUrl } from '@/lib/assets';
 
 interface ArticleFormProps {
   article?: Article;
@@ -264,7 +265,7 @@ const ArticleForm: React.FC<ArticleFormProps> = ({ article, onSuccess, onCancel 
 
               {coverPreview ? (
                 <div className="relative rounded-lg overflow-hidden">
-                  <img src={coverPreview} alt="Cover" className="w-full h-36 object-cover" />
+                  <img src={assetUrl(coverPreview)} alt="Cover" className="w-full h-36 object-cover" />
                   <button
                     type="button"
                     onClick={() => { setCover(null); setCoverPreview(null); }}

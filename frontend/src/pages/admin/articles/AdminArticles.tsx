@@ -24,6 +24,7 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { editorialPhoto } from '@/lib/photos';
+import { assetUrl } from '@/lib/assets';
 
 type ArticleState = ArticleStatus | 'SCHEDULED';
 type StatusFilter = 'all' | ArticleState;
@@ -158,7 +159,7 @@ export default function AdminArticles() {
                   <AdminTableCell>
                     <div className="flex items-center gap-3">
                       {article.cover_image_url ? (
-                        <img src={article.cover_image_url} alt="" className="hidden h-10 w-14 shrink-0 rounded-lg object-cover sm:block" />
+                        <img src={assetUrl(article.cover_image_url)} alt="" className="hidden h-10 w-14 shrink-0 rounded-lg object-cover sm:block" />
                       ) : (
                         <img src={editorialPhoto(String(article.article_id))} alt="" className="hidden h-10 w-14 shrink-0 rounded-lg bg-secondary object-cover sm:block" />
                       )}

@@ -11,6 +11,7 @@ import RichTextEditor from "../../../components/editor/RichTextEditor";
 import { PublicationPicker, type PublicationMode, type PublicationOption } from "@/components/admin/PublicationPicker";
 import { scheduleError, schedulePresets, toInputValue, toInstant } from "@/lib/schedule";
 import type { AnnouncementStatus } from "../../../types/announcement";
+import { assetUrl } from "@/lib/assets";
 
 type FormFields = { title: string; content: string };
 
@@ -133,7 +134,7 @@ export default function AnnouncementForm({ initialValues, loading, onSubmit, onC
 
         {coverPreview ? (
           <div className="relative rounded-xl overflow-hidden border">
-            <img src={coverPreview} alt="Cover" className="w-full h-48 object-cover" />
+            <img src={assetUrl(coverPreview)} alt="Cover" className="w-full h-48 object-cover" />
             <div className="absolute top-2 right-2 flex gap-1.5">
               <label className="bg-black/60 hover:bg-black/80 text-white text-xs px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors">
                 Changer
