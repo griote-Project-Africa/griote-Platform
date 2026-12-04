@@ -18,6 +18,7 @@ is on the author and the reviewer.
 | `taxonomy` | Categories and tags | — |
 | `depot` | Depots (deposits of documents) with their documents, tags and review lifecycle | Articles, views of other content |
 | `content` | Articles (review lifecycle) and announcements | Depots |
+| `site` | The editable values of the public site and the picture library of the back office | The original texts and the list of keys (the web app's); article or announcement covers |
 | `analytics` | Append-only analytics events and the dashboard aggregates, read through each module's statistics interface | Writes to another module's tables |
 | `mail` | Email templates and delivery | Business decisions about who gets what |
 | `storage` | Files (MinIO) | — |

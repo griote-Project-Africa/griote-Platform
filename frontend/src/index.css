@@ -212,3 +212,15 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The preview of the back office: what can be changed is outlined. */
+html[data-site-edit] [data-site-field] {
+  outline: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: 3px;
+  cursor: pointer;
+}
+html[data-site-edit] [data-site-field]:hover,
+html[data-site-edit] [data-site-field][data-selected] {
+  outline-style: solid;
+  outline-color: var(--accent);
+}

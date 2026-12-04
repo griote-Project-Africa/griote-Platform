@@ -1,7 +1,10 @@
 import { Link } from "react-router-dom"
 
 import { Logo } from "@/components/brand/Logo"
-import { Facebook, Linkedin, Mail, Youtube } from "@/components/icons"
+import { Facebook, Instagram, Linkedin, Mail, Tiktok, Whatsapp, XSocial, Youtube } from "@/components/icons"
+import { editable } from "@/lib/site/editable"
+import { useSite } from "@/lib/site/content"
+import { SOCIAL_NETWORKS } from "@/lib/site/fields"
 
 const columns = [
   {
@@ -30,34 +33,35 @@ const columns = [
   },
 ]
 
+const socialIcons = { linkedin: Linkedin, facebook: Facebook, youtube: Youtube, instagram: Instagram, x: XSocial, tiktok: Tiktok, whatsapp: Whatsapp }
+
+const round = "grid size-10 place-items-center rounded-full border border-white/15 transition-colors hover:border-accent hover:text-accent"
+
 export function SiteFooter() {
+  const t = useSite()
+  const networks = SOCIAL_NETWORKS.map(({ id, label }) => ({ key: `social.${id}.url`, label, href: t(`social.${id}.url`), icon: socialIcons[id] }))
+    .filter((network) => /^https?:\/\//.test(network.href))
+  const email = t("footer.contact.email")
   return (
     <footer className="mt-0 bg-ink text-white/80">
       <div className="mx-auto max-w-7xl px-4 pb-32 pt-14 sm:px-6 lg:px-10 lg:pb-12">
         <div className="grid gap-12 lg:grid-cols-[1.4fr_2fr]">
           <div className="space-y-5">
             <Logo inverse />
-            <p className="max-w-sm text-[0.95rem] leading-relaxed text-white/65">
-              Encourager et valoriser les travaux de recherche africains.
+            <p {...editable("footer.tagline")} className="max-w-sm text-[0.95rem] leading-relaxed text-white/65">
+              {t("footer.tagline")}
             </p>
-            <div className="flex items-center gap-2">
-              {[
-                { icon: Linkedin, label: "LinkedIn", href: "https://www.linkedin.com" },
-                { icon: Facebook, label: "Facebook", href: "https://www.facebook.com" },
-                { icon: Youtube, label: "YouTube", href: "https://www.youtube.com" },
-                { icon: Mail, label: "Écrire à l'équipe", href: "mailto:contact@lescracks.com" },
-              ].map(({ icon: Icon, label, href }) => (
-                <a
-                  key={label}
-                  href={href}
-                  aria-label={label}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="grid size-10 place-items-center rounded-full border border-white/15 transition-colors hover:border-accent hover:text-accent"
-                >
+            <div className="flex flex-wrap items-center gap-2">
+              {networks.map(({ key, icon: Icon, label, href }) => (
+                <a key={key} {...editable(key)} href={href} aria-label={label} target="_blank" rel="noreferrer" className={round}>
                   <Icon className="size-[1.15rem]" />
                 </a>
               ))}
+              {email && (
+                <a {...editable("footer.contact.email")} href={`mailto:${email}`} aria-label="Écrire à l'équipe" className={round}>
+                  <Mail className="size-[1.15rem]" />
+                </a>
+              )}
             </div>
           </div>
 
@@ -81,7 +85,7 @@ export function SiteFooter() {
 
         <div className="mt-14 flex flex-col gap-2 border-t border-white/10 pt-6 text-sm text-white/50 sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} Griote Project</p>
-          <p>Fait en Afrique, pour le savoir africain.</p>
+          <p {...editable("footer.motto")}>{t("footer.motto")}</p>
         </div>
       </div>
     </footer>

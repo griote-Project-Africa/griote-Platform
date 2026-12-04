@@ -128,7 +128,7 @@ export default function ExploreDepots() {
 
   return (
     <>
-      <PageHeader title="Mémoires et thèses" description="Des travaux soutenus, relus et vérifiés un par un." photo="campus">
+      <PageHeader site="depots">
         <div className="flex items-center gap-2 lg:w-[27rem]">
           <label className="flex h-12 flex-1 items-center gap-3 rounded-full bg-white px-5 text-ink transition-shadow focus-within:shadow-[0_0_0_4px_rgba(255,255,255,0.3)]">
             <Search className="size-5 shrink-0 text-muted-foreground" />

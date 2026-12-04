@@ -18,6 +18,8 @@ import {
   MoreHoriz,
   Notes,
   Megaphone,
+  ImageIcon,
+  Pencil,
 } from "@/components/icons"
 import { PageTransition } from "@/components/motion/PageTransition"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
@@ -49,6 +51,13 @@ const groups: { label: string; items: AdminItem[] }[] = [
     ],
   },
   {
+    label: "Site",
+    items: [
+      { to: "/admin/site", label: "Site", icon: Pencil },
+      { to: "/admin/gallery", label: "Galerie", icon: ImageIcon },
+    ],
+  },
+  {
     label: "Gestion",
     items: [
       { to: "/admin/users", label: "Membres", icon: Group },
@@ -58,8 +67,9 @@ const groups: { label: string; items: AdminItem[] }[] = [
   },
 ]
 
-const primaryTabs: AdminItem[] = [groups[0].items[0], groups[0].items[1], groups[1].items[0], groups[2].items[0]]
-const moreItems: AdminItem[] = [groups[0].items[2], groups[1].items[1], groups[1].items[2], groups[2].items[1], groups[2].items[2]]
+const [pilot, contents, site, management] = groups.map((group) => group.items)
+const primaryTabs: AdminItem[] = [pilot[0], pilot[1], contents[0], management[0]]
+const moreItems: AdminItem[] = [pilot[2], contents[1], contents[2], ...site, management[1], management[2]]
 
 function Sidebar() {
   const { user, logout } = useAuth()

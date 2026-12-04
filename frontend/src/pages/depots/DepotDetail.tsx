@@ -67,7 +67,7 @@ export default function DepotDetail() {
 
   return (
     <article>
-      <DetailBand back={{ to: "/depots", label: "Mémoires" }} slot="campus" className="max-w-6xl pb-10 lg:pb-12">
+      <DetailBand back={{ to: "/depots", label: "Mémoires" }} field="depots.detail.photo" className="max-w-6xl pb-10 lg:pb-12">
         <div className="lg:grid lg:grid-cols-[19rem_1fr] lg:gap-16">
           <span className="hidden lg:block" />
           <div className="flex flex-col gap-4">
