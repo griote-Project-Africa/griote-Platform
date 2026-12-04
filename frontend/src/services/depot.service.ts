@@ -13,8 +13,11 @@ export interface AcademicFields {
   supervisor?: string;
 }
 
+// Named one by one: the argument is the whole request, whose other fields must not be appended twice.
+const academicKeys: (keyof AcademicFields)[] = ['level', 'institution_type', 'institution', 'discipline', 'defense_year', 'language', 'supervisor'];
+
 function appendAcademicFields(formData: FormData, data: AcademicFields): void {
-  (Object.keys(data) as (keyof AcademicFields)[]).forEach((key) => {
+  academicKeys.forEach((key) => {
     const value = data[key];
     if (value !== undefined && value !== '') formData.append(key, String(value));
   });
@@ -100,14 +103,15 @@ export async function updateDepot(id: string, data: UpdateDepotData): Promise<De
   if (data.title) {
     formData.append('title', data.title);
   }
-  if (data.description) {
+  // Sent even when empty: that is how a summary or the last keyword is removed
+  if (data.description !== undefined) {
     formData.append('description', data.description);
   }
   if (data.category_id) {
     formData.append('category_id', data.category_id);
   }
   // Backend expects tag_ids, not tags
-  if (data.tags && data.tags.length > 0) {
+  if (data.tags !== undefined) {
     formData.append('tag_ids', JSON.stringify(data.tags));
   }
   if (data.preview_image) {
