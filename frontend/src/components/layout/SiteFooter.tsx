@@ -45,7 +45,7 @@ export function SiteFooter() {
                 { icon: Linkedin, label: "LinkedIn", href: "https://www.linkedin.com" },
                 { icon: Facebook, label: "Facebook", href: "https://www.facebook.com" },
                 { icon: Youtube, label: "YouTube", href: "https://www.youtube.com" },
-                { icon: Mail, label: "Écrire à l'équipe", href: "mailto:contact@griote.org" },
+                { icon: Mail, label: "Écrire à l'équipe", href: "mailto:contact@lescracks.com" },
               ].map(({ icon: Icon, label, href }) => (
                 <a
                   key={label}
