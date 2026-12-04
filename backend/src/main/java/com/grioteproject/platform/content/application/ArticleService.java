@@ -10,7 +10,7 @@ public interface ArticleService {
     /** Creates an article written by a member of the team, with its cover; anyone else is refused. */
     ArticleView create(Viewer author, ArticleDraft draft, Upload cover);
 
-    /** Admins only: the blog is written by the foundation's team. */
+    /** Admins only: the blog is written by the platform's team. */
     ArticleView update(Viewer viewer, Long id, ArticleChanges changes, Upload cover);
 
     /** Admins only; the cover goes with the article. */

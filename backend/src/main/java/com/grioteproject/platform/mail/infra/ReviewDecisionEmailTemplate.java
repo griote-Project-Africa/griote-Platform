@@ -26,14 +26,14 @@ public class ReviewDecisionEmailTemplate implements EmailTemplate<ReviewDecision
         String body;
         String subject;
         if (email.approved()) {
-            subject = "Votre " + email.kind() + " est publié – Fondation Griote";
+            subject = "Votre " + email.kind() + " est publié – Griote Project";
             body = layout.heading("Votre " + email.kind() + " est publié")
                     + layout.paragraph(greeting)
                     + layout.paragraph("Bonne nouvelle : « " + title + " » a été validé par l'équipe et est désormais visible par tous.")
                     + layout.button("Voir la publication", link)
                     + layout.fallbackLink("Si le bouton ne fonctionne pas, ouvrez ce lien :", link);
         } else {
-            subject = "Votre " + email.kind() + " n'a pas été retenu – Fondation Griote";
+            subject = "Votre " + email.kind() + " n'a pas été retenu – Griote Project";
             String reason = email.reason() == null || email.reason().isBlank()
                     ? "" : layout.paragraph("<strong>Motif :</strong> " + layout.escapeHtml(email.reason()));
             body = layout.heading("Votre " + email.kind() + " n'a pas été retenu")
@@ -42,7 +42,7 @@ public class ReviewDecisionEmailTemplate implements EmailTemplate<ReviewDecision
                     + reason
                     + layout.button("Modifier mon contenu", link);
         }
-        return layout.email(subject, subject.replace(" – Fondation Griote", ""), body,
-                "Vous recevez cet email parce que vous avez soumis un contenu sur la plateforme de la Fondation Griote.");
+        return layout.email(subject, subject.replace(" – Griote Project", ""), body,
+                "Vous recevez cet email parce que vous avez soumis un contenu sur la plateforme Griote Project.");
     }
 }

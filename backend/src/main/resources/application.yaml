@@ -42,7 +42,7 @@ app:
   site:
     url: ${FRONTEND_URL:http://localhost:5173}
   mail:
-    from: ${EMAIL_FROM:Griote Foundation <no-reply@griote.org>}
+    from: ${EMAIL_FROM:Griote Project <no-reply@griote.org>}
 
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173}

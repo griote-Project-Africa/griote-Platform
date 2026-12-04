@@ -29,7 +29,7 @@ public class AuthorContactEmailTemplate implements EmailTemplate<AuthorContactEm
                 + layout.paragraph("« " + message + " »")
                 + layout.paragraph("Pour répondre, écrivez directement à cette adresse : "
                         + layout.escapeHtml(email.senderEmail()) + ". Votre adresse ne lui a pas été communiquée.");
-        return layout.email("Un lecteur vous écrit – Fondation Griote", "Un lecteur vous écrit", body,
+        return layout.email("Un lecteur vous écrit – Griote Project", "Un lecteur vous écrit", body,
                 "Vous recevez cet email parce que votre profil d'auteur accepte les messages. Vous pouvez le désactiver depuis votre profil.");
     }
 }

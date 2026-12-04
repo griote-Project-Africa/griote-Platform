@@ -68,7 +68,7 @@ public class EmailLayout {
                         <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%%;">
                           <tr>
                             <td style="background-color:#1a2035;padding:18px 24px;border-radius:4px 4px 0 0;font-family:%3$s;font-size:20px;font-weight:700;color:#c48b1a;">
-                              <a href="%2$s" style="text-decoration:none;color:#c48b1a;">Fondation Griote</a>
+                              <a href="%2$s" style="text-decoration:none;color:#c48b1a;">Griote Project</a>
                             </td>
                           </tr>
                           <tr>

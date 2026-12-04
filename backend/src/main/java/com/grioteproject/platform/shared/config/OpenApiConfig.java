@@ -34,7 +34,7 @@ public class OpenApiConfig {
                         .title(title)
                         .version(version)
                         .description(description)
-                        .contact(new Contact().name("Griote Foundation").url("https://griote.org")))
+                        .contact(new Contact().name("Griote Project").url("https://griote-project.lescracks.com")))
                 .addSecurityItem(new SecurityRequirement().addList("bearer"))
                 .components(new Components().addSecuritySchemes("bearer", new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP)

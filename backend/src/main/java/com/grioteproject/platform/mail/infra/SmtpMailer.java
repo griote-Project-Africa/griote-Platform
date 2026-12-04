@@ -41,7 +41,7 @@ public class SmtpMailer implements Mailer {
 
     @Autowired
     public SmtpMailer(JavaMailSender sender, EmailTemplates templates,
-                      @Value("${app.mail.from:Fondation Griote <contact@griote.org>}") String from) {
+                      @Value("${app.mail.from:Griote Project <contact@griote.org>}") String from) {
         this(sender, templates, from, Executors.newSingleThreadExecutor(task -> {
             Thread thread = new Thread(task, "mail-delivery");
             thread.setDaemon(true);

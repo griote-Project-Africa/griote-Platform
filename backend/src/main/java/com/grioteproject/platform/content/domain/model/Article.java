@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A blog post written by the foundation's team. Its tags are held by id, its category by id; its state in the review is a
+ * A blog post written by the platform's team. Its tags are held by id, its category by id; its state in the review is a
  * {@link Reviewed}, shared with depots.
  */
 @Data

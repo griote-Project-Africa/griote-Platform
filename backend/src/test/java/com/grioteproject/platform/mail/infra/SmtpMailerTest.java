@@ -33,7 +33,7 @@ class SmtpMailerTest {
     private final JavaMailSender sender = mock(JavaMailSender.class);
     private final EmailLayout layout = new EmailLayout("https://griote.org");
     private final SmtpMailer mailer = new SmtpMailer(sender,
-            new EmailTemplates(List.of(new PasswordResetEmailTemplate(layout))), "Fondation Griote <contact@griote.org>", Runnable::run);
+            new EmailTemplates(List.of(new PasswordResetEmailTemplate(layout))), "Griote Project <contact@griote.org>", Runnable::run);
 
     @BeforeEach
     void setUp() {

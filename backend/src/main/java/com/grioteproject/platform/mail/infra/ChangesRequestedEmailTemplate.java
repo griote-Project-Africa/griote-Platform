@@ -22,7 +22,7 @@ public class ChangesRequestedEmailTemplate implements EmailTemplate<ChangesReque
         String name = email.firstName() == null ? "" : email.firstName().trim();
         String greeting = name.isEmpty() ? "Bonjour," : "Bonjour " + layout.escapeHtml(name) + ",";
         String link = layout.url(email.path());
-        String subject = "Votre mémoire doit être complété – Fondation Griote";
+        String subject = "Votre mémoire doit être complété – Griote Project";
         String body = layout.heading("Votre mémoire doit être complété")
                 + layout.paragraph(greeting)
                 + layout.paragraph("L'équipe a examiné « " + layout.escapeHtml(email.title())
@@ -31,6 +31,6 @@ public class ChangesRequestedEmailTemplate implements EmailTemplate<ChangesReque
                 + layout.button("Compléter mon mémoire", link)
                 + layout.fallbackLink("Si le bouton ne fonctionne pas, ouvrez ce lien :", link);
         return layout.email(subject, "Votre mémoire doit être complété", body,
-                "Vous recevez cet email parce que vous avez soumis un mémoire sur la plateforme de la Fondation Griote.");
+                "Vous recevez cet email parce que vous avez soumis un mémoire sur la plateforme Griote Project.");
     }
 }

@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
-/** A message from the foundation, written by an admin. Only published ones are public. */
+/** A message from the platform's team, written by an admin. Only published ones are public. */
 @Data
 @Builder(toBuilder = true)
 @NoArgsConstructor
