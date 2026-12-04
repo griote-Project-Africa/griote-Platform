@@ -29,6 +29,9 @@ springdoc:
     enabled: false
 
 app:
+  cookie:
+    # Production is served over HTTPS only: the refresh cookie must never travel without it.
+    secure: true
   admin:
     email: ${ADMIN_EMAIL:admin@griote.org}
     # Only read while no admin exists; an empty value then stops the startup.
