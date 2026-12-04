@@ -71,16 +71,18 @@ function Filters({ params, set, categories, years }: FiltersProps) {
           ))}
         </div>
       </fieldset>
-      <fieldset>
-        <legend className="mb-3 text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">Année de soutenance</legend>
-        <div className="flex flex-wrap gap-2">
-          {years.map((year) => (
-            <Chip key={year} active={params.get("annee") === String(year)} onClick={() => toggle("annee", String(year))}>
-              {String(year)}
-            </Chip>
-          ))}
-        </div>
-      </fieldset>
+      {years.length > 0 && (
+        <fieldset>
+          <legend className="mb-3 text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">Année de soutenance</legend>
+          <div className="flex flex-wrap gap-2">
+            {years.map((year) => (
+              <Chip key={year} active={params.get("annee") === String(year)} onClick={() => toggle("annee", String(year))}>
+                {String(year)}
+              </Chip>
+            ))}
+          </div>
+        </fieldset>
+      )}
     </div>
   )
 }
