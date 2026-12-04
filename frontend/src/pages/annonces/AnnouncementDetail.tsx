@@ -8,11 +8,12 @@ import { Button } from "@/components/ui/button"
 import { usePageMeta } from "@/hooks/usePageMeta"
 import { assetUrl } from "@/lib/assets"
 import { excerpt, formatDate } from "@/lib/format"
-import { editorialPhoto } from "@/lib/photos"
+import { useFallbackPhoto } from "@/lib/site/content"
 import { getAnnouncementById } from "@/services/announcement.service"
 
 export default function AnnouncementDetail() {
   const { id = "" } = useParams()
+  const fallbackPhoto = useFallbackPhoto()
   const { data: announcement, isLoading, isError } = useQuery({ queryKey: ["announcement", id], queryFn: () => getAnnouncementById(Number(id)) })
   usePageMeta(announcement ? `${announcement.title} — Griote Project` : "Annonces — Griote Project", announcement ? excerpt(announcement.content, 160) : undefined)
 
@@ -32,7 +33,7 @@ export default function AnnouncementDetail() {
 
   return (
     <article>
-      <DetailBand back={{ to: "/annonces", label: "Annonces" }} src={assetUrl(announcement.cover_image_url) ?? editorialPhoto(announcement.title)} slot="graduation" className="max-w-3xl">
+      <DetailBand back={{ to: "/annonces", label: "Annonces" }} src={assetUrl(announcement.cover_image_url) ?? fallbackPhoto(announcement.title)} field="news.photo" className="max-w-3xl">
         <p className="mb-3 text-sm text-white/70">{formatDate(announcement.published_at ?? announcement.created_at)}</p>
         <SplitWords text={announcement.title} as="h1" className="text-[2rem] leading-[1.02] text-white sm:text-[3.2rem]" />
       </DetailBand>

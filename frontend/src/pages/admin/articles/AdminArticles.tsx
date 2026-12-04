@@ -23,7 +23,7 @@ import {
 } from '@/components/admin';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { editorialPhoto } from '@/lib/photos';
+import { useFallbackPhoto } from '@/lib/site/content';
 import { assetUrl } from '@/lib/assets';
 
 type ArticleState = ArticleStatus | 'SCHEDULED';
@@ -43,6 +43,7 @@ const STATUS_TABS = [
 ] as const;
 
 export default function AdminArticles() {
+  const fallbackPhoto = useFallbackPhoto();
   const [searchTerm, setSearchTerm]     = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [isFormOpen, setIsFormOpen]     = useState(false);
@@ -161,7 +162,7 @@ export default function AdminArticles() {
                       {article.cover_image_url ? (
                         <img src={assetUrl(article.cover_image_url)} alt="" className="hidden h-10 w-14 shrink-0 rounded-lg object-cover sm:block" />
                       ) : (
-                        <img src={editorialPhoto(String(article.article_id))} alt="" className="hidden h-10 w-14 shrink-0 rounded-lg bg-secondary object-cover sm:block" />
+                        <img src={fallbackPhoto(String(article.article_id))} alt="" className="hidden h-10 w-14 shrink-0 rounded-lg bg-secondary object-cover sm:block" />
                       )}
                       <div>
                         <p className="font-medium text-sm text-foreground leading-tight">{article.title}</p>
