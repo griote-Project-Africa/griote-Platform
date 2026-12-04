@@ -10,6 +10,7 @@ import {
 import { Users, UserCheck, ShieldCheck, Plus } from "@/components/icons";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { apiMessage } from '@/lib/errors';
 import UsersTable from './UsersTable';
 import UserForm from './UserForm';
 import { AdminPageHeader, AdminStatsCard, GoldButton } from '@/components/admin';
@@ -50,7 +51,7 @@ export default function AdminUsers() {
       toast.success('Administrateur créé');
       setIsCreateOpen(false);
     },
-    onError: () => toast.error('Erreur lors de la création'),
+    onError: (error) => toast.error(apiMessage(error, 'Erreur lors de la création')),
   });
 
   const deleteMutation = useMutation({
@@ -60,7 +61,7 @@ export default function AdminUsers() {
       qc.invalidateQueries({ queryKey: ['user-totals'] });
       toast.success('Utilisateur supprimé');
     },
-    onError: () => toast.error('Erreur lors de la suppression'),
+    onError: (error) => toast.error(apiMessage(error, 'Erreur lors de la suppression')),
   });
 
   const roleMutation = useMutation({
@@ -70,7 +71,7 @@ export default function AdminUsers() {
       qc.invalidateQueries({ queryKey: ['users'] });
       toast.success('Rôle mis à jour');
     },
-    onError: () => toast.error('Erreur lors de la mise à jour'),
+    onError: (error) => toast.error(apiMessage(error, 'Erreur lors de la mise à jour')),
   });
 
   // ── Computed ───────────────────────────────────────────────────────
