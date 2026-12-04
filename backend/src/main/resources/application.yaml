@@ -1,0 +1,80 @@
+spring:
+  application:
+    name: griote
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:griote}
+    username: ${DB_USERNAME:griote}
+    password: ${DB_PASSWORD:griote}
+    driver-class-name: org.postgresql.Driver
+
+  # Flyway owns the schema everywhere; the *IT suite proves each SQL adapter matches it.
+  # No baseline: the database is created by V1, never adopted from an existing one.
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Access tokens are signed by this API (HS256) with app.jwt.secret.
+          jws-algorithms: HS256
+
+  servlet:
+    multipart:
+      max-file-size: ${MAX_UPLOAD_SIZE:50MB}
+      max-request-size: ${MAX_UPLOAD_SIZE:50MB}
+
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USER:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+
+app:
+  # Public address of the frontend: CORS, and the links written into emails.
+  site:
+    url: ${FRONTEND_URL:http://localhost:5173}
+  mail:
+    from: ${EMAIL_FROM:Griote Project <no-reply@griote.org>}
+
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
+
+  jwt:
+    # At least 32 bytes. The dev default is public: production refuses to start without its own.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+    access-ttl: ${JWT_ACCESS_TTL:PT15M}
+    refresh-ttl: ${JWT_REFRESH_TTL:P7D}
+
+  minio:
+    url: http://${MINIO_HOST:localhost}:${MINIO_PORT:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    bucket: ${MINIO_BUCKET:griote}
+    # Identity papers and other proofs: a bucket no route serves.
+    private-bucket: ${MINIO_PRIVATE_BUCKET:griote-private}
+
+  # Identity papers and other proofs are erased this many days after the decision on their thesis.
+  proofs:
+    retention-days: ${PROOFS_RETENTION_DAYS:30}
+
+  swagger:
+    title: Griote API
+    version: 1.0.0
+    description: API de la plateforme Griote — dépôts, articles, annonces et statistiques
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus

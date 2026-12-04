@@ -1,0 +1,295 @@
+# =============================================================================
+# Griote Platform - Production stack
+# =============================================================================
+#
+# Services: PostgreSQL · MinIO · Backend API (Spring Boot) · Frontend (Nginx/SPA)
+# Deployed by .github/workflows/deploy.yml: it copies this file by name and sets
+# IMAGE_TAG to the commit being shipped. Never rename it.
+#
+# Prerequisites on the server:
+#   - Docker + Docker Compose plugin installed
+#   - Traefik running on the external network "traefik-public"
+#   - .env next to this file (copy .env.example, fill every CHANGE_ME)
+#
+# Daily operations:
+#   docker compose -f docker-compose.prod.yml ps
+#   docker compose -f docker-compose.prod.yml logs -f griote-backend
+#   docker compose -f docker-compose.prod.yml restart griote-backend
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL - primary database
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: griote-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     ${DB_USER:?DB_USER must be set in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+      POSTGRES_DB:       ${DB_NAME:?DB_NAME must be set in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:         ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval:     10s
+      timeout:      5s
+      retries:      5
+      start_period: 15s
+    networks:
+      - griote-internal
+
+  # ---------------------------------------------------------------------------
+  # MinIO - S3-compatible object storage (documents, images)
+  # The console is not public: ssh -L 19001:127.0.0.1:19001 <server>, then http://localhost:19001
+  # ---------------------------------------------------------------------------
+  minio:
+    # MinIO no longer publishes free images: this is the maintained build the tests also use.
+    image: pgsty/minio:RELEASE.2026-06-18T00-00-00Z
+    container_name: griote-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER:     ${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY must be set in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY must be set in .env}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test:         ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval:     30s
+      timeout:      10s
+      retries:      3
+      start_period: 10s
+    ports:
+      - "127.0.0.1:19001:9001"
+    networks:
+      - griote-internal
+
+  # ---------------------------------------------------------------------------
+  # Backend API - Spring Boot, profile "prod"
+  # API: https://api-griote.lescracks.com
+  #
+  # A service name is a DNS alias on the shared traefik-public network, where other
+  # projects have their own "backend": the public services carry the griote- prefix.
+  # Listens on 3000 because the frontend's nginx proxies /api/ to griote-backend:3000.
+  # Actuator answers on MANAGEMENT_PORT, an internal port Traefik never routes.
+  # ---------------------------------------------------------------------------
+  griote-backend:
+    image: brandoniscoding/backend-griote:${IMAGE_TAG:?IMAGE_TAG must be set}
+    container_name: griote-backend
+    restart: unless-stopped
+    environment:
+      SERVER_PORT:     3000
+      MANAGEMENT_PORT: ${MANAGEMENT_PORT:-9090}
+      DB_HOST:         griote-postgres
+      DB_PORT:         5432
+      DB_NAME:         ${DB_NAME}
+      DB_USERNAME:     ${DB_USER}
+      DB_PASSWORD:     ${DB_PASSWORD}
+      JWT_SECRET:      ${JWT_SECRET:?JWT_SECRET must be set in .env}
+      FRONTEND_URL:    ${FRONTEND_URL:?FRONTEND_URL must be set in .env}
+      CORS_ORIGINS:    ${CORS_ORIGINS:?CORS_ORIGINS must be set in .env}
+      MAIL_HOST:       ${MAIL_HOST:?MAIL_HOST must be set in .env}
+      MAIL_PORT:       ${MAIL_PORT:-587}
+      MAIL_USER:       ${MAIL_USER:?MAIL_USER must be set in .env}
+      MAIL_PASSWORD:   ${MAIL_PASSWORD:?MAIL_PASSWORD must be set in .env}
+      EMAIL_FROM:      ${EMAIL_FROM:?EMAIL_FROM must be set in .env}
+      MINIO_ENDPOINT:  http://griote-minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_BUCKET:    ${MINIO_BUCKET:?MINIO_BUCKET must be set in .env}
+      MINIO_PRIVATE_BUCKET: ${MINIO_PRIVATE_BUCKET:?MINIO_PRIVATE_BUCKET must be set in .env}
+      ADMIN_EMAIL:     ${ADMIN_EMAIL:?ADMIN_EMAIL must be set in .env}
+      # Only read while no admin exists: the first boot creates the account from it.
+      ADMIN_PASSWORD:  ${ADMIN_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test:         ["CMD", "wget", "-qO-", "http://localhost:${MANAGEMENT_PORT:-9090}/actuator/health"]
+      interval:     30s
+      timeout:      10s
+      retries:      3
+      start_period: 60s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.griote-api.rule=Host(`api-griote.lescracks.com`)"
+      - "traefik.http.routers.griote-api.entrypoints=websecure"
+      - "traefik.http.routers.griote-api.tls.certresolver=le"
+      - "traefik.http.services.griote-api.loadbalancer.server.port=3000"
+    networks:
+      - griote-internal
+      - traefik-public
+
+  # ---------------------------------------------------------------------------
+  # Frontend - React SPA served by Nginx
+  # Site: https://griote-project.lescracks.com
+  # ---------------------------------------------------------------------------
+  griote-frontend:
+    image: brandoniscoding/frontend-griote:${IMAGE_TAG:?IMAGE_TAG must be set}
+    container_name: griote-frontend
+    restart: unless-stopped
+    depends_on:
+      griote-backend:
+        condition: service_healthy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.griote.rule=Host(`griote-project.lescracks.com`)"
+      - "traefik.http.routers.griote.entrypoints=websecure"
+      - "traefik.http.routers.griote.tls.certresolver=le"
+      - "traefik.http.services.griote.loadbalancer.server.port=80"
+    networks:
+      - griote-internal
+      - traefik-public
+
+  # ---------------------------------------------------------------------------
+  # Observability - metrics, logs and dashboards (see monitoring/README.md)
+  # ---------------------------------------------------------------------------
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: griote-postgres-exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://${DB_USER}:${DB_PASSWORD}@griote-postgres:5432/${DB_NAME}?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - griote-internal
+
+  # Host CPU, memory, disk and network of the VPS itself
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: griote-node-exporter
+    restart: unless-stopped
+    command:
+      - '--path.rootfs=/host'
+    volumes:
+      - '/:/host:ro,rslave'
+    networks:
+      - griote-internal
+
+  # Per-container CPU, memory and restart churn
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: griote-cadvisor
+    restart: unless-stopped
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    devices:
+      - /dev/kmsg:/dev/kmsg
+    networks:
+      - griote-internal
+
+  # Probes the public endpoints the way a visitor reaches them
+  blackbox:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: griote-blackbox
+    restart: unless-stopped
+    command: ['--config.file=/etc/blackbox_exporter/config.yml']
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    networks:
+      - griote-internal
+
+  # Metrics storage, reached by Grafana only
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: griote-prometheus
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus-rules.yml:/etc/prometheus/rules.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - griote-internal
+
+  # Dashboards, not public: ssh -L 13000:127.0.0.1:13000 <server>, then http://localhost:13000
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: griote-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER:     ${GRAFANA_ADMIN_USER:-admin}
+      # No fallback password, even behind the tunnel.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD must be set in .env}
+      GF_USERS_ALLOW_SIGN_UP:     'false'
+      GF_SERVER_ROOT_URL:         'http://localhost:13000'
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    depends_on:
+      - prometheus
+      - loki
+    ports:
+      - "127.0.0.1:13000:3000"
+    networks:
+      - griote-internal
+
+  # Log storage, reached by Grafana only
+  loki:
+    image: grafana/loki:2.9.10
+    container_name: griote-loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./monitoring/loki.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    networks:
+      - griote-internal
+
+  # Ships the backend and frontend container logs to Loki
+  promtail:
+    image: grafana/promtail:2.9.10
+    container_name: griote-promtail
+    restart: unless-stopped
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ./monitoring/promtail.yml:/etc/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    networks:
+      - griote-internal
+
+# =============================================================================
+# Volumes
+# =============================================================================
+volumes:
+  postgres_data:
+    name: griote_postgres_data
+  minio_data:
+    name: griote_minio_data
+  prometheus_data:
+    name: griote_prometheus_data
+  grafana_data:
+    name: griote_grafana_data
+  loki_data:
+    name: griote_loki_data
+
+# =============================================================================
+# Networks
+# =============================================================================
+networks:
+  # Internal network: services talk here, nothing is exposed
+  griote-internal:
+    name: griote-internal
+    driver: bridge
+
+  # Managed by Traefik, already present on the server
+  traefik-public:
+    name: traefik-public
+    external: true

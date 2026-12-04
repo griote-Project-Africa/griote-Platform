@@ -1,0 +1,498 @@
+
+name: Deploy
+
+run-name: Deploy ${{ inputs.ref || github.sha }}
+
+on:
+  push:
+    branches: [main]
+
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit, branch or tag to deploy"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+env:
+  BACKEND_IMAGE: brandoniscoding/backend-griote
+  FRONTEND_IMAGE: brandoniscoding/frontend-griote
+  DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/root/griote' }}
+
+jobs:
+
+  # ==================================================
+  # 1. Resolve deployment commit and check images
+  # ==================================================
+
+  plan:
+    name: Resolve deployment
+    runs-on: ubuntu-latest
+
+    outputs:
+      commit: ${{ steps.resolve.outputs.commit }}
+      image_tag: ${{ steps.resolve.outputs.image_tag }}
+      backend_build: ${{ steps.images.outputs.backend_build }}
+      frontend_build: ${{ steps.images.outputs.frontend_build }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve deployment ref
+        id: resolve
+        env:
+          REF: ${{ inputs.ref || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          commit=$(
+            git rev-parse --verify --quiet "$REF^{commit}" ||
+            git rev-parse --verify --quiet "origin/$REF^{commit}"
+          ) || {
+            echo "::error::'$REF' is not a valid commit, branch or tag."
+            exit 1
+          }
+
+          image_tag="sha-${commit:0:12}"
+
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "image_tag=$image_tag" >> "$GITHUB_OUTPUT"
+
+          echo "Resolved ref: $REF"
+          echo "Commit: $commit"
+          echo "Image tag: $image_tag"
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKER_USERNAME || secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN || secrets.DOCKER_PASSWORD || secrets.DOCKERHUB_TOKEN }}
+
+      - name: Check backend and frontend images independently
+        id: images
+        env:
+          IMAGE_TAG: ${{ steps.resolve.outputs.image_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if docker manifest inspect \
+            "$BACKEND_IMAGE:$IMAGE_TAG" >/dev/null 2>&1; then
+            echo "backend_build=false" >> "$GITHUB_OUTPUT"
+            echo "Backend image already exists."
+          else
+            echo "backend_build=true" >> "$GITHUB_OUTPUT"
+            echo "Backend image is missing."
+          fi
+
+          if docker manifest inspect \
+            "$FRONTEND_IMAGE:$IMAGE_TAG" >/dev/null 2>&1; then
+            echo "frontend_build=false" >> "$GITHUB_OUTPUT"
+            echo "Frontend image already exists."
+          else
+            echo "frontend_build=true" >> "$GITHUB_OUTPUT"
+            echo "Frontend image is missing."
+          fi
+
+  # ==================================================
+  # 2. Build only missing images, in parallel
+  # ==================================================
+
+  build-backend:
+    name: Build backend image
+    runs-on: ubuntu-latest
+    needs: plan
+
+    if: needs.plan.outputs.backend_build == 'true'
+
+    steps:
+      - name: Checkout deployment commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKER_USERNAME || secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN || secrets.DOCKER_PASSWORD || secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push backend
+        uses: docker/build-push-action@v7
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          target: prod
+          push: true
+          tags: |
+            ${{ env.BACKEND_IMAGE }}:${{ needs.plan.outputs.image_tag }}
+            ${{ github.event_name == 'push' && format('{0}:latest', env.BACKEND_IMAGE) || '' }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+  build-frontend:
+    name: Build frontend image
+    runs-on: ubuntu-latest
+    needs: plan
+
+    if: needs.plan.outputs.frontend_build == 'true'
+
+    steps:
+      - name: Checkout deployment commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKER_USERNAME || secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN || secrets.DOCKER_PASSWORD || secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push frontend
+        uses: docker/build-push-action@v7
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.FRONTEND_IMAGE }}:${{ needs.plan.outputs.image_tag }}
+            ${{ github.event_name == 'push' && format('{0}:latest', env.FRONTEND_IMAGE) || '' }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
+
+  # ==================================================
+  # 3. Deploy to production
+  # ==================================================
+
+  deploy:
+    name: Deploy to production
+    runs-on: ubuntu-latest
+
+    needs:
+      - plan
+      - build-backend
+      - build-frontend
+
+    if: |
+      always() &&
+      needs.plan.result == 'success' &&
+      (needs.build-backend.result == 'success' ||
+       needs.build-backend.result == 'skipped') &&
+      (needs.build-frontend.result == 'success' ||
+       needs.build-frontend.result == 'skipped')
+
+    environment: production
+
+    env:
+      VERSION: ${{ needs.plan.outputs.image_tag }}
+
+    steps:
+      - name: Checkout deployment commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+
+      - name: Validate deployment configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          [[ -n "$DEPLOY_PATH" && "$DEPLOY_PATH" == /* ]] || {
+            echo "::error::DEPLOY_PATH must be an absolute path."
+            exit 1
+          }
+
+          grep -q 'IMAGE_TAG' docker-compose.prod.yml || {
+            echo "::error::Compose file does not support versioned images."
+            exit 1
+          }
+
+      # ==================================================
+      # SSH diagnostic from the actual GitHub runner
+      # ==================================================
+
+      - name: Diagnose VPS SSH host key
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST || secrets.SERVER_HOST }}
+          EXPECTED_FINGERPRINT: ${{ secrets.VPS_HOST_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+
+          echo "=== VPS DNS addresses ==="
+          getent ahosts "$VPS_HOST" | awk '{print $1}' | sort -u
+
+          MATCH_FOUND=false
+
+          for type in ed25519 ecdsa rsa; do
+            echo ""
+            echo "=== $type host key ==="
+
+            keys=$(
+              ssh-keyscan -T 5 -p 22 -t "$type" "$VPS_HOST" 2>/dev/null ||
+              true
+            )
+
+            if [[ -z "$keys" ]]; then
+              echo "No key returned."
+              continue
+            fi
+
+            fingerprints=$(printf '%s\n' "$keys" | ssh-keygen -lf -)
+
+            printf '%s\n' "$fingerprints"
+
+            while read -r fingerprint; do
+              if [[ "$fingerprint" == "$EXPECTED_FINGERPRINT" ]]; then
+                MATCH_FOUND=true
+                echo "Configured fingerprint matches $type."
+              fi
+            done < <(printf '%s\n' "$fingerprints" | awk '{print $2}')
+          done
+
+          if [[ "$MATCH_FOUND" != true ]]; then
+            echo "::error::Configured fingerprint does not match any SSH host key returned by the VPS."
+            exit 1
+          fi
+
+          echo ""
+          echo "SSH host key diagnostic passed."
+
+      # ==================================================
+      # Upload Compose file
+      # ==================================================
+
+      - name: Upload Compose file
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.VPS_HOST || secrets.SERVER_HOST }}
+          username: ${{ secrets.VPS_USER || secrets.SERVER_USER }}
+          key: ${{ secrets.VPS_SSH_KEY || secrets.SERVER_SSH_KEY }}
+          fingerprint: ${{ secrets.VPS_HOST_FINGERPRINT }}
+          source: docker-compose.prod.yml
+          target: ${{ env.DEPLOY_PATH }}/
+          overwrite: true
+
+      - name: Upload monitoring configuration
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.VPS_HOST || secrets.SERVER_HOST }}
+          username: ${{ secrets.VPS_USER || secrets.SERVER_USER }}
+          key: ${{ secrets.VPS_SSH_KEY || secrets.SERVER_SSH_KEY }}
+          fingerprint: ${{ secrets.VPS_HOST_FINGERPRINT }}
+          source: monitoring
+          target: ${{ env.DEPLOY_PATH }}/
+          overwrite: true
+
+      # ==================================================
+      # Deploy via SSH
+      # ==================================================
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME || secrets.DOCKERHUB_USERNAME }}
+          DOCKER_PASSWORD: ${{ secrets.DOCKER_TOKEN || secrets.DOCKER_PASSWORD || secrets.DOCKERHUB_TOKEN }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/root/griote' }}
+          VERSION: ${{ needs.plan.outputs.image_tag }}
+
+        with:
+          host: ${{ secrets.VPS_HOST || secrets.SERVER_HOST }}
+          username: ${{ secrets.VPS_USER || secrets.SERVER_USER }}
+          key: ${{ secrets.VPS_SSH_KEY || secrets.SERVER_SSH_KEY }}
+          fingerprint: ${{ secrets.VPS_HOST_FINGERPRINT }}
+          envs: DOCKER_USERNAME,DOCKER_PASSWORD,DEPLOY_PATH,VERSION
+          timeout: 60s
+          command_timeout: 20m
+
+          script: |
+            set -Eeuo pipefail
+
+            cd "$DEPLOY_PATH"
+
+            export IMAGE_TAG="$VERSION"
+
+            echo "================================================"
+            echo " Griote Platform - Production deployment"
+            echo " Version: $VERSION"
+            echo " Date: $(date '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "================================================"
+
+            docker compose -f docker-compose.prod.yml config --quiet
+
+            # The server hosts other projects: log in under a throwaway configuration, so that
+            # logging out never removes the registry credentials already stored there.
+            export DOCKER_CONFIG=$(mktemp -d)
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+
+            PREVIOUS_VERSION=$(
+              sed -n 's/^IMAGE_TAG=//p' .env | tail -n 1 || true
+            )
+
+            echo "Previous recorded version: ${PREVIOUS_VERSION:-unknown}"
+
+            on_error() {
+              echo ""
+              echo "ERROR: Deployment failed."
+              echo "Current service status:"
+
+              docker compose -f docker-compose.prod.yml ps || true
+
+              echo ""
+              echo "Backend logs:"
+              docker logs --tail=100 griote-backend 2>&1 || true
+
+              echo ""
+              echo "Frontend logs:"
+              docker logs --tail=100 griote-frontend 2>&1 || true
+            }
+
+            trap on_error ERR
+
+            # 1. Ensure Traefik network exists.
+            docker network inspect traefik-public >/dev/null 2>&1 ||
+              docker network create traefik-public
+
+            # 2. Authenticate and pull exact application images.
+            echo ""
+            echo "-> Pulling application images..."
+
+            echo "$DOCKER_PASSWORD" |
+              docker login \
+                --username "$DOCKER_USERNAME" \
+                --password-stdin
+
+            docker compose -f docker-compose.prod.yml pull griote-backend griote-frontend
+
+            # 3. Start persistent infrastructure.
+            echo ""
+            echo "-> Starting PostgreSQL and MinIO..."
+
+            docker compose -f docker-compose.prod.yml up \
+              -d --no-recreate postgres minio
+
+            # 3b. Dump the database before the new backend can migrate it.
+            echo ""
+            echo "-> Backing up the database..."
+
+            BACKUP_DIR=/root/backups/griote
+            mkdir -p "$BACKUP_DIR"
+            DB_USER=$(sed -n 's/^DB_USER=//p' .env | tail -n 1)
+            DB_NAME=$(sed -n 's/^DB_NAME=//p' .env | tail -n 1)
+
+            until docker exec griote-postgres pg_isready -U "$DB_USER" -d "$DB_NAME" >/dev/null 2>&1; do
+              sleep 3
+            done
+
+            docker exec griote-postgres pg_dump -U "$DB_USER" "$DB_NAME" |
+              gzip > "$BACKUP_DIR/pre-deploy-$(date '+%Y%m%d-%H%M%S').sql.gz"
+
+            ls -t "$BACKUP_DIR"/pre-deploy-*.sql.gz | tail -n +11 | xargs -r rm -f
+
+            # 4. Deploy backend.
+            echo ""
+            echo "-> Starting backend $VERSION..."
+
+            docker compose -f docker-compose.prod.yml up -d griote-backend
+
+            BACKEND_OK=false
+
+            for i in $(seq 1 60); do
+              STATUS=$(
+                docker inspect \
+                  --format='{{.State.Health.Status}}' \
+                  griote-backend 2>/dev/null || echo unknown
+              )
+
+              if [ "$STATUS" = "healthy" ]; then
+                echo "Backend is healthy."
+                BACKEND_OK=true
+                break
+              fi
+
+              echo "Backend status: $STATUS ($i/60)"
+              sleep 5
+            done
+
+            if [ "$BACKEND_OK" != true ]; then
+              echo "ERROR: Backend did not become healthy."
+              docker logs --tail=100 griote-backend 2>&1 || true
+              false
+            fi
+
+            # 5. Deploy frontend.
+            echo ""
+            echo "-> Starting frontend $VERSION..."
+
+            docker compose -f docker-compose.prod.yml up -d griote-frontend
+
+            FRONTEND_OK=false
+
+            for i in $(seq 1 20); do
+              if docker exec griote-frontend \
+                wget -q -T 3 -O /dev/null http://127.0.0.1/; then
+                echo "Frontend is responding."
+                FRONTEND_OK=true
+                break
+              fi
+
+              echo "Frontend not ready yet ($i/20)"
+              sleep 3
+            done
+
+            if [ "$FRONTEND_OK" != true ]; then
+              echo "ERROR: Frontend did not respond."
+              docker logs --tail=100 griote-frontend 2>&1 || true
+              false
+            fi
+
+            # 5b. Observability. A failure here is reported but never blocks a release.
+            echo ""
+            echo "-> Starting the observability stack..."
+
+            docker compose -f docker-compose.prod.yml up -d \
+              postgres-exporter node-exporter cadvisor blackbox \
+              prometheus loki promtail grafana ||
+              echo "WARNING: the observability stack did not start; the release is unaffected."
+
+            # 6. Persist version after successful health checks.
+            if grep -q '^IMAGE_TAG=' .env; then
+              sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$VERSION/" .env
+            else
+              printf '\nIMAGE_TAG=%s\n' "$VERSION" >> .env
+            fi
+
+            # 7. Remove dangling images only.
+            echo ""
+            echo "-> Cleaning dangling images..."
+
+            docker image prune -f --filter "until=24h" || true
+
+            # 8. Final status.
+            echo ""
+            echo "-> Production service status:"
+
+            docker compose -f docker-compose.prod.yml ps
+
+            echo ""
+            echo "================================================"
+            echo " Deployment $VERSION completed successfully."
+            echo "================================================"

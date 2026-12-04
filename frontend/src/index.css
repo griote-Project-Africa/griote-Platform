@@ -1,0 +1,214 @@
+@import "@fontsource-variable/geist";
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  White, ink and one warm accent. The names are the ones the Radix-based components in
+  components/ui were written with, so a change here recolours the whole site.
+*/
+:root {
+  --background: #ffffff;
+  --foreground: #111318;
+  --card: #ffffff;
+  --card-foreground: #111318;
+  --popover: #ffffff;
+  --popover-foreground: #111318;
+  --primary: #111318;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f3f0;
+  --secondary-foreground: #111318;
+  --muted: #f4f3f0;
+  --muted-foreground: #62656d;
+  --accent: #d9552b;
+  --accent-foreground: #ffffff;
+  --destructive: #c42b2b;
+  --success: #1c7a4f;
+  --warning: #b45309;
+  --border: #e9e7e2;
+  --input: #d8d5ce;
+  --ring: #111318;
+  --radius: 0.75rem;
+
+  --ink: #111318;
+  --gold-deep: #b4411c;
+  --blue-soft: #f4f3f0;
+  --gold-soft: #fcece5;
+
+  --sidebar: #111318;
+  --sidebar-foreground: #c8c9cf;
+  --sidebar-primary: #d9552b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1c1f27;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #262a34;
+  --sidebar-ring: #d9552b;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ink: var(--ink);
+  --color-gold-deep: var(--gold-deep);
+  --color-blue-soft: var(--blue-soft);
+  --color-gold-soft: var(--gold-soft);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+
+  --animate-marquee: marquee 40s linear infinite;
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scroll-padding-top: 5rem;
+    /* Pull-to-refresh and rubber-banding must not move the whole page like a website would. */
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    min-height: 100dvh;
+    /* Nothing, however decorative, may widen the page on a phone. */
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  p { text-wrap: pretty; }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--ink);
+  }
+
+  button, a, [role="button"], summary {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  /* Below 16px iOS zooms the page when a field takes focus. */
+  input, select, textarea {
+    font-size: max(16px, 1em);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .pt-safe { padding-top: env(safe-area-inset-top); }
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+
+  .text-display {
+    font-family: var(--font-display);
+  }
+
+  /* The word of a headline that carries the accent: the same typeface, in the accent colour. */
+  .accent-word {
+    color: var(--accent);
+  }
+
+  .hairline { border-width: 0.5px; }
+}
+
+/* Long-form text written in the editor: articles and announcements. */
+.prose-article {
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: color-mix(in srgb, var(--foreground) 90%, transparent);
+  overflow-wrap: anywhere;
+}
+.prose-article > * + * { margin-top: 1.25em; }
+.prose-article h2 { font-size: 1.75rem; margin-top: 2em; }
+.prose-article h3 { font-size: 1.35rem; margin-top: 1.7em; }
+.prose-article a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.prose-article ul, .prose-article ol { padding-left: 1.4em; }
+.prose-article ul { list-style: none; }
+.prose-article ul > li { position: relative; }
+.prose-article ul > li::before {
+  content: ""; position: absolute; left: -1.2em; top: 0.75em; width: 0.4em; height: 0.4em;
+  background: var(--accent); border-radius: 9999px;
+}
+.prose-article ol { list-style: decimal; }
+.prose-article li + li { margin-top: 0.4em; }
+.prose-article blockquote {
+  border-left: 3px solid var(--accent); padding-left: 1.2em;
+  font-size: 1.3rem; font-weight: 500; line-height: 1.5;
+}
+.prose-article img { border-radius: 0.75rem; max-width: 100%; height: auto; }
+.prose-article hr { border: 0; height: 1px; background: var(--border); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

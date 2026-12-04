@@ -1,0 +1,112 @@
+
+# Enforces branch and commit conventions on every pull request.
+name: Conventions
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conventions-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  branch:
+    name: Branch name
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Validate branch name and target
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          scripts/git/check-branch.sh "$HEAD_REF" "$BASE_REF"
+
+  messages:
+    name: Commit messages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          printf '%s\n' "$PR_TITLE" > "$RUNNER_TEMP/title"
+
+          # Shipping is a merge commit: the title never reaches the history, and GitHub proposes
+          # the branch name ("Develop") for it. Only the forbidden mentions still apply.
+          if [[ "$HEAD_REF" == "develop" && "$BASE_REF" == "main" ]]; then
+            scripts/git/check-commit-msg.sh --mentions "$RUNNER_TEMP/title"
+          else
+            scripts/git/check-commit-msg.sh "$RUNNER_TEMP/title"
+          fi
+
+      - name: Validate PR description
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/body"
+          scripts/git/check-commit-msg.sh --mentions "$RUNNER_TEMP/body"
+
+      - name: Validate every commit in the PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "::error::PR base commit is missing from the checkout."
+            exit 1
+          fi
+
+          if ! git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null; then
+            echo "::error::PR head commit is missing from the checkout."
+            exit 1
+          fi
+
+          mapfile -t commits < <(
+            git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"
+          )
+
+          if [[ ${#commits[@]} -eq 0 ]]; then
+            echo "No commits to validate."
+            exit 0
+          fi
+
+          status=0
+
+          for sha in "${commits[@]}"; do
+            git log -1 --format=%B "$sha" > "$RUNNER_TEMP/msg"
+
+            if ! scripts/git/check-commit-msg.sh "$RUNNER_TEMP/msg"; then
+              echo "::error::Invalid commit: $(git log -1 --format='%h %s' "$sha")"
+              status=1
+            fi
+          done
+
+          exit "$status"
