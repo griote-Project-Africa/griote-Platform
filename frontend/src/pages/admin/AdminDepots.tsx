@@ -1,14 +1,5 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -17,17 +8,16 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getDepots, deleteDepot, archiveDepot, unarchiveDepot,
 } from '@/services/admin.service';
-import { createDepot } from '@/services/depot.service';
-import { getCategories } from '@/services/category.service';
 import type { Depot } from '@/services/admin.service';
 import {
   Package, Eye, Trash2, FileText, CheckCircle,
-  Archive, RotateCcw, Plus, Loader2,
+  Archive, RotateCcw, Loader2,
 } from "@/components/icons";
 import { toast } from 'sonner';
+import { apiMessage } from '@/lib/errors';
 import {
   AdminPageHeader, AdminStatsCard, AdminEmptyState, AdminTabs, StatusBadge,
-  ActionButton, GoldButton, SearchInput,
+  ActionButton, SearchInput,
   AdminTable, AdminTableHeader, AdminTableBody, AdminTableRow,
   AdminTableHead, AdminTableCell,
 } from '@/components/admin';
@@ -55,11 +45,7 @@ const STATUS_TABS = [
 export default function AdminDepots() {
   const [search, setSearch]         = useState('');
   const [statusTab, setStatusTab]   = useState<string>('all');
-  const [isCreateOpen, setIsCreateOpen]   = useState(false);
   const [confirmState, setConfirmState]   = useState<ConfirmState | null>(null);
-  const [newTitle, setNewTitle]           = useState('');
-  const [newDesc, setNewDesc]             = useState('');
-  const [newCat, setNewCat]               = useState('');
 
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -67,24 +53,12 @@ export default function AdminDepots() {
   const { data: depots = [], isLoading } = useQuery<Depot[]>({
     queryKey: ['depots'], queryFn: getDepots,
   });
-  const { data: categories = [] } = useQuery({
-    queryKey: ['categories'], queryFn: getCategories,
-  });
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['depots'] });
 
-  const deleteMut    = useMutation({ mutationFn: deleteDepot,    onSuccess: () => { invalidate(); toast.success('Dépôt supprimé');    setConfirmState(null); }, onError: () => toast.error('Erreur') });
-  const archiveMut   = useMutation({ mutationFn: archiveDepot,   onSuccess: () => { invalidate(); toast.success('Dépôt archivé');     setConfirmState(null); }, onError: () => toast.error('Erreur') });
-  const unarchiveMut = useMutation({ mutationFn: unarchiveDepot, onSuccess: () => { invalidate(); toast.success('Dépôt désarchivé'); setConfirmState(null); }, onError: () => toast.error('Erreur') });
-  const createMut    = useMutation({
-    mutationFn: ({ title, description, category_id }: { title: string; description: string; category_id: string }) =>
-      createDepot({ title, description, category_id, status: 'PUBLISHED' }),
-    onSuccess: () => {
-      invalidate(); toast.success('Dépôt créé');
-      setIsCreateOpen(false); setNewTitle(''); setNewDesc(''); setNewCat('');
-    },
-    onError: () => toast.error('Erreur lors de la création'),
-  });
+  const deleteMut    = useMutation({ mutationFn: deleteDepot,    onSuccess: () => { invalidate(); toast.success('Dépôt supprimé');    setConfirmState(null); }, onError: (error: unknown) => toast.error(apiMessage(error, "L'action a échoué.")) });
+  const archiveMut   = useMutation({ mutationFn: archiveDepot,   onSuccess: () => { invalidate(); toast.success('Dépôt archivé');     setConfirmState(null); }, onError: (error: unknown) => toast.error(apiMessage(error, "L'action a échoué.")) });
+  const unarchiveMut = useMutation({ mutationFn: unarchiveDepot, onSuccess: () => { invalidate(); toast.success('Dépôt désarchivé'); setConfirmState(null); }, onError: (error: unknown) => toast.error(apiMessage(error, "L'action a échoué.")) });
 
   const isPending = deleteMut.isPending || archiveMut.isPending || unarchiveMut.isPending;
 
@@ -110,11 +84,6 @@ export default function AdminDepots() {
         title="Mémoires"
         description="Relecture, publication et archivage des dépôts"
         photo="library"
-        action={
-          <GoldButton icon={<Plus />} onClick={() => setIsCreateOpen(true)}>
-            Créer un dépôt
-          </GoldButton>
-        }
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -210,48 +179,6 @@ export default function AdminDepots() {
           </AdminTable>
         )}
       </div>
-
-      {/* ── Create dialog ── */}
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Créer un dépôt</DialogTitle>
-            <DialogDescription>Le dépôt sera directement publié.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Titre</Label>
-              <Input value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Titre du dépôt" />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Description</Label>
-              <Textarea value={newDesc} onChange={e => setNewDesc(e.target.value)} placeholder="Description" rows={3} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Catégorie</Label>
-              <Select value={newCat} onValueChange={setNewCat}>
-                <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
-                <SelectContent>
-                  {categories.map(c => (
-                    <SelectItem key={c.category_id} value={String(c.category_id)}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <button onClick={() => setIsCreateOpen(false)} className="px-4 py-2 text-sm rounded-lg border border-border hover:bg-muted/40 text-muted-foreground transition">
-              Annuler
-            </button>
-            <GoldButton
-              onClick={() => newTitle && newCat && createMut.mutate({ title: newTitle, description: newDesc, category_id: newCat })}
-              disabled={!newTitle || !newCat || createMut.isPending}
-            >
-              {createMut.isPending ? 'Création…' : 'Créer et publier'}
-            </GoldButton>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* ── Confirm dialog (non-destructive) ── */}
       {confirmState && confirmState.type !== 'delete' && (
