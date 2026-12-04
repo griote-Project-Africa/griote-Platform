@@ -23,6 +23,15 @@ export interface LoginResponse {
   requiresInterfaceSelection: boolean;
 }
 
+export interface RegisterData {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  passwordConfirm: string;
+  country?: string;
+}
+
 // LOGIN
 export async function login(email: string, password: string): Promise<LoginResponse> {
   const res = await api.post<LoginResponse>('/auth/login', { email, password });
@@ -32,7 +41,7 @@ export async function login(email: string, password: string): Promise<LoginRespo
 }
 
 // REGISTER
-export async function register(userData: any): Promise<{ message: string; emailToken: string }> {
+export async function register(userData: RegisterData): Promise<{ message: string }> {
   const res = await api.post('/auth/register', userData);
   return res.data;
 }

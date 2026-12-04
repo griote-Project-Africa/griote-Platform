@@ -1,32 +1,12 @@
 // src/auth/AuthProvider.tsx
-import { createContext, useState, useEffect, type ReactNode } from 'react';
-import { type User, login, register, logout, getUser, type LoginResponse } from '@/services/auth.service';
+import { useState, type ReactNode } from 'react';
+import { type User, type RegisterData, login, register, logout, getUser } from '@/services/auth.service';
 import { getProfile } from '@/services/user.service';
-
-interface AuthContextType {
-  user: User | null;
-
-  login: (email: string, password: string) => Promise<LoginResponse>;
-  register: (userData: any) => Promise<any>;
-  logout: () => Promise<void>;
-  refreshUser: () => void;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-}
-
-export const AuthContext = createContext<AuthContextType>({} as AuthContextType);
+import { AuthContext } from './context';
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const storedUser = getUser();
-    if (storedUser) {
-      setUser(storedUser);
-    }
-    setIsLoading(false);
-  }, []);
+  // The session is in storage, so it is known on the first render: no loading pass.
+  const [user, setUser] = useState<User | null>(getUser);
 
   const handleLogin = async (email: string, password: string) => {
     const res = await login(email, password);
@@ -44,7 +24,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return res;
   };
 
-  const handleRegister = async (userData: any) => {
+  const handleRegister = async (userData: RegisterData) => {
     return await register(userData);
   };
 
@@ -73,7 +53,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         logout: handleLogout,
         refreshUser,
         isAuthenticated: !!user,
-        isLoading,
+        isLoading: false,
       }}
     >
       {children}

@@ -15,8 +15,8 @@ export async function updateProfile(data: Partial<User>): Promise<User> {
 }
 
 // Changer le mot de passe
-export async function changePassword(data: { oldPassword: string; newPassword: string }): Promise<any> {
-  const res = await api.post<User>('/users/me/change-password', data);
+export async function changePassword(data: { oldPassword: string; newPassword: string }): Promise<{ message: string }> {
+  const res = await api.post<{ message: string }>('/users/me/change-password', data);
   return res.data;
 }
 
@@ -49,7 +49,7 @@ function updateLocalStorageUser(updatedUser: User): void {
 }
 
 // Supprimer son propre compte
-export async function deleteAccount(): Promise<any> {
+export async function deleteAccount(): Promise<{ message: string }> {
   const res = await api.delete('/users/me');
   return res.data;
 }
