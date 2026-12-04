@@ -4,9 +4,14 @@ import { Link, Outlet } from "react-router-dom"
 import { Logo } from "@/components/brand/Logo"
 import { HeroBackdrop } from "@/components/home/HeroBackdrop"
 import { EASE } from "@/components/motion/primitives"
+import { Accented, EditBadge } from "@/components/site/editable"
+import { editable } from "@/lib/site/editable"
+import { useSite } from "@/lib/site/content"
 
 /** Sign-in and sign-up: the form on one side, an inset panel of photographs and one sentence on the other. */
 export default function AuthLayout() {
+  const t = useSite()
+  const quote = t("auth.quote.text")
   return (
     <MotionConfig reducedMotion="user">
       <div className="grid min-h-dvh gap-4 bg-white p-0 lg:grid-cols-[1fr_1.05fr] lg:p-4">
@@ -20,14 +25,17 @@ export default function AuthLayout() {
           </main>
         </div>
         <aside className="relative hidden overflow-hidden rounded-[2rem] bg-ink text-white lg:block">
-          <HeroBackdrop />
+          <HeroBackdrop field="auth.photos" />
           <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/30 to-ink/20" />
-          <motion.figure className="absolute inset-x-12 bottom-12 max-w-lg" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.3 }}>
-            <blockquote className="text-[2.6rem] leading-[1.08] font-semibold tracking-[-0.03em]">
-              En Afrique, quand un vieillard meurt, c'est une <span className="accent-word">bibliothèque</span> qui brûle.
-            </blockquote>
-            <figcaption className="mt-4 text-sm text-white/70">Amadou Hampâté Bâ</figcaption>
-          </motion.figure>
+          <EditBadge field="auth.photos" className="top-4 bottom-auto" />
+          {quote && (
+            <motion.figure className="absolute inset-x-12 bottom-12 max-w-lg" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.3 }}>
+              <blockquote {...editable("auth.quote.text")} className="text-[2.6rem] leading-[1.08] font-semibold tracking-[-0.03em]">
+                <Accented value={quote} />
+              </blockquote>
+              <figcaption {...editable("auth.quote.author")} className="mt-4 text-sm text-white/70">{t("auth.quote.author")}</figcaption>
+            </motion.figure>
+          )}
         </aside>
       </div>
     </MotionConfig>

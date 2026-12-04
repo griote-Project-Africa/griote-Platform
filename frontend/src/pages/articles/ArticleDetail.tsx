@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { usePageMeta } from "@/hooks/usePageMeta"
 import { formatDate, fullName } from "@/lib/format"
-import { editorialPhoto } from "@/lib/photos"
+import { useFallbackPhoto } from "@/lib/site/content"
 import { assetUrl, initials } from "@/lib/assets"
 import { getArticleById } from "@/services/article.service"
 import { addComment, deleteComment, getComments, reportComment } from "@/services/comment.service"
@@ -100,6 +100,7 @@ function Comments({ articleId }: { articleId: number }) {
 
 export default function ArticleDetail() {
   const { id = "" } = useParams()
+  const fallbackPhoto = useFallbackPhoto()
   const { data: article, isLoading, isError } = useQuery({ queryKey: ["article", id], queryFn: () => getArticleById(id) })
   usePageMeta(article ? `${article.title} — Griote Project` : "Blog — Griote Project", article?.subtitle)
 
@@ -120,7 +121,7 @@ export default function ArticleDetail() {
   return (
     <article>
       <ScrollProgress />
-      <DetailBand back={{ to: "/articles", label: "Blog" }} src={assetUrl(article.cover_image_url) ?? editorialPhoto(article.title)} className="max-w-3xl">
+      <DetailBand back={{ to: "/articles", label: "Blog" }} src={assetUrl(article.cover_image_url) ?? fallbackPhoto(article.title)} field="articles.photo" className="max-w-3xl">
         <p className="mb-4 text-sm">
           <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white">{article.category?.name ?? "Blog"}</span>
         </p>

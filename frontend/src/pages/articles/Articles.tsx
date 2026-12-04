@@ -30,7 +30,7 @@ export default function Articles() {
 
   return (
     <>
-      <PageHeader title="Le blog" description="Écrit par l'équipe de Griote Project pour celles et ceux qui préparent un mémoire ou une thèse." photo="writing">
+      <PageHeader site="articles">
         <div className="scrollbar-none -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:px-0" role="tablist" aria-label="Type d'article">
           {[{ value: "", label: "Tous" }, ...kinds].map((item) => {
             const active = (kind ?? "") === item.value

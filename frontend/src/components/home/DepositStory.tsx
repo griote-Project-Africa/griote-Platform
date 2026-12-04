@@ -7,14 +7,11 @@ import { BadgeCheck, Check, Page, ShieldCheck, Upload, UserCircle } from "@/comp
 import { Button } from "@/components/ui/button"
 import { gsap } from "@/lib/gsap"
 import { cn } from "@/lib/utils"
+import { editable } from "@/lib/site/editable"
+import { useSite } from "@/lib/site/content"
 import { Link } from "react-router-dom"
 
-const steps = [
-  { icon: UserCircle, title: "Créez votre compte", text: "Un e-mail suffit." },
-  { icon: Upload, title: "Déposez votre travail", text: "Le texte intégral et trois justificatifs, que vous seul et l'équipe voyez." },
-  { icon: ShieldCheck, title: "Un relecteur vérifie", text: "Identité, inscription, authenticité : trois contrôles, à la main." },
-  { icon: BadgeCheck, title: "Vous êtes publié", text: "Votre mémoire est en ligne et vous devenez auteur vérifié." },
-]
+const icons = [UserCircle, Upload, ShieldCheck, BadgeCheck]
 
 type Progress = MotionValue<number>
 
@@ -62,7 +59,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 /** One screen of the story: visible while the scroll is inside its quarter, gone before the next arrives. */
 function Scene({ p, index, children }: { p: Progress; index: number; children: ReactNode }) {
   const start = index * 0.25
-  const last = index === steps.length - 1
+  const last = index === icons.length - 1
   const opacity = useTransform(p, last ? [start - 0.03, start + 0.01] : [start - 0.03, start + 0.01, start + 0.235, start + 0.26], last ? [0, 1] : [0, 1, 1, 0])
   const y = useTransform(p, last ? [start - 0.03, start + 0.01] : [start - 0.03, start + 0.01, start + 0.235, start + 0.26], last ? [30, 0] : [30, 0, 0, -30])
   return (
@@ -179,12 +176,14 @@ function Screens({ p }: { p: Progress }) {
 
 /** The deposit, played by the scroll: the page stays still while the account, the files, the review and the publication follow one another. */
 export function DepositStory() {
+  const t = useSite()
+  const steps = icons.map((icon, index) => ({ icon, field: `home.story.${index + 1}`, title: t(`home.story.${index + 1}.title`), text: t(`home.story.${index + 1}.text`) }))
   const reduce = useReducedMotion()
   const section = useRef<HTMLElement>(null)
   const progress = useMotionValue(reduce ? 1 : 0)
-  const [active, setActive] = useState(reduce ? steps.length - 1 : 0)
+  const [active, setActive] = useState(reduce ? icons.length - 1 : 0)
 
-  useMotionValueEvent(progress, "change", (value) => setActive(Math.min(steps.length - 1, Math.floor(value * 4 - 0.001 < 0 ? 0 : value * 4))))
+  useMotionValueEvent(progress, "change", (value) => setActive(Math.min(icons.length - 1, Math.floor(value * 4 - 0.001 < 0 ? 0 : value * 4))))
 
   useLayoutEffect(() => {
     const element = section.current
@@ -213,13 +212,13 @@ export function DepositStory() {
     <section ref={section} className="bg-white">
       <div className="mx-auto flex min-h-svh max-w-7xl flex-col justify-center gap-6 px-5 pt-20 pb-6 sm:px-8 lg:grid lg:grid-cols-[0.75fr_1.25fr] lg:items-center lg:gap-16 lg:pt-24">
         <div className="flex flex-col gap-5 lg:gap-8">
-          <h2 className="text-[2.1rem] sm:text-5xl">Déposez. Nous vérifions.</h2>
+          <h2 {...editable("home.story.title")} className="text-[2.1rem] sm:text-5xl">{t("home.story.title")}</h2>
 
           <ol className="relative hidden flex-col gap-1 lg:flex">
-            {steps.map(({ icon: Icon, title, text }, index) => {
+            {steps.map(({ icon: Icon, field, title, text }, index) => {
               const on = index === active
               return (
-                <li key={title} className={cn("relative flex gap-5 rounded-2xl p-3 transition-colors duration-500", on && "bg-secondary")}>
+                <li key={field} className={cn("relative flex gap-5 rounded-2xl p-3 transition-colors duration-500", on && "bg-secondary")}>
                   {index < steps.length - 1 && (
                     <>
                       <span aria-hidden className="absolute top-[2.125rem] -bottom-[2.375rem] left-[calc(2.125rem-0.5px)] w-px bg-border" />
@@ -230,10 +229,10 @@ export function DepositStory() {
                     <Icon className="size-5" />
                   </span>
                   <div className="flex flex-col justify-center">
-                    <p className={cn("text-lg font-semibold transition-colors", on ? "text-foreground" : "text-muted-foreground")}>{title}</p>
+                    <p {...editable(`${field}.title`)} className={cn("text-lg font-semibold transition-colors", on ? "text-foreground" : "text-muted-foreground")}>{title}</p>
                     <AnimatePresence initial={false}>
                       {on && (
-                        <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden text-muted-foreground">
+                        <motion.p {...editable(`${field}.text`)} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden text-muted-foreground">
                           {text}
                         </motion.p>
                       )}
@@ -247,16 +246,16 @@ export function DepositStory() {
           <div className="lg:hidden">
             <div className="mb-3 flex gap-1.5">
               {steps.map((step, index) => (
-                <span key={step.title} className={cn("h-1 flex-1 rounded-full transition-colors duration-500", index <= active ? "bg-accent" : "bg-border")} />
+                <span key={step.field} className={cn("h-1 flex-1 rounded-full transition-colors duration-500", index <= active ? "bg-accent" : "bg-border")} />
               ))}
             </div>
-            <p className="text-lg font-semibold">{steps[active].title}</p>
-            <p className="text-muted-foreground">{steps[active].text}</p>
+            <p {...editable(`${steps[active].field}.title`)} className="text-lg font-semibold">{steps[active].title}</p>
+            <p {...editable(`${steps[active].field}.text`)} className="text-muted-foreground">{steps[active].text}</p>
           </div>
 
           <Button asChild size="lg" variant="accent" className="hidden w-fit rounded-full lg:inline-flex">
-            <Link to="/mon-compte/depot-creation">
-              <Upload /> Déposer mon mémoire
+            <Link to="/mon-compte/depot-creation" {...editable("home.story.cta")}>
+              <Upload /> {t("home.story.cta")}
             </Link>
           </Button>
         </div>

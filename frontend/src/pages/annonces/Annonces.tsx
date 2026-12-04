@@ -18,7 +18,7 @@ export default function Annonces() {
 
   return (
     <>
-      <PageHeader title="Annonces" description="Appels à dépôts, événements, changements sur la plateforme." photo="graduation" />
+      <PageHeader site="news" />
       <div className="mx-auto max-w-7xl px-5 py-6 sm:px-8 sm:py-8">
         {isLoading && <div className="h-64 animate-pulse rounded-2xl bg-secondary/60" />}
 

@@ -5,7 +5,7 @@ import { toast } from "sonner"
 
 import { useAuth } from "@/auth/useAuth"
 import { AccountForm, AccountOverview, MyMemoires, SecurityTab } from "@/components/account"
-import { Photo } from "@/components/media/Photo"
+import { SitePhoto } from "@/components/site/SitePhoto"
 import { Badge } from "@/components/ui/badge"
 import { Camera, LogOut } from "@/components/icons"
 import { usePageMeta } from "@/hooks/usePageMeta"
@@ -70,7 +70,7 @@ export default function Account() {
   return (
     <>
       <header className="relative isolate overflow-hidden bg-ink text-white">
-        <Photo slot="researcher" dark className="absolute inset-0 -z-10 opacity-50" />
+        <SitePhoto field="member.photo" dark className="absolute inset-0 -z-10 opacity-50" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink/90 via-ink/70 to-ink/40" />
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-ink/75 to-transparent" />
         <div className="mx-auto flex max-w-4xl items-center gap-4 px-5 pt-[4.75rem] pb-4 sm:px-8 lg:pt-[5.75rem]">

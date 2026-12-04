@@ -160,6 +160,8 @@ const trend = (days: number, base: number) => ({ trend: series(days, base, base 
 
 const topDepots = () => depots.filter((d) => d.status === "PUBLISHED").slice(0, 5).map((d) => ({ depot_id: Number(d.depot_id), title: d.title, view_count: d.view_count, download_count: d.download_count, category: d.category.name, created_at: d.created_at }))
 
+const siteEntries: Row = {}
+
 function route(method: string, path: string, query: URLSearchParams, body: Row, user: Row | null): [number, unknown] {
   const seg = path.split("/").filter(Boolean)
   const [root, a, b] = seg
@@ -175,6 +177,20 @@ function route(method: string, path: string, query: URLSearchParams, body: Row, 
     if (a === "register") return ok({ message: "Compte créé" })
     if (a === "refresh") return user ? ok({ accessToken: user.role === "ADMIN" ? "mock-admin" : "mock-user", user }) : [401, { message: "Non connecté" }]
     return ok({ message: "ok" })
+  }
+
+  if (root === "site") {
+    if (a === "media") {
+      if (method === "GET") return ok({ content: [], page: 1, size: 24, totalElements: 0, totalPages: 0 })
+      return [400, { message: "La galerie a besoin du vrai serveur : elle est vide en démonstration." }]
+    }
+    if (method === "PATCH") {
+      for (const [key, value] of Object.entries(body.entries ?? {})) {
+        if (value === null) delete siteEntries[key]
+        else siteEntries[key] = value
+      }
+    }
+    return ok(siteEntries)
   }
 
   if (root === "users") {

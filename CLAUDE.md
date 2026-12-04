@@ -12,7 +12,7 @@ migrated in a later step, so backend work keeps the routes and JSON field names 
 ## Layout
 
 - `backend/src/main/java/com/grioteproject/platform/<module>/`: one package per business
-  capability (`account`, `member`, `taxonomy`, `depot`, `content`, `analytics`, plus `mail` and
+  capability (`account`, `member`, `taxonomy`, `depot`, `content`, `analytics`, `site`, plus `mail` and
   `storage`). `shared/` holds cross-cutting code only
 - `backend/src/main/resources/db/migration/`: Flyway migrations `V{n}__description.sql`
 - `frontend/src/`: `pages/`, `components/`, `services/` (every API call), `auth/`, `routes/`,
@@ -101,6 +101,11 @@ Use `pnpm`, never `npm`. Before a commit, the checks of the area you touched mus
   minute. Publishing, rejecting or archiving it by hand drops the date
 - **Category**: one thematic domain per depot or article, admin-managed and shared; **tag**: free
   words on either
+- **Site entry**: one text, link or picture of the public site that an admin changed from the
+  back office; the web app owns the keys and their original values, and a key without an entry
+  shows the original
+- **Library**: the pictures admins keep to use again, on the site or as a cover (a cover gets
+  its own copy). A picture the site shows cannot be deleted
 - **Analytics event**: one append-only row (view, download, signup, login, upload, API request)
   that the admin dashboards aggregate
 
