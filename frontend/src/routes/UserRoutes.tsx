@@ -5,6 +5,7 @@ import MainLayout from "@/components/layout/PublicLayout";
 
 import { Account } from "@/pages/account";
 import { DepotCreation } from "@/pages/depots";
+import NotFound from "@/pages/common/NotFound";
 
 export default function UserRoutes() {
   return (
@@ -26,6 +27,7 @@ export default function UserRoutes() {
             </ProtectedRoute>
           }
         />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

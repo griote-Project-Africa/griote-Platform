@@ -9,7 +9,6 @@ import { AuthProvider } from "@/auth/AuthProvider";
 import AdminRoutes from "@/routes/AdminRoutes";
 import UserRoutes from "@/routes/UserRoutes";
 import PublicRoutes from "@/routes/PublicRoutes";
-import NotFound from "@/pages/common/NotFound";
 
 const queryClient = new QueryClient();
 
@@ -24,7 +23,6 @@ export default function App() {
               <Route path="/mon-compte/*" element={<UserRoutes />} />
               <Route path="/admin/*" element={<AdminRoutes />} />
               <Route path="/*" element={<PublicRoutes />} />
-              <Route path="*" element={<NotFound />} />
             </Routes>
           </AuthProvider>
         </BrowserRouter>

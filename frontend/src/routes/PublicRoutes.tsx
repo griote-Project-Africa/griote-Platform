@@ -11,6 +11,7 @@ import { Connexion, Inscription, VerifyEmail } from "@/pages/auth"
 import { APropos, ExecutiveBoard } from "@/pages/a-propos"
 import AnnouncementDetail from "@/pages/annonces/AnnouncementDetail"
 import { Articles, ArticleDetail } from "@/pages/articles"
+import NotFound from "@/pages/common/NotFound"
 
 export default function PublicRoutes() {
   const { isAuthenticated, isLoading, user } = useAuth()
@@ -53,6 +54,7 @@ export default function PublicRoutes() {
         <Route path="/a-propos"                   element={<APropos />} />
         <Route path="/a-propos/bureau-executif"   element={<ExecutiveBoard />} />
         <Route path="/a-propos/contributeurs"     element={<Navigate to="/a-propos/bureau-executif" replace />} />
+        <Route path="*" element={<NotFound />} />
 
       </Route>
     </Routes>

@@ -14,6 +14,7 @@ import AdminTags from "../pages/admin/tags/AdminTags";
 import AdminDepots from "../pages/admin/AdminDepots";
 import AdminDepotReview from "../pages/admin/AdminDepotReview";
 import AdminArticles from "../pages/admin/articles/AdminArticles";
+import NotFound from "@/pages/common/NotFound";
 
 export default function AdminRoutes() {
   return (
@@ -33,6 +34,7 @@ export default function AdminRoutes() {
           <Route path="depots" element={<AdminDepots />} />
           <Route path="depots/:id" element={<AdminDepotReview />} />
           <Route path="articles" element={<AdminArticles />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </ProtectedRoute>
